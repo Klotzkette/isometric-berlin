@@ -103,6 +103,8 @@ export function hbfSegmentComplementV291(a:Vertex,b:Vertex,cuts:readonly HbfOpen
       const da=value(a,p),db=value(b,p),delta=db-da;
       if(Math.abs(delta)<EPS){if(da<0){empty=true;break;}continue;}
       const t=-da/delta;if(delta>0)lo=Math.max(lo,t);else hi=Math.min(hi,t);
+      // Intersecting another half-space can only shorten this interval.
+      if (lo >= hi - EPS) { empty = true; break; }
     }
     if(empty||lo>=hi-EPS)continue;
     const next:Array<[number,number]>=[];
@@ -171,6 +173,9 @@ export function hbfBoxFragmentsV291(box:HbfBoxV291,cuts:readonly HbfOpeningV291[
 }
 /** Merge equal-owner pieces only across a full matching face, without rounding. */
 export function hbfMergeAdjacentBoxesV291(input:readonly HbfBoxV291[]):HbfBoxV291[] {
+  // Most surveyed blocks never touch an opening. A single fragment has no
+  // neighbouring face to merge, and its object identity is significant.
+  if (input.length < 2) return [...input];
   let pieces=[...input],changed=true;
   while(changed) {
     changed=false;

@@ -1,3 +1,4 @@
+import { prepareExclusiveNativeColumns } from './exclusiveNativeColumns';
 import type { HbfOpeningV291,HbfBoxV291,HbfPlaneV291 } from './HbfGeometryOpeningsV291';
 import source from "./data/waterfrontV296.json";
 
@@ -146,8 +147,9 @@ function waterfrontSourceTouchesCell(p:WaterfrontPrismV296,x:number,z:number):bo
  * source records all gate admission. Unknown/changed/foreign cells stay closed. */
 export function createWaterfrontColumnOpeningsV296(prisms:readonly WaterfrontPrismV296[],cellM=4,enabled=false):(xi:number,zi:number,bottomDm:number,topDm:number,kind:number)=>readonly HbfOpeningV291[]{
  if(!enabled||cellM!==4||!prisms.some(waterfrontOriginalPrismV296))return()=>[];
- const rows=new Set(WATERFRONT_ARCADE_RECEIPT_V296.columns.filter(c=>c.exclusiveFullCell&&!prisms.some(p=>p.id!==WATERFRONT_ARCADE_RECEIPT_V296.prism.id&&p.y0_dm<c.row[3]&&p.y0_dm+p.h_dm>c.row[2]&&waterfrontSourceTouchesCell(p,c.row[0],c.row[1]))).map(c=>c.row.join(',')));
- return(x,z,b,t,k)=>rows.has([x,z,b,t,k].join(','))?WATERFRONT_ARCADE_OPENINGS_V296:[];
+ const { columns, prism } = WATERFRONT_ARCADE_RECEIPT_V296;
+ const admitted = prepareExclusiveNativeColumns(prisms, columns, new Set([prism.id]), waterfrontSourceTouchesCell);
+ return (x, z, bottom, top, kind) => admitted(x, z, bottom, top, kind) ? WATERFRONT_ARCADE_OPENINGS_V296 : [];
 }
 export function waterfrontOpeningContainsV296(x:number,y:number,z:number,native=false):boolean{
  if(x<96||x>104||z< -550||z> -524||y<1.8||y>9.99)return false;

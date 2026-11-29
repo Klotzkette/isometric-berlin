@@ -28,7 +28,7 @@ const owned = (state: State): boolean => !state.released && stateFor(state.world
 function rawComplete(state: State): boolean {
   try {
     return owned(state) && !state.creating && !!state.model && state.model.parent === state.world &&
-      hasWilhelmStreetFrontsV325Sources(state.source, state.native) && hasCompleteWilhelmStreetFrontsV325(state.model, state.native);
+      hasCompleteWilhelmStreetFrontsV325(state.model, state.native);
   } catch { return false; }
 }
 function previousComplete(state: State): boolean {

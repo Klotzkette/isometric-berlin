@@ -76,7 +76,6 @@ import { coreHousePaintV273, moabitRoofColourV366 } from "./CoreHouseColoursV273
 import { coreResidentialFacadeTone, hasOfficePrismPaintV362 } from "./coreFacadeAppearance";
 import { refineCoreParkReliefSurface } from "./parkReliefSurfaceV182";
 import { BERLIN_WALL_MEMORIAL_V174_PRISM_IDS } from "./berlinWallMemorialV174Profile";
-import { createAltMitteCoreV169 } from "./AltMitteDrawnCoreV169";
 import { ALT_MITTE_V169_PRISM_IDS } from "./altMitteV169Ownership";
 import { createTuWaterV168 } from "./TuWaterV168";
 import { TU_WATER_V168_PRISM_IDS } from "./tuWaterV168Profile";
@@ -13805,34 +13804,7 @@ export function* createIsometricCityCoreStepsV309(
   }
 }
 
-export function createIsometricCity(
-  prisms: PrismPayload,
-  ground: VoxelPayload | null,
-  tunnel?: TunnelPortalCourseInput | null,
-  surfaces?: SurfacePayload | null,
-  options: IsometricCityBuildOptions = {},
-): Group {
-  const steps = createIsometricCityStepsV309(prisms, ground, tunnel, surfaces, options);
-  for (;;) {
-    const next = steps.next();
-    if (next.done) return next.value;
-  }
-}
-
-export function createIsometricCityStepsV309(
-  prisms: PrismPayload,
-  ground: VoxelPayload | null,
-  tunnel?: TunnelPortalCourseInput | null,
-  surfaces?: SurfacePayload | null,
-  options: IsometricCityBuildOptions = {},
-  onCreate?: (root: Group) => void,
-  onProgress?: (progress: CityBuildProgressV309) => void,
-): Generator<void, Group> {
-  return createIsometricCityRuntimeStepsV359(
-    prisms, ground, tunnel, surfaces, options, onCreate, onProgress,
-    () => createAltMitteCoreV169({ gateWingsV374: options.gateWingsV374 }),
-  );
-}
+export { createIsometricCity, createIsometricCityStepsV309 } from "./standaloneIsometricCity";
 
 /** The browser loads the complete Alt-Mitte packet in its separate detail stage. */
 export function* createIsometricCityRuntimeStepsV359(

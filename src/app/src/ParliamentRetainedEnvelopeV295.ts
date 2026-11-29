@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, LineSegments, Matrix4, Mesh, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, LineSegments, Matrix4, Mesh, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PrismBuilding } from "./IsometricCityWorld";
 import { hbfBoxFragmentsV291, hbfPolygonComplementV291, hbfSegmentComplementV291, type HbfBoxV291, type HbfOpeningV291 } from "./HbfGeometryOpeningsV291";
@@ -17,7 +17,9 @@ export function parliamentSourceOwnersAdmittedV295(buildings?: readonly unknown[
   return originals.every(old => buildings.some(b => b !== null && typeof b === "object" && "id" in b && b.id === old.id && JSON.stringify(b) === fingerprints.get(old.id)));
 }
 export function parliamentRetainedOpeningsV295(building: PrismBuilding, enabled = false): readonly HbfOpeningV291[] {
-  return enabled && building.id !== "eaCxS2u2" && fingerprints.get(building.id) === JSON.stringify(building) ? PARLIAMENT_OPENINGS_V295.reichstag : none;
+  if (!enabled || building.id === "eaCxS2u2") return none;
+  const fingerprint = fingerprints.get(building.id);
+  return fingerprint !== undefined && fingerprint === JSON.stringify(building) ? PARLIAMENT_OPENINGS_V295.reichstag : none;
 }
 
 // A slightly wider margin than the exact polygon clip keeps boundary triangles
@@ -113,18 +115,22 @@ export function parliamentClipGeometryV295(source: BufferGeometry, cuts: readonl
 export function parliamentClipInkV295(source: BufferGeometry, cuts: readonly HbfOpeningV291[]): BufferGeometry {
   if (!cuts.length)
     return source;
-  const p = source.getAttribute("position"), out: number[] = [];
-  let changed = false;
+  const p = source.getAttribute("position");
+  let out: number[] | undefined;
   for (let i = 0; i < p.count; i += 2) {
     const a = [p.getX(i), p.getY(i), p.getZ(i)], b = [p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)];
     const parts = hbfSegmentComplementV291(a, b, cuts);
-    if (parts)
-      changed = true;
-    for (const q of parts ?? [[a, b]])
-      out.push(...q[0], ...q[1]);
+    if (!parts) {
+      if (out) out.push(...a, ...b);
+      continue;
+    }
+    if (!out) {
+      out = [];
+      for (let j = 0; j < i; j++) out.push(p.getX(j), p.getY(j), p.getZ(j));
+    }
+    for (const [start, end] of parts) out.push(...start, ...end);
   }
-  if (!changed)
-    return source;
+  if (!out) return source;
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(out), 3));
   return geometry;
@@ -136,17 +142,22 @@ function clipAlignedBoxInstances(o: InstancedMesh, cuts: readonly HbfOpeningV291
   if (o.geometry.type !== "BoxGeometry")
     return false;
   const unit: HbfBoxV291 = { min: [-.5, -.5, -.5], max: [.5, .5, .5] }, instance = new Matrix4(), world = new Matrix4();
+  const unitBounds = new Box3(new Vector3(-.5, -.5, -.5), new Vector3(.5, .5, .5));
+  const worldBounds = new Box3();
   const matrices: number[] = [], colors: number[] = [];
   let changed = false;
   for (let i = 0; i < o.count; i++) {
     o.getMatrixAt(i, instance);
     world.multiplyMatrices(o.matrixWorld, instance);
     const e = world.elements;
-    const corners = [-.5, .5].flatMap(x => [-.5, .5].flatMap(y => [-.5, .5].map(z => new Vector3(x, y, z).applyMatrix4(world))));
-    const lo = [0, 1, 2].map(k => Math.min(...corners.map(p => p.getComponent(k)))), hi = [0, 1, 2].map(k => Math.max(...corners.map(p => p.getComponent(k))));
+    worldBounds.copy(unitBounds).applyMatrix4(world);
     const local: HbfOpeningV291[] = [];
     for (const cut of cuts) {
-      if (lo.some((n, k) => n >= cut.bounds.max[k] - 1e-7 || hi[k] <= cut.bounds.min[k] + 1e-7))
+      const cutBounds = cut.bounds;
+      const lo = worldBounds.min, hi = worldBounds.max;
+      if (lo.x >= cutBounds.max[0] - 1e-7 || hi.x <= cutBounds.min[0] + 1e-7 ||
+          lo.y >= cutBounds.max[1] - 1e-7 || hi.y <= cutBounds.min[1] + 1e-7 ||
+          lo.z >= cutBounds.max[2] - 1e-7 || hi.z <= cutBounds.min[2] + 1e-7)
         continue;
       const min = [-Infinity, -Infinity, -Infinity], max = [Infinity, Infinity, Infinity];
       let empty = false;
@@ -180,8 +191,18 @@ function clipAlignedBoxInstances(o: InstancedMesh, cuts: readonly HbfOpeningV291
       local.push({ id: cut.id, planes: [], bounds: b, nativeBoxes: [b] });
     }
     const parts = hbfBoxFragmentsV291(unit, local);
-    if (parts.length !== 1 || parts[0] !== unit)
+    if (!changed) {
+      if (parts.length === 1 && parts[0] === unit) continue;
       changed = true;
+      // Only a changed batch needs replacement buffers. Replay the untouched
+      // prefix from its original storage in the same instance order.
+      const original = new Matrix4();
+      for (let j = 0; j < i; j++) {
+        o.getMatrixAt(j, original);
+        matrices.push(...original.elements);
+        if (o.instanceColor) colors.push(o.instanceColor.getX(j), o.instanceColor.getY(j), o.instanceColor.getZ(j));
+      }
+    }
     for (const b of parts) {
       const m = parts.length === 1 && b === unit ? instance : instance.clone().multiply(new Matrix4().makeTranslation((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2)).multiply(new Matrix4().makeScale(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]));
       matrices.push(...m.elements);

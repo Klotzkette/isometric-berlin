@@ -35,7 +35,7 @@ const stillOwned = (state: State): boolean => !state.released && stateFor(state.
 function rawComplete(state: State): boolean {
   try {
     return stillOwned(state) && !state.creating && !!state.model && state.model.parent === state.world &&
-      hasWilhelmHousingV324Sources(state.source, state.native) && hasCompleteWilhelmHousingV324(state.model, state.native);
+      hasCompleteWilhelmHousingV324(state.model, state.native);
   } catch { return false; }
 }
 function transactionComplete(transaction: Transaction | undefined): boolean {

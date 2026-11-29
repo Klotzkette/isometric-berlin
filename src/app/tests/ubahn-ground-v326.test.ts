@@ -4,7 +4,7 @@ import {BoxGeometry,Group,InstancedMesh,InterleavedBufferAttribute,Matrix4,Mesh,
 import {installGroundDrawCullingV383} from '../src/groundDrawRangesV383';
 import {groundRangeShaderSafeV383} from '../src/groundRangeShaderProvenanceV383';
 import raw from '../src/data/ubahnAccessV326.json';
-import {createUbahnGroundRuntimeV326Steps} from '../src/UbahnGroundRuntimeV326';
+import {createUbahnGroundRuntimeV326Steps, ubahnGroundMaskBytesV326} from '../src/UbahnGroundRuntimeV326';
 import {patchUbahnGroundShaderV326,mergeUbahnNativeCellsV326} from '../src/UbahnGroundAtlasV326';
 function drain<T>(g:Generator<void,T>):T{for(;;){const n=g.next();if(n.done)return n.value;}}
 const entry=raw.entries.find(e=>e.stair)!;
@@ -72,4 +72,19 @@ test('real aperture masks keep their original slab and shadow bindings when a dr
   mixed.dispose();
   expect(material.onBeforeCompile).toBe(foreign);
   expect(groundRangeShaderSafeV383(material)).toBe(false);
+});
+
+test('published access reports its private mask allocation until disposal', () => {
+  for (const native of [false, true]) {
+    const { root, m } = fixture();
+    const access = drain(createUbahnGroundRuntimeV326Steps(root, [m], [entry.id], native, () => 3, true));
+    expect(access).not.toBeNull();
+    if (!access) continue;
+    expect(access.residentMaskBytes).toBeGreaterThan(0);
+    expect(access.residentMaskBytes).toBe(ubahnGroundMaskBytesV326(access));
+    expect(ubahnGroundMaskBytesV326({ residentMaskBytes: access.residentMaskBytes })).toBe(0);
+    access.dispose();
+    expect(access.residentMaskBytes).toBe(0);
+    expect(ubahnGroundMaskBytesV326(access)).toBe(0);
+  }
 });

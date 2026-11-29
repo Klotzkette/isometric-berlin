@@ -40,7 +40,7 @@ type Host={object:Renderable;old:GP;live:GP;matrix:Pin|null;nextMatrix:Pin|null;
   pose:Pose[];material:MaterialPin;selected:{record:Decoded;ordinals:number[]}[];retire:Set<number>;
   oldIndexHash:number|null;liveIndexHash:number|null;oldMatrixHash:number|null;liveMatrixHash:number|null;
   outsideHash:number|null;liveSelected:Map<number,number[]>};
-type Binding={plan:ExactOwnersPlanV321;text:string;buildings:readonly unknown[];length:number;
+type Binding={plan:ExactOwnersPlanV321;buildings:readonly unknown[];length:number;
   rows:{index:number;row:unknown;text:string;fast?:DataPin[]}[];nativeValid?:()=>boolean};
 type DataPin={object:object;key:string;value:unknown};
 const bindings=new WeakMap<ExactOwnersSourceV321,Binding>();
@@ -89,6 +89,16 @@ function pinsMatch(pins:DataPin[]):boolean{return pins.every(p=>{const d=Object.
 function sameSource(binding:Binding,full=false):boolean {return binding.buildings.length===binding.length&&
   binding.rows.every(r=>binding.buildings[r.index]===r.row&&(full?ownJSON(r.row)===r.text:pinsMatch(r.fast!)))&&(binding.nativeValid?.()??true);}
 function clipArea(ring:number[][],x0:number,z0:number,x1:number,z1:number):number {
+ // Most entries in a 256 m bucket miss this cell. Compare the live ring
+ // before allocating any of the four clipping passes.
+ let left = true, right = true, below = true, above = true;
+ for (const point of ring) {
+   const x = point[0] / 10, z = point[1] / 10;
+   left &&= x < x0; right &&= x > x1;
+   below &&= z < z0; above &&= z > z1;
+   if (!(left || right || below || above)) break;
+ }
+ if (left || right || below || above) return 0;
  let p=ring.map(q=>[q[0]/10,q[1]/10]);for(const[axis,value,sign]of[[0,x0,1],[0,x1,-1],[1,z0,1],[1,z1,-1]]){
   const out:number[][]=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],fa=(a[axis]-value)*sign,fb=(b[axis]-value)*sign;
    if(fa>=0)out.push(a);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);}}
@@ -128,10 +138,31 @@ function* bindNativeSteps(plan:ExactOwnersPlanV321,buildings:readonly unknown[],
    if(!cell?.length||cell.some(column=>!column.retireBody||!column.contributors.includes(owner.id))||Math.abs(matrix[row*16+12]-(x+.5)*spec.cell)>.001||Math.abs(matrix[row*16+14]-(z+.5)*spec.cell)>.001)return null;}
  }
  // One bounded spatial index, not a selected-column by whole-city nested scan.
- const buckets=new Map<string,number[]>(),prisms=buildings as {id:string;ring:number[][];holes?:number[][][];h_dm:number}[];
- for(let i=0;i<prisms.length;i++){if(i%512===511)yield;const p=prisms[i];if(!p||!Array.isArray(p.ring)||p.ring.length<3||!p.ring.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))return null;
-  if(p.h_dm<=0)continue;const x0=Math.floor(Math.min(...p.ring.map(q=>q[0]))/2560),x1=Math.floor(Math.max(...p.ring.map(q=>q[0]))/2560),z0=Math.floor(Math.min(...p.ring.map(q=>q[1]))/2560),z1=Math.floor(Math.max(...p.ring.map(q=>q[1]))/2560);
-  if((x1-x0+1)*(z1-z0+1)>4096)return null;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x+","+z,a=buckets.get(k)??[];a.push(i);buckets.set(k,a);}}
+ const buckets = new Map<string, number[]>();
+ for (const column of spec.columns) {
+   const x0 = column.source[0] * spec.cell, z0 = column.source[1] * spec.cell;
+   for (let x = Math.floor(x0 / 256); x <= Math.floor((x0 + spec.cell) / 256); x++)
+     for (let z = Math.floor(z0 / 256); z <= Math.floor((z0 + spec.cell) / 256); z++)
+       buckets.set(x + "," + z, []);
+ }
+ const prisms = buildings as {id:string;ring:number[][];holes?:number[][][];h_dm:number}[];
+ for (let i = 0; i < prisms.length; i++) {
+   if (i % 512 === 511) yield;
+   const p = prisms[i];
+   if (!p || !Array.isArray(p.ring) || p.ring.length < 3) return null;
+   let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+   for (const point of p.ring) {
+     if (!Array.isArray(point) || point.length !== 2 || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
+     minX = Math.min(minX, point[0]); maxX = Math.max(maxX, point[0]);
+     minZ = Math.min(minZ, point[1]); maxZ = Math.max(maxZ, point[1]);
+   }
+   if (p.h_dm <= 0) continue;
+   const x0 = Math.floor(minX / 2560), x1 = Math.floor(maxX / 2560);
+   const z0 = Math.floor(minZ / 2560), z1 = Math.floor(maxZ / 2560);
+   if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) return null;
+   for (let x = x0; x <= x1; x++)
+     for (let z = z0; z <= z1; z++) buckets.get(x + "," + z)?.push(i);
+ }
  const pinned=new Set(rows.map(r=>r.index));
  let checked=0;for(const c of spec.columns){if(++checked%32===0)yield;const[x,z]=c.source,x0=x*spec.cell,z0=z*spec.cell,x1=x0+spec.cell,z1=z0+spec.cell,near=new Set<number>();
   for(let bx=Math.floor(x0/256);bx<=Math.floor(x1/256);bx++)for(let bz=Math.floor(z0/256);bz<=Math.floor(z1/256);bz++)for(const i of buckets.get(bx+","+bz)??[])near.add(i);
@@ -163,7 +194,7 @@ export function* createExactOwnersSourceV321Steps(plan:ExactOwnersPlanV321,build
   if(found.size!==wanted.size)return null;
   const nativeValid=authoredFittings??(plan.native?yield*bindNativeSteps(plan,buildings,voxels,rows):undefined);if(plan.native&&!nativeValid)return null;
   if(ownJSON(plan)!==text||rows.some(r=>buildings[r.index]!==r.row||ownJSON(r.row)!==r.text))return null;
-  for(const row of rows)row.fast=dataPins(row.row);freeze(plan);const receipt=Object.freeze({source:true as const});bindings.set(receipt,{plan,text,buildings,length:buildings.length,rows,nativeValid:nativeValid??undefined});
+  for(const row of rows)row.fast=dataPins(row.row);freeze(plan);const receipt=Object.freeze({source:true as const});bindings.set(receipt,{plan,buildings,length:buildings.length,rows,nativeValid:nativeValid??undefined});
   let cache=sourceCache.get(plan);if(!cache){cache=new WeakMap();sourceCache.set(plan,cache);}cache.set(buildings,{voxels,control:expectedPlanControl,receipt});return receipt;
  }catch{return null;}
 }
@@ -185,7 +216,7 @@ export function* composeExactOwnersSourcesV321Steps(parts:readonly {plan:ExactOw
   // and every positive-area contributor. Composition reuses those private
   // proofs instead of scanning the same city a second time.
   freeze(plan);const sourceBindings=receipts.map(r=>bindings.get(r!)!),rowMap=new Map<number,Binding["rows"][number]>();for(const b of sourceBindings)for(const row of b.rows)rowMap.set(row.index,row);
-  const receipt=Object.freeze({source:true as const});bindings.set(receipt,{plan,text:ownJSON(plan)!,buildings,length:buildings.length,rows:[...rowMap.values()],nativeValid:()=>sourceBindings.every(b=>b.nativeValid?.()??true)});
+  const receipt=Object.freeze({source:true as const});bindings.set(receipt,{plan,buildings,length:buildings.length,rows:[...rowMap.values()],nativeValid:()=>sourceBindings.every(b=>b.nativeValid?.()??true)});
   const list=compositions.get(buildings)??[];list.push({parts:parts.map(p=>({...p})),voxels,receipt});compositions.set(buildings,list);return receipt;
 }
 export function composeExactOwnersSourcesV321(parts:readonly {plan:ExactOwnersPlanV321;control:number}[],buildings:readonly unknown[],voxels?:unknown):ExactOwnersSourceV321|null {
@@ -195,7 +226,7 @@ function decode(a:ExactAttributeV321):BufferAttribute {
   const types={Float32Array,Uint8Array,Uint16Array,Uint32Array,Int8Array,Int16Array,Int32Array};
   const Type=types[a.type as keyof typeof types];if(!Type||!Number.isSafeInteger(a.itemSize)||a.itemSize<1||a.itemSize>16||typeof a.normalized!=="boolean")throw Error("Unknown exact source attribute");
   const b=decodeBase64Bytes(a.bytes);if(b.byteLength%Type.BYTES_PER_ELEMENT||b.byteLength/Type.BYTES_PER_ELEMENT%a.itemSize)throw Error("Incomplete exact source attribute");
-  return new BufferAttribute(new Type(b.slice().buffer),a.itemSize,a.normalized);
+  return new BufferAttribute(new Type(b.buffer,b.byteOffset,b.byteLength/Type.BYTES_PER_ELEMENT),a.itemSize,a.normalized);
 }
 function componentWord(a:Attr,vertex:number,c:number):number {
   const array=storage(a).array,offset=a instanceof InterleavedBufferAttribute?vertex*a.data.stride+a.offset+c:vertex*a.itemSize+c;
@@ -319,7 +350,30 @@ export function* stageExactOwnersV321Steps(root:Object3D,receipt:ExactOwnersSour
   for(const remove of unwatch.splice(0))remove();for(const g of resources.splice(0))g.dispose();published=false;if(changed)hooks.afterSwap?.();};
  try{
   const records=yield*decodePlan(binding.plan),objects:Renderable[]=[];root.traverse(o=>{if(o instanceof Mesh||o instanceof LineSegments)objects.push(o);});
-  const backingOwners=new Map<object,Set<object>>();for(const o of objects){const fields=[...Object.values(o.geometry.attributes),o.geometry.index,...(o instanceof InstancedMesh?[o.instanceMatrix,o.instanceColor]:[])];for(const a of fields){if(!a)continue;const s=storage(a),id=staticStorageInfo(s).bufferIdentity,owners=backingOwners.get(id)??new Set();owners.add(s);backingOwners.set(id,owners);}}
+  // Shared primitives can occur thousands of times in a construction root.
+  // Record every distinct attribute owner once, including instance attributes.
+  const backingOwners = new Map<object, object | null>();
+  const seenStorage = new Set<object>();
+  const seenGeometry = new Set<BufferGeometry>();
+  const track = (attribute: Attr | null) => {
+    if (!attribute) return;
+    const field = storage(attribute);
+    if (seenStorage.has(field)) return;
+    seenStorage.add(field);
+    const id = staticStorageInfo(field).bufferIdentity;
+    backingOwners.set(id, backingOwners.has(id) ? null : field);
+  };
+  for (const object of objects) {
+    if (!seenGeometry.has(object.geometry)) {
+      seenGeometry.add(object.geometry);
+      for (const attribute of Object.values(object.geometry.attributes)) track(attribute);
+      track(object.geometry.index);
+    }
+    if (object instanceof InstancedMesh) {
+      track(object.instanceMatrix);
+      track(object.instanceColor);
+    }
+  }
   const grouped=new Map<string,Decoded[]>();for(const r of records){const key=r.component.kind+":"+r.component.name;const group=grouped.get(key)??[];group.push(r);grouped.set(key,group);}
   for(const group of grouped.values()){
    const anchors=new Set(group.flatMap(r=>[...r.anchors]));
@@ -445,7 +499,7 @@ export function* stageExactOwnersV321Steps(root:Object3D,receipt:ExactOwnersSour
       // Only the now-abandoned exclusive original may detach. The publication
       // proof read its ordinary constructor backing synchronously; no full
       // source inflation is introduced at the atomic commit boundary.
-      if(info.byteLength===info.bufferBytes&&backingOwners.get(info.bufferIdentity)?.size===1){
+      if(info.byteLength===info.bufferBytes&&backingOwners.get(info.bufferIdentity)===old){
        const steps=parkStaticAttribute(old,true);try{for(;;){const result=steps.next();if(result.done){saved+=result.value;break;}
         yield;if(!tx.complete()||!matches(old,h.matrix))throw Error("Exact source parking cancelled");}}
        finally{steps.return(0);}

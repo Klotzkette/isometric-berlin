@@ -116,6 +116,10 @@ function startupBudget(): Plugin {
         if (chunk?.type !== "chunk") continue;
         const eagerTile = Object.keys(chunk.modules).find(id => STREAMED_TILE_DATA_V362.test(id));
         if (eagerTile) this.error("Regional detail is in the startup graph: " + eagerTile);
+        const modePacket = Object.keys(chunk.modules).find(id =>
+          /[/\\]data[/\\]altMitteV169(?:Drawn|Native)[/\\]packet-\d+\.json(?:\?.*)?$/.test(id),
+        );
+        if (modePacket) this.error("Mode-specific Alt-Mitte geometry is in the shared startup graph: " + modePacket);
       }
     },
   };
@@ -128,6 +132,12 @@ export default defineConfig({
   build: {
     sourcemap: false,
     rollupOptions: {
+      treeshake: {
+        // These compatibility wrappers export synchronous constructors only.
+        // Browser runtime imports the shared city operations without loading
+        // the Drawn packet factory until the chosen mode actually needs it.
+        moduleSideEffects: [{ test: /[/\\]standaloneIsometricCity\.ts$/, sideEffects: false }],
+      },
       output: {
         codeSplitting: {
           groups: [

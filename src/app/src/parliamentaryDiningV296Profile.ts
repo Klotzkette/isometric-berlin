@@ -1,4 +1,5 @@
 import data from './data/parliamentaryDiningV296.json';
+import { prepareExclusiveNativeColumns } from './exclusiveNativeColumns';
 import type {HbfBoxV291,HbfOpeningV291,HbfPlaneV291} from './HbfGeometryOpeningsV291';
 export type DiningPrismV296={id:string;ring:number[][];holes?:number[][][];y0_dm:number;h_dm:number};
 export const PARLIAMENTARY_DINING_V296={
@@ -28,8 +29,15 @@ function overlapsCell(p:DiningPrismV296,x:number,z:number):boolean{const minX=x*
 /** Full-cell exclusive receipts guard the original voxel columns, with all upper/outside fragments retained. */
 export function createDiningColumnOpeningsV296(prisms:readonly DiningPrismV296[],cellM=4,enabled=false):(xi:number,zi:number,bottomDm:number,topDm:number,kind:number)=>readonly HbfOpeningV291[]{
  if(!enabled||cellM!==4||!data.originalPrisms.every(p=>prisms.some(q=>q.id===p.id&&diningOriginalPrismV296(q))))return()=>[];
- const known=new Set(data.originalPrisms.map(p=>p.id));const rows=new Map(data.nativeColumns.filter(c=>c.exclusiveFullCell).map(c=>[c.row.join(','),c]));
- return(x,z,b,t,k)=>{const row=rows.get([x,z,b,t,k].join(','));if(!row)return[];if(prisms.some(p=>!known.has(p.id)&&p.y0_dm<t&&p.y0_dm+p.h_dm>b&&overlapsCell(p,x,z)))return[];const cx=(x+.5)*4,cz=(z+.5)*4;const cut=Math.hypot(cx-L.cx,cz-L.cz)<L.cutRadius+2.9?box('exclusive-native-pardo-first-floor',[x*4,4.22,z*4],[(x+1)*4,7.09,(z+1)*4]):marieCut;return[cut];};
+ const admitted = prepareExclusiveNativeColumns(prisms, data.nativeColumns, new Set(originals.keys()), overlapsCell);
+ return (x, z, bottom, top, kind) => {
+   if (!admitted(x, z, bottom, top, kind)) return [];
+   const cx = (x + .5) * 4, cz = (z + .5) * 4;
+   const cut = Math.hypot(cx - L.cx, cz - L.cz) < L.cutRadius + 2.9
+     ? box('exclusive-native-pardo-first-floor', [x * 4, 4.22, z * 4], [(x + 1) * 4, 7.09, (z + 1) * 4])
+     : marieCut;
+   return [cut];
+ };
 }
 export function diningFloorAtV296(x:number,z:number,feetY:number,fallback:number):number{
  if(x>=376.9&&x<=379.1&&z<=-160.4&&z>=-165.6){const y=M.floor+Math.min(20,Math.ceil((-160.4-z)/.26))*(M.upper-M.floor)/20;if(feetY>=y-.5)return y;}

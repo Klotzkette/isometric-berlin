@@ -12,10 +12,15 @@ const BLOCK = 3 * 192;
 const MAX_CALLS = 8;
 const MIN_INDICES = BLOCK * 32;
 const installed = new WeakMap<WebGLRenderer, () => void>();
+// Each batch spans several sites. Its original index order groups neighbouring
+// features, so whole off-camera intervals can be omitted in both the opaque
+// and glass transmission passes. Unrecognised vertex shaders keep the full draw.
+const cityBodies = new Set(["bridge structure bodies", "smooth quay walls", "monument bodies"]);
 const verticesPerPrimitive = new Map<string, number>([
   ["District raised kerbstones", 3], ["District asphalt carriageways", 3], ["District mapped paved walkways", 3],
   ["District kerb ink", 2], ["District lane markings", 2],
 ]);
+for (const name of cityBodies) verticesPerPrimitive.set(name, 3);
 
 type PartialMesh = Material & {wireframe?: boolean; displacementMap?: unknown};
 type Position = BufferAttribute | InterleavedBufferAttribute;
@@ -186,7 +191,8 @@ export function installDistrictDrawCullingV383(renderer: WebGLRenderer): () => v
         return original.call(renderer,camera,scene,geometry,material,object,group);
       }
       viewBias = bias;
-    } else if (!supportedMesh(object,material,geometry) || (packed && !groundRangeShaderSafeV383(material))) {
+    } else if (!supportedMesh(object,material,geometry) ||
+        ((packed || cityBodies.has(object.name)) && !groundRangeShaderSafeV383(material))) {
       return original.call(renderer,camera,scene,geometry,material,object,group);
     }
     const p=geometry.getAttribute("position"), idx=geometry.index;

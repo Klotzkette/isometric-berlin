@@ -1,5 +1,6 @@
 /** Finite source admission only. No model, Worker, fetch or owner retirement. */
 import data from './data/wilhelmStreetFrontsV325Sources.json';
+import { isFetchedCityBuildingList } from "./corePrismChecksV383";
 import {surroundingPacketFingerprint} from './surroundingPacketFingerprint';
 const CONTROL=1040932747;
 export type WilhelmStreetFrontsSourcesV325Receipt={readonly source:true};
@@ -90,12 +91,22 @@ export function* bindWilhelmStreetFrontsSourcesV325Steps(sourcePrisms:readonly u
  try{
   if(!trusted){if((yield*hash(JSON.stringify(data)))!==CONTROL)return null;freeze(data);trusted=true;}
   if(!list(sourcePrisms))return null;
+  const immutablePrisms = isFetchedCityBuildingList(sourcePrisms);
   // The new street fields also depend on unchanged foreign neighbours in
   // Drawn. Their small ordinary records do not load any Native constructor.
   const expected=[...data.prisms,...data.contributorPrisms],byId=new Map(expected.map(p=>[p.id,p])),found=new Set<string>(),selected:{index:number;row:object;pins:Pin[]}[]=[];
   for(let i=0;i<sourcePrisms.length;i++){
    const row=own(sourcePrisms,String(i)),id=own(row,'id');if(typeof id!=='string')return null;
-   const match=byId.get(id);if(match){if(found.has(id)||!ownEqual(row,match)||!row||typeof row!=='object')return null;const pins=pin(row);if(!pins)return null;selected.push({index:i,row,pins});found.add(id);}
+   const match=byId.get(id);if(match){
+    if(found.has(id)||!ownEqual(row,match)||!row||typeof row!=='object')return null;
+    // Only fetched city data is deeply frozen before the first builder runs.
+    // Generic callers can still change a row, its slot, or a nested ring.
+    if (!immutablePrisms) {
+     const pins=pin(row);if(!pins)return null;
+     selected.push({index:i,row,pins});
+    }
+    found.add(id);
+   }
    if(i%1024===1023)yield;
   }
   if(found.size!==expected.length)return null;

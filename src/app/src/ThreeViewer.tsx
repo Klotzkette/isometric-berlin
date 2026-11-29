@@ -6,7 +6,7 @@ import { presentArchitecturalSheen } from "./architecturalSheen";
 import { bindHbfForecourtFinishV354 } from "./HbfForecourtFinishV354";
 import { bindGroundFinishV348 } from "./GroundFinishV348";
 import { createWaterRipplesV348, type WaterRipplesV348 } from "./WaterRipplesV348";
-import {ubahnGroundMaskBytesV326,type UbahnGroundRuntimeV326} from "./UbahnGroundRuntimeV326";
+import type { UbahnGroundRuntimeV326 } from "./UbahnGroundRuntimeV326";
 import {createCoreUbahnLifecycleV326} from "./CoreUbahnLifecycleV326";
 import {governmentPreviousPrismV321,universitiesPreviousPrismV322} from "./GovernmentOfficeOwnershipV323";
 import type {GovernmentOfficesV321,GovernmentOfficesOptionsV321,GovernmentCentralV321} from "./GovernmentOfficesV321";
@@ -8186,7 +8186,10 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       // Keep the same scene input, SMAA shaders, precision and resolution.
       smaaPass.needsSwap = false;
       composer.addPass(smaaPass);
-      if (!coarsePointer) queueOpeningSmaaProgramsV383(renderer,camera,smaaPass);
+      // All three programs are required by the first frame in every mode.
+      // The pass still owns its 1×1 construction targets here. Queue its
+      // driver links while the city arrives, including on touch devices.
+      if (!document.hidden) queueOpeningSmaaProgramsV383(renderer,camera,smaaPass);
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.target.copy(DEFAULT_TARGET);
       // Direct orbiting stops on the exact pointer-up frame. OrbitControls'
@@ -8491,7 +8494,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       // budget-capped. Install observers before desktop speculative warmup.
       if (coarsePointer) interleaveStaticGeometry(scene);
       runtime.gpuResidency = createSceneGpuResidency(renderer, camera);
-      runtime.geometryResidency = createSceneGeometryGpuResidency(renderer, camera,{reservedBytes:()=>{let bytes=runtime.surroundingCity?.residentMaskBytesV326??0;for(const access of runtime.coreUbahnV326?.values()??[])bytes+=ubahnGroundMaskBytesV326(access);return bytes;}});
+      runtime.geometryResidency = createSceneGeometryGpuResidency(renderer, camera,{reservedBytes:()=>{let bytes=runtime.surroundingCity?.residentMaskBytesV326??0;for(const access of runtime.coreUbahnV326?.values()??[])bytes+=access.residentMaskBytes;return bytes;}});
       runtime.gpuResidency.enqueue(scene);
       runtime.geometryResidency.enqueue(scene);
       if (!coarsePointer) {
@@ -10674,6 +10677,11 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         // and lighting. Skipped RAF callbacks keep the previous framebuffer.
         runtime.governmentCentralV321?.sync();
         if (shadowRefresh) renderer.shadowMap.needsUpdate = true;
+        if (runtime.presentationReady && !runtime.firstCityFrameRendered) {
+          // Submit visible materials together before the first draw requests
+          // uniforms from any one program. The driver can link in parallel.
+          queueOpeningShaderProgramsV383(renderer, camera, scene, scene, composer.readBuffer, true);
+        }
         composer.render();
         if (runtime.presentationReady && !runtime.firstCityFrameRendered) {
           runtime.firstCityFrameRendered = true;

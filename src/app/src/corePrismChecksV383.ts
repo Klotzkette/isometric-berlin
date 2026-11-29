@@ -11,6 +11,13 @@ import { admitsWestKiezV302Core } from "./WestKiezV302CoreOwnership";
 type PrismSource = { buildings: unknown };
 
 const ownedSources = new WeakSet<object>();
+const frozenBuildingLists = new WeakSet<object>();
+
+/** Only the recursively frozen, privately parsed browser payload has this
+ * provenance. A caller's shallow-frozen array may still have mutable rings. */
+export function isFetchedCityBuildingList(buildings: readonly unknown[]): boolean {
+  return frozenBuildingLists.has(buildings);
+}
 
 /** Take ownership of the corrected JSON returned by the city fetch. Nested coordinates
  * and all source records become immutable before construction can yield to another task.
@@ -33,7 +40,10 @@ export function ownFetchedPrismsV383<T extends PrismSource>(source: T): T {
 /** Ordinary fetch and the adopted speculative Response both deliver privately parsed JSON. */
 export async function fetchCityPrismsV383(url: URL, options: JsonFetchOptions): Promise<PrismPayload> {
   const payload = correctGardenPrismsV358(await fetchJsonWithRetry<PrismPayload>(url, options));
-  return isBrowserWorldFetch(options.fetcher) ? ownFetchedPrismsV383(payload) : payload;
+  if (!isBrowserWorldFetch(options.fetcher)) return payload;
+  ownFetchedPrismsV383(payload);
+  if (Array.isArray(payload.buildings)) frozenBuildingLists.add(payload.buildings);
+  return payload;
 }
 
 /** Share the five complete source checks only inside the transaction that read the payload.

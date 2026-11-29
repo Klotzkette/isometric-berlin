@@ -1,0 +1,101 @@
+{
+  "additions": {
+    "src/app/src/exclusiveNativeColumns.ts": "4142db250ee04503815acd9b7c3ba2cf658bc584818f828710fea01e8aa2ad39",
+    "src/app/src/standaloneIsometricCity.ts": "f357f8766008be6e6979b3a93abebf0d24324feb65cc5236a729820820cafe84",
+    "src/app/src/voxelColumnRuns.ts": "0738eda8c289faf93c821fbce5ae72949fe2dacfb86a3a829079a10e952e097a"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "022c13d34371e33709fd53306b73d28c23da4dbf3d8c3ae87ea0b58478aaf55c",
+      "before": "2a1d2663f7a7a36205d08a535f95aef1d7396dcc54a7b82d3f467b27806495dc"
+    },
+    "src/app/src/ExactOwnersV321.ts": {
+      "after": "3eb7a66dece2c3d2275af4ef8f8516e7ec80715b13db563301316d5952359bac",
+      "before": "4d094cd94eee9f94f40169859499222eb23fd847d18ab87b5653c00bc1607179"
+    },
+    "src/app/src/FidelityGroundOpeningsV296.ts": {
+      "after": "891749aaac77c6418ed4821b4a4ebdfc583423ae10e2abc4c4cb0d3a8c68f9e8",
+      "before": "a7bbe8d67c9c5321d9d84c82c4e54af4c78d81c95d952b4e8b1fffcdffc76538"
+    },
+    "src/app/src/HbfGeometryOpeningsV291.ts": {
+      "after": "fd6e4d3fdfc62424d116ac799c90fb3e6429d3c4c42ef629ccbee66a5b4cb47d",
+      "before": "37cab2cc070a0f7f591fff496146ca5e1247063d1c12fda9584d82db8a5cc2e6"
+    },
+    "src/app/src/IsometricCityWorld.ts": {
+      "after": "d8115f1c0c2b8c09c6995e2e7920a485b5611f0aab21692b7120a044a62b7a8f",
+      "before": "094614c198a5ef2814547ea387ae29ccf6f62c3f3857784075f4f44c5de3c21b"
+    },
+    "src/app/src/MinecraftVoxelWorld.ts": {
+      "after": "715a26c846ee0bf2431a855257c34d043bb96bbeb61fab24d762fb4605e03c4c",
+      "before": "232944907e334db8db4a6618f5605dbd31dd71dc4d5effdab1623d5fec3c93ee"
+    },
+    "src/app/src/ParliamentRetainedEnvelopeV295.ts": {
+      "after": "f499a8dd46a71b781828e3af1da613ed04458010d91bcc057c77e5cf0a5356c4",
+      "before": "f0eabbd7c527fdf35a55827ed4e18ec4832fdf122d88cf51e15a3e4c5a9d2345"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "f007e1f1a4cf337d341598855825af1f08d26d12253c89b3fb55ac4f089cb4fd",
+      "before": "a79d04dc7fc32aab0c3ffb8a75a5b6b38f2a41ec951ef921b3fa541d73cbc338"
+    },
+    "src/app/src/UbahnGroundRuntimeV326.ts": {
+      "after": "de6193d92f1a6b84f93e27077a99c99391c9bca652fbec83d209d8a28f41a737",
+      "before": "e9f45834ee5185d7eb6a7463ae2e12034ebfe628a9b94c3cb17de58f8e0cca9e"
+    },
+    "src/app/src/WilhelmHousingV324Runtime.ts": {
+      "after": "095fd29b3ca896f75a50f8f1520b8abb4137479fe2916e43629e3fc082129206",
+      "before": "bf06b72adde43867c39f5097c9a6acf8aae6e1a0dc7935ff918ef5216efbceca"
+    },
+    "src/app/src/WilhelmHousingV324Sources.ts": {
+      "after": "2941ab5ecc0f54e652d207c34db24aa3de19544f78c1878a5fafd2ad5c2d656f",
+      "before": "71c4ccd255ee9d4e83c03c42725831dac17912eeb5756e8f17a6e3945ca49feb"
+    },
+    "src/app/src/WilhelmStreetFrontsV325Runtime.ts": {
+      "after": "d2bbacef29cc4d63b5c0c24f708618b1d209b8330d311adff9c6291b9787da99",
+      "before": "06d0a5fcef7b827b90dd3a60f75ceba5773826ef9555308ae9253122d7fdc275"
+    },
+    "src/app/src/WilhelmStreetFrontsV325Sources.ts": {
+      "after": "3f338eccae9f6803a43248d66c2374e6c0a0a44c82dd33dba79ea18745c0118b",
+      "before": "88fee295870ecb81de5bbfd26e5cd964f2a72433b0bdb81c988b53c046278485"
+    },
+    "src/app/src/arrivalRoadRangesV376.ts": {
+      "after": "d29d53cbdd7c5703b5545f3eadbf8ef9e864cb2dc6a7ab17f6d54ab49ccfe727",
+      "before": "93ab1a017d50a93ded47659502eb18b94fcc7178e1ecb5a575d99740acff823b"
+    },
+    "src/app/src/binaryRoadBatchesV376.ts": {
+      "after": "b286f18ccb52eea70a45bd34422fa96b7de1f72e153c5c2bb1c5c04815dd46ad",
+      "before": "01e93b1a03532b946598e2a566bb68f552ab6085406e30cc81176488afe76dd7"
+    },
+    "src/app/src/corePrismChecksV383.ts": {
+      "after": "d1c5d717df9cc092d937dd089b903ff0c10afc60a631911c56ee2840ba53ebb9",
+      "before": "41be88ed166b45ac45ec01b70ae1298cf375605545babea0f0858e84acd40e40"
+    },
+    "src/app/src/districtDrawCullingV383.ts": {
+      "after": "acb804399a3ecc078255c3e8c69e4d708a377936a2646bc3c429e47f798b0bc9",
+      "before": "dc2ee3aa25250c49371dbac5de2a603e907f70ac2c2aff171d017c2d9e43e134"
+    },
+    "src/app/src/groundDrawRangesV383.ts": {
+      "after": "2837c7c60b5cababc4445d8cd5594a69aeb15ef5827ea0e066bc17025cf5e386",
+      "before": "7d9960092a2e2174d98a8a587b861a3bba38200d881dedaf7ae1d03617c5bf99"
+    },
+    "src/app/src/losslessStaticStorage.ts": {
+      "after": "cd0a2809da3d26188cc2dab9be569c4bd3eb459020ec2c83df8b137e6f06619e",
+      "before": "b3b538bde405bc71e47df51572079cf0faf45601c633cfffef63086a437515e2"
+    },
+    "src/app/src/openingShaderProgramsV383.ts": {
+      "after": "236ca00cc6d565b77bad0612924cf21167cc58c5bd45975e214cefb1098ef91c",
+      "before": "cccd3d35d396b2e22477141cea07536999c94a71b6be15b8dda4285688986811"
+    },
+    "src/app/src/parliamentaryDiningV296Profile.ts": {
+      "after": "b7d1a1fd24503512b0dda29e69e908f2ce08079291952f7a9e65b3b69b8a15e1",
+      "before": "2a4b7d57c163be16a50249ebdbe0c2eb53a4c4a9dae226fda4574f799d858b3d"
+    },
+    "src/app/src/waterfrontV296Profile.ts": {
+      "after": "09b6f12fcf578ea7e39896dce9c6a43d38ffc9616f5da00cbf7c2f8d4fffb840",
+      "before": "adbaeef45d300b328694baef08e481ca8f2d428e42894e3f98fe65e7d8b24410"
+    },
+    "src/app/vite.config.ts": {
+      "after": "a2c4cb91bf03482ef2d4b8060f06807bf9d9237cdb58ad5fc52e378a81e72d97",
+      "before": "1836f83f80f95ea5f6b1d6f9676a97c5adbdf96e191781cab86ccfbd4cf5b16f"
+    }
+  }
+}

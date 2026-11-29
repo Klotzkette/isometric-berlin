@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createStartupWorldRequests } from "../src/startupWorldRequests";
-import { checkCorePrismsV383, fetchCityPrismsV383 } from "../src/corePrismChecksV383";
+import { checkCorePrismsV383, fetchCityPrismsV383, isFetchedCityBuildingList } from "../src/corePrismChecksV383";
 import { compilePedestrianObstacles } from "../src/pedestrianNavigation";
 import { isCampusCanopySourceV266 } from "../src/CampusNordV266Profile";
 import canopy from "../src/data/campusNordV266.json";
@@ -13,6 +13,8 @@ test("Only the exact immutable fetch shares the five source results across async
   startup.prime(scene, "day");
   const source = await fetchCityPrismsV383(new URL("lod2-prisms.json",scene), {fetcher: startup.adopt()});
   startup.discard();
+  expect(isFetchedCityBuildingList(source.buildings)).toBeTrue();
+  expect(isFetchedCityBuildingList(Object.freeze([...source.buildings]))).toBeFalse();
   const checks = checkCorePrismsV383(source, true);
   await Promise.resolve();
   expect(checks.forSource(source)).toEqual({
@@ -30,6 +32,7 @@ test("Only the exact immutable fetch shares the five source results across async
   const mutable=await readSource();
   const custom=createStartupWorldRequests(async()=>({json:async()=>mutable,ok:true} as Response));
   const customPayload=await fetchCityPrismsV383(new URL("lod2-prisms.json",scene),{fetcher:custom.adopt()});
+  expect(isFetchedCityBuildingList(customPayload.buildings)).toBeFalse();
   expect(checkCorePrismsV383(customPayload,true).forSource(customPayload)).toBeUndefined();
   const mutableChecks=checkCorePrismsV383(mutable,true);
   mutable.buildings.reverse();

@@ -1,13 +1,19 @@
-import { Camera, Group, InstancedMesh, Line, Material, Mesh, Scene, WebGLRenderer, type Object3D, type WebGLRenderTarget } from "three";
+import { Camera, Frustum, Group, InstancedMesh, Line, Material, Matrix4, Mesh, Scene, WebGLRenderer, type Object3D, type WebGLRenderTarget } from "three";
 
 /** Queue the actual lit scene's common WebGL programs while the city is being
  * constructed. The driver can link them before the first visible draw needs
  * its uniforms. No dummy frame, upload, shader approximation or pixel change. */
 export function queueOpeningShaderProgramsV383(renderer: WebGLRenderer, camera: Camera, scene: Scene,
-  futureRoot: Object3D, target: WebGLRenderTarget) {
+  futureRoot: Object3D, target: WebGLRenderTarget, presentedView = false) {
   if (!renderer.extensions.has("KHR_parallel_shader_compile") || renderer.getContext().isContextLost()) return;
+  let frustum: Frustum | undefined;
+  if (presentedView) {
+    camera.updateWorldMatrix(true, false);
+    const clip = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum = new Frustum().setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
+  }
   const variants = new Set<string>(), samples = new Group();
-  for (const root of [futureRoot, scene]) root.traverseVisible(object => {
+  for (const root of futureRoot === scene ? [scene] : [futureRoot, scene]) root.traverseVisible(object => {
     if (variants.size >= 16 || !(object instanceof Mesh || object instanceof Line) || object.children.length) return;
     const material = object.material;
     if (Array.isArray(material) || !material.visible || material.transparent ||
@@ -17,6 +23,18 @@ export function queueOpeningShaderProgramsV383(renderer: WebGLRenderer, camera: 
       object instanceof InstancedMesh, object instanceof InstancedMesh && !!object.instanceColor,
       !!object.geometry.attributes.color, material.flatShading, !!material.map, material.fog].join("/");
     if (variants.has(key)) return;
+    if (frustum) {
+      if (!object.layers.test(camera.layers) || object.geometry.drawRange.count === 0 ||
+          (object instanceof InstancedMesh && !object.count)) return;
+      if (object.frustumCulled) {
+        // Never restore parked arrays for these optional links. The normal
+        // renderer handles any still-uncomputed bounds at first use.
+        const bounds = "boundingSphere" in object ? object.boundingSphere : object.geometry.boundingSphere;
+        if (!bounds) return;
+        object.updateWorldMatrix(true, false);
+        if (!frustum.intersectsObject(object)) return;
+      }
+    }
     variants.add(key);
     // compile() only traverses these existing leaf objects. Keep their parents,
     // world transforms, callbacks and material ownership exactly where they are.

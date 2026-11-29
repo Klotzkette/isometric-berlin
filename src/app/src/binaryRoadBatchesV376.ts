@@ -73,7 +73,11 @@ export async function decodeRoadFrame(row: RoadEntry, frame: Uint8Array): Promis
 
 /** A cached response can arrive in one chunk. Borrow whole frames in place and
  * copy only when a network boundary falls inside a frame. */
-export async function* binaryRoadBatches(body: ReadableStream<Uint8Array>, completed: ReadonlySet<string>): AsyncGenerator<RoadWordBatch> {
+export async function* binaryRoadBatches(
+  body: ReadableStream<Uint8Array>,
+  completed: ReadonlySet<string>,
+  select?: (entries: readonly RoadEntry[], dataStart: number) => ReadonlySet<string>,
+): AsyncGenerator<RoadWordBatch> {
   const reader = body.getReader();
   let pending: Uint8Array = new Uint8Array();
   async function refill(): Promise<boolean> {
@@ -107,9 +111,14 @@ export async function* binaryRoadBatches(body: ReadableStream<Uint8Array>, compl
     const length = new DataView(prefix.buffer, prefix.byteOffset, 4).getUint32(0, true);
     if (!length || length > MAX_DIRECTORY_BYTES) throw new Error("Invalid road directory length");
     const entries = readRoadDirectory(await take(length));
+    const selected = select?.(entries, 4 + length);
+    let remaining = selected?.size;
+    if (remaining === 0) return;
     for (const entry of entries) {
       const frame = await take(entry[4]);
+      if (selected && !selected.has(entry[0])) continue;
       if (!completed.has(entry[0])) yield await decodeRoadFrame(entry, frame);
+      if (remaining !== undefined && --remaining === 0) return;
     }
     if (await refill()) throw new Error("Trailing road data");
   } finally {

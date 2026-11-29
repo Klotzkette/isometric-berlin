@@ -1,3 +1,4 @@
+import { VoxelColumnRuns } from "./voxelColumnRuns";
 import { fritzArenaColumnsV390 } from "./fritzArenaOwnershipV390";
 import { CityWestFrontBatchV379, hasCityWestFrontV379 } from "./cityWestFrontsV379";
 import { nativeChestnutTrunkHeight } from "./terrainPayload";
@@ -2895,7 +2896,7 @@ export function* buildMinecraftVoxelWorldSteps(
   const chariteBridgeColumnAt = options.chariteBridgesV265
     ? createChariteBridgeColumnTesterV265(options.sourcePrisms, cell) : () => false;
   reportBuildStep(3);
-  const visibleBuildingColumns: VoxelBuildingColumn[] = [];
+  const visibleBuildingColumns = new VoxelColumnRuns();
   const parliamentOriginalColumnsV295 = new Map<string,VoxelBuildingColumn>();
   const nordbahnhofColumnCuts = new Map<number, readonly import("./HbfGeometryOpeningsV291").HbfOpeningV291[]>();
   const nordbahnhofColumnKey = (x: number, z: number) => x * 65536 + z;
@@ -3047,16 +3048,17 @@ export function* buildMinecraftVoxelWorldSteps(
     const ritzTopDm = ritzRoofTop?.(xIdx,zIdx,y0dm,y1dm,classId) ?? y1dm;
     const topDm = Math.max(y0dm, Math.min(clippedTopDm, terraceTopDm, ritzTopDm));
     if (topDm > y0dm)
-      visibleBuildingColumns.push([xIdx, zIdx, y0dm, topDm, classId]);
+      visibleBuildingColumns.push(xIdx, zIdx, y0dm, topDm, classId);
   }
 
   type ParliamentLayerV295 = { box:HbfBoxV291; paint:"facade"|"plinth"|"cap" };
   const parliamentLayersV295 = new Map<number,ParliamentLayerV295[]>();
   let buildingLayerCount = 0;
   let nordbahnhofOpenedColumns = 0;
-  for (let i = 0; i < visibleBuildingColumns.length; i += 1) {
+  let layerColumn = 0;
+  for (const [xIdx, zIdx, y0dm, y1dm] of visibleBuildingColumns.rows()) {
+    const i = layerColumn++;
     if (i % 2048 === 0) yield;
-    const [xIdx, zIdx, y0dm, y1dm] = visibleBuildingColumns[i];
     const worldX = worldXAbs(xIdx);
     const worldZ = worldZAbs(zIdx);
     const recognitionArea = voxelRecognitionAreaAt(worldX, worldZ);
@@ -3138,23 +3140,24 @@ export function* buildMinecraftVoxelWorldSteps(
   };
   const withinWestFronts = (x: number, z: number) =>
     x > -3350 && x < -1760 && z > 1130 && z < 2170;
-  const mobileWestColumns: VoxelBuildingColumn[] = [];
+  const mobileWestColumns = new VoxelColumnRuns();
   const facadePaint = new Color();
   const layerPaint = new Color();
   reportBuildStep(4);
-  for (let i = 0; i < visibleBuildingColumns.length; i += 1) {
+  let writtenColumn = 0;
+  for (const [xIdx, zIdx, y0dm, y1dm, classId] of visibleBuildingColumns.rows()) {
+    const i = writtenColumn++;
     if (i % 1024 === 0) {
       reportBuildStep(4 + i / visibleBuildingColumns.length);
       yield;
     }
-    const [xIdx, zIdx, y0dm, y1dm, classId] = visibleBuildingColumns[i];
     const className = payload.classes[classId] ?? "concrete";
     const shades = CLASS_SHADES[className] ?? FALLBACK_SHADES;
     const y0 = y0dm / 10;
     const worldX = worldXAbs(xIdx);
     const worldZ = worldZAbs(zIdx);
     if (mobileDetail && withinWestFronts(worldX, worldZ)) {
-      mobileWestColumns.push(visibleBuildingColumns[i]);
+      mobileWestColumns.push(xIdx, zIdx, y0dm, y1dm, classId);
     }
     const recognitionArea = voxelRecognitionAreaAt(worldX, worldZ);
     const attributes = toneLookup?.attributesAt?.(worldX, worldZ);
@@ -3249,6 +3252,7 @@ export function* buildMinecraftVoxelWorldSteps(
   // envelopes yield to their referenced recognition fenestration instead of
   // receiving a second grid of generic square holes.
   const facadeColumns = mobileDetail ? mobileWestColumns : visibleBuildingColumns;
+  if (mobileDetail) visibleBuildingColumns.clear();
   if (facadeColumns.length) {
     // First pass records faces with photographic details. The second pass
     // omits generic panes on precisely those faces and preserves all others.
@@ -3256,9 +3260,9 @@ export function* buildMinecraftVoxelWorldSteps(
     const cityWestFronts = new CityWestFrontBatchV379();
     const columnTops = new Map<number, number>();
     const columnKey = (x: number, z: number): number => x * 65536 + z;
-    for (let i = 0; i < facadeColumns.length; i += 1) {
-      if (i % 2048 === 0) yield;
-      const [xIdx, zIdx, , y1dm] = facadeColumns[i];
+    let indexedColumns = 0;
+    for (const [xIdx, zIdx, , y1dm] of facadeColumns.rows()) {
+      if (indexedColumns++ % 2048 === 0) yield;
       const key = columnKey(xIdx, zIdx);
       columnTops.set(key, Math.max(columnTops.get(key) ?? -1e9, y1dm / 10));
     }
@@ -3275,9 +3279,10 @@ export function* buildMinecraftVoxelWorldSteps(
     const matrix = new Matrix4();
     function* visitWindows(panes?: InstancedMesh): Generator<void, number> {
       let count = 0;
-      for (let i = 0; i < facadeColumns.length; i += 1) {
+      let faceColumn = 0;
+      for (const [xIdx, zIdx, y0dm, y1dm, classId] of facadeColumns.rows()) {
+        const i = faceColumn++;
         if (i % 1024 === 0) yield;
-        const [xIdx, zIdx, y0dm, y1dm, classId] = facadeColumns[i];
         if (cell === 4 && isEbertstrasseFacadeColumnV385(xIdx, zIdx, y0dm, y1dm, classId)) continue;
         if (WINDOWLESS_CLASSES.has(payload.classes[classId] ?? "")) {
           continue;
@@ -3400,6 +3405,7 @@ export function* buildMinecraftVoxelWorldSteps(
     }
   }
 
+  facadeColumns.clear();
   reportBuildStep(5);
   const visibleTrees: VoxelTreeBlock[] = [];
   let lenneOakVoxel: VoxelTreeBlock | null = null;

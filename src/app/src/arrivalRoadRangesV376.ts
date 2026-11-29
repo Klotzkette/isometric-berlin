@@ -29,9 +29,12 @@ type Frame = { entry: RoadEntry; offset: number };
 type Directory = { frames: ReadonlyMap<string, Frame>; supportsRanges: boolean };
 let cached: { url: string; directory: Directory } | undefined;
 
-async function readRange(url: string, start: number, size: number, signal: AbortSignal, fetcher: typeof fetch, allowShort = false) {
+function requestRange(url: string, start: number, size: number, signal: AbortSignal, fetcher: typeof fetch) {
+  return fetcher(url, { signal, headers: { Range: `bytes=${start}-${start + size - 1}` } });
+}
+
+async function readRange(response: Response, start: number, size: number, allowShort = false) {
   const end = start + size - 1;
-  const response = await fetcher(url, { signal, headers: { Range: `bytes=${start}-${end}` } });
   const partial = response.status === 206;
   if ((!partial && response.status !== 200) || !response.body) {
     void response.body?.cancel().catch(() => undefined);
@@ -58,55 +61,72 @@ async function readRange(url: string, start: number, size: number, signal: Abort
       length += count;
     }
     if (!allowShort && length !== size) throw new Error("Truncated road range");
-    return { bytes: bytes.subarray(0, length), partial };
+    return bytes.subarray(0, length);
   } finally {
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 }
 
-async function directoryFor(url: string, signal: AbortSignal, fetcher: typeof fetch): Promise<Directory> {
-  if (cached?.url === url) return cached.directory;
-  const first = await readRange(url, 0, 32 * 1024, signal, fetcher, true);
-  if (first.bytes.length < 4) throw new Error("Missing road directory");
-  const length = new DataView(first.bytes.buffer).getUint32(0, true);
-  if (!length || length > MAX_DIRECTORY_BYTES) throw new Error("Invalid road directory length");
-  const table = length + 4 <= first.bytes.length
-    ? first.bytes.subarray(4, 4 + length) : (await readRange(url, 4, length, signal, fetcher)).bytes;
+function cacheDirectory(url: string, entries: readonly RoadEntry[], offset: number, supportsRanges: boolean) {
   const frames = new Map<string, Frame>();
-  let offset = 4 + length;
-  for (const entry of readRoadDirectory(table)) {
+  for (const entry of entries) {
     frames.set(entry[0], { entry, offset });
     offset += entry[4];
   }
-  const directory = { frames, supportsRanges: first.partial };
+  const directory = { frames, supportsRanges };
   cached = { url, directory };
   return directory;
+}
+
+async function directoryFor(url: string, signal: AbortSignal, fetcher: typeof fetch): Promise<Directory | { body: ReadableStream<Uint8Array> }> {
+  if (cached?.url === url) return cached.directory;
+  const size = 32 * 1024;
+  const response = await requestRange(url, 0, size, signal, fetcher);
+  // A plain static server already sent the exact file we need. Let the
+  // streaming decoder consume its directory and selected frames in one pass.
+  if (response.status === 200 && response.body) return { body: response.body };
+  const first = await readRange(response, 0, size, true);
+  if (first.length < 4) throw new Error("Missing road directory");
+  const length = new DataView(first.buffer).getUint32(0, true);
+  if (!length || length > MAX_DIRECTORY_BYTES) throw new Error("Invalid road directory length");
+  const table = length + 4 <= first.length
+    ? first.subarray(4, 4 + length) : await readRange(await requestRange(url, 4, length, signal, fetcher), 4, length);
+  return cacheDirectory(url, readRoadDirectory(table), 4 + length, true);
 }
 
 /** On Pages and in the offline packages each request reads just one gzip frame.
  * A plain HTTP server may return 200: use one stream for the selected interval. */
 export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[], completed: ReadonlySet<string>, signal: AbortSignal, fetcher: typeof fetch = fetch): AsyncGenerator<RoadWordBatch> {
+  const pending = ids.filter(id => !completed.has(id));
+  if (!pending.length) return;
   const dir = await directoryFor(url, signal, fetcher);
-  const frames = ids.flatMap(id => {
-    const frame = dir.frames.get(id);
-    return frame && !completed.has(id) ? [frame] : [];
-  });
-  if (frames.length === 0) return;
-  if (!dir.supportsRanges) {
-    const response = await fetcher(url, { signal });
-    if (!response.ok || !response.body) throw new Error(`Road file HTTP ${response.status}`);
-    const skipped = new Set(dir.frames.keys());
-    for (const { entry } of frames) skipped.delete(entry[0]);
-    let remaining = frames.length;
-    for await (const batch of binaryRoadBatches(response.body, skipped)) {
+  if ("body" in dir || !dir.supportsRanges) {
+    let body: ReadableStream<Uint8Array>;
+    if ("body" in dir) body = dir.body;
+    else {
+      if (!pending.some(id => dir.frames.has(id) && !completed.has(id))) return;
+      const response = await fetcher(url, { signal });
+      if (!response.ok || !response.body) {
+        void response.body?.cancel().catch(() => undefined);
+        throw new Error(`Road file HTTP ${response.status}`);
+      }
+      body = response.body;
+    }
+    const select = (entries: readonly RoadEntry[], offset: number) => {
+      signal.throwIfAborted();
+      const { frames } = cacheDirectory(url, entries, offset, false);
+      return new Set(pending.filter(id => frames.has(id) && !completed.has(id)));
+    };
+    for await (const batch of binaryRoadBatches(body, completed, select)) {
+      signal.throwIfAborted();
       if (!completed.has(batch.id)) yield batch;
-      if (--remaining === 0) return;
     }
     return;
   }
   // Overlap two network reads and decode in arrival order, one at a time.
   // The exact pavement can be shown while its neighbouring frame retries.
+  const frames = pending.flatMap(id => dir.frames.get(id) ?? []);
   for (let i = 0; i < frames.length; i += 2) {
     signal.throwIfAborted();
     const pair = frames.slice(i, i + 2).filter(({ entry }) => !completed.has(entry[0]));
@@ -114,7 +134,8 @@ export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[]
     const controller = new AbortController();
     const cancel = () => controller.abort(signal.reason);
     signal.addEventListener("abort", cancel, { once: true });
-    const reads = new Map(pair.map(frame => [frame, readRange(url, frame.offset, frame.entry[4], controller.signal, fetcher).then(
+    const reads = new Map(pair.map(frame => [frame, requestRange(url, frame.offset, frame.entry[4], controller.signal, fetcher)
+      .then(response => readRange(response, frame.offset, frame.entry[4])).then(
       value => ({ frame, value }),
       (error: unknown) => ({ frame, error }),
     )]));
@@ -131,7 +152,7 @@ export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[]
           continue;
         }
         let batch: RoadWordBatch;
-        try { batch = await decodeRoadFrame(entry, read.value.bytes); }
+        try { batch = await decodeRoadFrame(entry, read.value); }
         catch (error: unknown) {
           failure ??= { error };
           continue;

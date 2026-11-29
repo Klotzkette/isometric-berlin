@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.272
+
+- Shorten the cold block-city build by spatially indexing exact source checks and storing clipped building columns as double-precision runs.
+- Keep the 78 Drawn Alt-Mitte packets out of the shared startup graph. Reuse the first complete road-data response on hosts that serve whole files.
+- Cull offscreen block-building rows, bridge spans, quay walls and selected facade details while retaining their source geometry and draw order. Load U-Bahn entrance data when its builder needs it.
+- Reduce first-view construction work for ground openings, architectural details and immutable building records. Compare the complete block model and the full production startup against version 1.0.271. See [cold-start measurements](docs/cold-start-v392.md).
+
 ## 1.0.271
 
 - Load independent block-world modules together and share one footprint lookup across roof colour, facade colour and storey queries in each block column.

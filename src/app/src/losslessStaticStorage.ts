@@ -59,18 +59,18 @@ function matrixBlockLayout(bytes: Uint8Array): BlockLayout {
   const rowCount = words.length / MATRIX_WORDS;
   const firstRow = words.subarray(0, MATRIX_WORDS);
   let varyingColumns = 0;
-  for (let i = MATRIX_WORDS; i < words.length; i += MATRIX_WORDS) {
-    for (let column = 0; column < MATRIX_WORDS; column++) {
-      if (words[i + column] !== firstRow[column]) varyingColumns |= 1 << column;
-    }
-    if (varyingColumns === 0xffff) return { bytes };
-  }
   const columns: number[] = [];
   for (let column = 0; column < MATRIX_WORDS; column++) {
-    if (varyingColumns & (1 << column)) columns.push(column);
+    const first = firstRow[column];
+    for (let i = MATRIX_WORDS + column; i < words.length; i += MATRIX_WORDS) {
+      if (words[i] === first) continue;
+      varyingColumns |= 1 << column;
+      columns.push(column);
+      // Keep the row layout when almost every word varies.
+      if (columns.length > 12) return { bytes };
+      break;
+    }
   }
-  // Keep the row layout when almost every word varies.
-  if (columns.length > 12) return { bytes };
   const compact = new Uint32Array(columns.length * rowCount);
   for (let i = 0; i < columns.length; i++) {
     const column = columns[i];
@@ -104,7 +104,9 @@ function unpackStaticBlock(block: StorageBlock, output: Uint8Array): void {
         words[row * MATRIX_WORDS + column] = compact[start + row];
       }
       start += rowCount;
-    } else {
+    } else if (firstRow[column] !== 0) {
+      // read() allocates one zero-filled output. Negative zero is a
+      // nonzero uint32 word and must still be written exactly.
       const word = firstRow[column];
       for (let row = 0; row < rowCount; row++) words[row * MATRIX_WORDS + column] = word;
     }

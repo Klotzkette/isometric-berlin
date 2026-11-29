@@ -16,6 +16,12 @@ const layers = new Set([
   "Library glazing, stone orders, gold magazine joints and reading-room fins",
   "Measured-wall-clipped individual Moabit/Mitte facade members",
   "Mapped Spree bank railings members",
+  "Voxel building columns",
+  "North rail concrete, rails, catenary and park furniture",
+  "Court stonework, public fronts, church recognition and open Rolleracht bridge",
+  "Parliament interior room furniture and stairs",
+  "Wall concrete seams, coping, fence and source-edge fittings",
+  "Schloss and Naturkunde source-bound facade recognition box",
 ]);
 const batchSize = 64;
 type Batch = {start: number; end: number; box: Box3};
@@ -77,6 +83,25 @@ function prepare(mesh: InstancedMesh): Layout | undefined {
 const axes = [[0,"x"], [1,"y"], [2,"z"]] as const;
 
 const clip = new Matrix4(), frustum = new Frustum();
+// A diagonal view crosses hundreds of separate source rows. Keep the largest
+// invisible gaps and submit the smaller gaps in the original order.
+function boundedColumnRanges(ranges: Range[]): Range[] {
+  const maxDraws = 16;
+  if (ranges.length <= maxDraws) return ranges;
+  const gaps = ranges.slice(1).map((range, index) => ({
+    next: index + 1, size: range.start - ranges[index].end,
+  }));
+  gaps.sort((a, b) => b.size - a.size);
+  const cuts = gaps.slice(0, maxDraws - 1).map(gap => gap.next).sort((a, b) => a - b);
+  const joined: Range[] = [];
+  let first = 0;
+  for (const end of [...cuts, ranges.length]) {
+    joined.push({start: ranges[first].start, end: ranges[end - 1].end});
+    first = end;
+  }
+  return joined;
+}
+
 function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
   clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
   if (layout.projection?.equals(clip) && layout.coordinateSystem === camera.coordinateSystem &&
@@ -93,8 +118,8 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
     if (last && batch.start - last.end <= 3 * batchSize) last.end = batch.end;
     else ranges.push({start:batch.start, end:batch.end});
   }
-  layout.ranges = ranges;
-  return ranges;
+  layout.ranges = mesh.name === "Voxel building columns" ? boundedColumnRanges(ranges) : ranges;
+  return layout.ranges;
 }
 
 // WebGL2 vertexAttribPointer supports a byte offset into an already uploaded

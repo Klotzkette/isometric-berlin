@@ -36,13 +36,23 @@ export function clipGroundSurfaceThroughOpenings(source:BufferGeometry,cuts:read
   const changes=new Map<number,number[][]>();let added=0;
   const bounds=combinedOpeningBounds(cuts);
   for(let i=0;i<count;i+=3){
-    const ix=[0,1,2].map(j=>index?index.getX(i+j):i+j);
-    const x=ix.map(k=>pos.getX(k)),y=ix.map(k=>pos.getY(k)),z=ix.map(k=>pos.getZ(k));
-    const minX=Math.min(...x), maxX=Math.max(...x), minY=Math.min(...y), maxY=Math.max(...y), minZ=Math.min(...z), maxZ=Math.max(...z);
-    if(maxX<bounds.min[0]||minX>bounds.max[0]||maxY<bounds.min[1]||minY>bounds.max[1]||maxZ<bounds.min[2]||minZ>bounds.max[2])continue;
+    const a = index ? index.getX(i) : i;
+    const b = index ? index.getX(i + 1) : i + 1;
+    const c = index ? index.getX(i + 2) : i + 2;
+    // Most triangles are on the other side of the city. Read the horizontal
+    // axes first and materialize vertex attributes only for a possible cut.
+    const ax = pos.getX(a), bx = pos.getX(b), cx = pos.getX(c);
+    const minX = Math.min(ax, bx, cx), maxX = Math.max(ax, bx, cx);
+    if (maxX < bounds.min[0] || minX > bounds.max[0]) continue;
+    const az = pos.getZ(a), bz = pos.getZ(b), cz = pos.getZ(c);
+    const minZ = Math.min(az, bz, cz), maxZ = Math.max(az, bz, cz);
+    if (maxZ < bounds.min[2] || minZ > bounds.max[2]) continue;
+    const ay = pos.getY(a), by = pos.getY(b), cy = pos.getY(c);
+    const minY = Math.min(ay, by, cy), maxY = Math.max(ay, by, cy);
+    if (maxY < bounds.min[1] || minY > bounds.max[1]) continue;
     const local=cuts.filter(c=>maxX>=c.bounds.min[0]&&minX<=c.bounds.max[0]&&maxY>=c.bounds.min[1]&&minY<=c.bounds.max[1]&&maxZ>=c.bounds.min[2]&&minZ<=c.bounds.max[2]);
     if(!local.length)continue;
-    const tri=ix.map(k=>attrs.flatMap(a=>Array.from({length:a.itemSize},(_,j)=>a.getComponent(k,j))));
+    const tri=[a,b,c].map(k=>attrs.flatMap(a=>Array.from({length:a.itemSize},(_,j)=>a.getComponent(k,j))));
     const pieces=hbfPolygonComplementV291(tri,local);if(!pieces)continue;
     const vertices:number[][]=[];for(const p of pieces)for(let j=1;j+1<p.length;j++)vertices.push(p[0],p[j],p[j+1]);
     changes.set(i,vertices);added+=vertices.length;
@@ -117,8 +127,20 @@ export function clipGroundSlabsThroughOpenings(
   }else{
     const pieces=[...changed.values()] as BufferGeometry[],geometry=mergeGeometries(pieces,false)!;pieces.forEach(p=>p.dispose());day.vertexColors=true;night.vertexColors=true;mesh=new Mesh(geometry,day);
   }
-  let k=0;for(let i=0;i<slabs.count;i++)if(!changed.has(i)){kept.set(old.subarray(i*16,i*16+16),k*16);if(paints&&oldColors)paints.set(oldColors.subarray(i*3,i*3+3),k*3);k++;}
-  slabs.instanceMatrix=new InstancedBufferAttribute(kept,16);if(paints)slabs.instanceColor=new InstancedBufferAttribute(paints,3);slabs.count=k;slabs.boundingBox=null;slabs.boundingSphere=null;
+  // The scan above inserts changed rows in source order. Copy each intact
+  // span once, keeping matrices and paint in precisely the same slots.
+  let first = 0, written = 0;
+  const copyUntil = (end: number) => {
+    if (end > first) {
+      kept.set(old.subarray(first * 16, end * 16), written * 16);
+      if (paints && oldColors) paints.set(oldColors.subarray(first * 3, end * 3), written * 3);
+      written += end - first;
+    }
+    first = end + 1;
+  };
+  for (const row of changed.keys()) copyUntil(row);
+  copyUntil(slabs.count);
+  slabs.instanceMatrix=new InstancedBufferAttribute(kept,16);if(paints)slabs.instanceColor=new InstancedBufferAttribute(paints,3);slabs.count=written;slabs.boundingBox=null;slabs.boundingSphere=null;
   mesh.name=name;
   mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,sourceOutsideFragmentsRetained:true,nativeMinecraft:native,affectedRuns:changed.size};
   if(mesh instanceof InstancedMesh?mesh.count>0:mesh.geometry.getAttribute("position").count>0)slabs.add(freezeStaticSceneTransforms(mesh));

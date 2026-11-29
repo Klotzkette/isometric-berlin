@@ -121,15 +121,42 @@ test("camera-near streets at either side of a district boundary use the exact bi
     for await (const row of fetchArrivalRoadsV376(url, keys, new Set([keys[1]]), signal, fetcher)) received.push(row);
     expect(received.map(row => row.id)).toEqual([keys[0]]);
     expect(Buffer.from(received[0].xz).toString("base64")).toBe(xz);
-    expect(requests).toHaveLength(2);
-    expect(requests[1] === "full").toBe(!ranges);
+    expect(requests).toHaveLength(ranges ? 2 : 1);
+    expect(requests[0]).toBe("bytes=0-32767");
     for await (const _ of fetchArrivalRoadsV376(url, keys, new Set(keys), signal, fetcher)) throw Error("Duplicate road");
-    expect(requests).toHaveLength(2);
+    expect(requests).toHaveLength(ranges ? 2 : 1);
     const centre = [];
     for await (const row of fetchArrivalRoadsV376(url, keys, new Set(), signal, fetcher)) centre.push([row.id, row.kind]);
     expect(centre).toEqual([[keys[0], "asphalt"], [keys[1], "paving"]]);
     expect(peak).toBe(ranges ? 2 : 1);
   }
+});
+
+test("a full range response can retry a corrupt directory and retire an unfinished body after the requested frame", async () => {
+  const { fetchArrivalRoadsV376 } = await import("../src/arrivalRoadRangesV376");
+  const url = "https://example.com/retry-whole-road.bin";
+  const signal = new AbortController().signal;
+  const ids = [records[0].id];
+  const directoryEnd = 4 + bytes.readUInt32LE();
+  const first = JSON.parse(bytes.subarray(4, directoryEnd).toString()).entries[0];
+  const firstFrameEnd = directoryEnd + first[4];
+  let requested = 0, cancelled = 0;
+  const fetcher: typeof fetch = async (_url, init) => {
+    expect(new Headers(init?.headers).get("Range")).toBe("bytes=0-32767");
+    const data = ++requested === 1 ? Uint8Array.of(255, 255, 255, 255) : bytes.subarray(0, firstFrameEnd);
+    return new Response(new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(data); },
+      cancel() { cancelled++; },
+    }));
+  };
+  const read = () => fetchArrivalRoadsV376(url, ids, new Set(), signal, fetcher);
+  await expect(read().next()).rejects.toThrow("directory");
+  const received = [];
+  for await (const row of read()) received.push(row);
+  expect(received.map(row => row.id)).toEqual(ids);
+  expect(Buffer.from(received[0].indices!).toString("base64")).toBe(indices);
+  expect(requested).toBe(2);
+  expect(cancelled).toBe(2);
 });
 
 test("a misdirected partial HTTP response is rejected before its bytes reach the road scene", async () => {

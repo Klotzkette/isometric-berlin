@@ -89,6 +89,31 @@ test("bounds are rebuilt for changed geometry and unsupported or prewarm draws r
   expect(draw(camera,atypical)).toEqual([[2,24002]]);
 });
 
+test("bridge, quay and monument batches preserve the street planner's original index order and bypass unknown shader hooks",()=>{
+  const {material,mesh,draw,cleanup}=fixture(true);
+  const camera=new OrthographicCamera(-50,50,50,-50,.1,300);
+  const target=new Vector3(1300,0,20).applyMatrix4(mesh.matrixWorld);
+  camera.position.copy(target).add(new Vector3(0,80,35));camera.lookAt(target);
+  const group={start:192,count:27000,materialIndex:0};
+  const standard=material.onBeforeCompile;
+  try {
+    const expected=draw(camera,group);
+    expect(expected.length).toBeGreaterThan(0);
+    expect(expected.reduce((sum,[start,end])=>sum+end-start,0)).toBeLessThan(group.count);
+    for(const name of ["bridge structure bodies","smooth quay walls","monument bodies"]){
+      mesh.name=name;
+      expect(draw(camera,group)).toEqual(expected);
+      material.onBeforeCompile=shader=>{shader.vertexShader += "/* unverified vertex transform */";};
+      expect(draw(camera,group)).toEqual([[group.start,group.start+group.count]]);
+      material.onBeforeCompile=standard;
+      expect(draw(camera,group)).toEqual(expected);
+    }
+    // Even a previously eligible name must not opt a different primitive into a partial draw.
+    mesh.name="unrelated body";
+    expect(draw(camera,group)).toEqual([[group.start,group.start+group.count]]);
+  } finally {cleanup();}
+});
+
 test("camera moves reuse street bounds without inflating parked position or index arrays",()=>{
   const {geometry,draw}=fixture(true);
   const index=new BufferAttribute(Uint32Array.from({length:positions.length/3},(_,i)=>i),1);

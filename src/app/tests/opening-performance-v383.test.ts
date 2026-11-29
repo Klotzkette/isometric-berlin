@@ -42,6 +42,36 @@ test("draw ranges address the original instance and color buffers at ordered off
   expect(mesh.instanceMatrix).toBe(matrix); expect(mesh.instanceColor).toBe(color);
 });
 
+test("a view through many block-city rows retains every visible column in at most sixteen ordered draws", () => {
+  const count = 32 * 32 * 64;
+  const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), count);
+  mesh.name = "Voxel building columns";
+  const inside = new Matrix4().makeTranslation(0, 0, -10);
+  const outside = new Matrix4().makeTranslation(500, 0, -10);
+  const expected = [];
+  for (let first = 0; first < count; first += 64) {
+    const block = (first / 64) % 32;
+    const visible = block === 0 || block === 5;
+    if (visible) expected.push(first);
+    for (let i = first; i < first + 64; i++) mesh.setMatrixAt(i, visible ? inside : outside);
+  }
+  const submitted: {start: number; end: number}[] = [];
+  const renderer = { renderBufferDirect() {
+    const binding = mesh.geometry.getAttribute("instanceMatrix") as unknown as InterleavedBufferAttribute;
+    const start = binding ? binding.offset / 16 : 0;
+    submitted.push({start, end: start + mesh.count});
+  }} as unknown as WebGLRenderer;
+  installGroundDrawCullingV383(renderer);
+  renderer.renderBufferDirect(new PerspectiveCamera(40, 1, .1, 40), new Scene(), mesh.geometry,
+    mesh.material as MeshBasicMaterial, mesh, mesh.geometry.groups[0]);
+  expect(submitted.length).toBe(16);
+  expect(expected.every(i => submitted.some(r => r.start <= i && r.end >= i + 64))).toBe(true);
+  expect(submitted.every((r, i) => i === 0 || r.start > submitted[i - 1].end)).toBe(true);
+  expect(submitted.reduce((n, r) => n + r.end - r.start, 0)).toBeLessThan(count * .75);
+  expect(mesh.count).toBe(count);
+  expect(mesh.geometry.getAttribute("instanceMatrix")).toBeUndefined();
+});
+
 test("facade batches respect the offset and stride in the original interleaved vertex buffer", () => {
   const mesh = terrain(), scene = new Scene(), camera = new PerspectiveCamera(40, 1, .1, 40);
   mesh.name = "Source-bound ministry reveals, unlit glazing and seven public colonnade arches";
@@ -156,4 +186,32 @@ test("all three existing fullscreen programs are queued for their own targets wi
     _weightsRT:weights,_materialEdges:materials[0],_materialWeights:materials[1],_materialBlend:materials[2]});
   expect(observed).toEqual([[edges,materials[0]],[weights,materials[1]],[null,materials[2]]]);
   expect(quad.parent).toBe(null);expect(active).toBe(original);expect(materials.includes(quad.material)).toBe(false);
+});
+
+test("first-frame shader links use only visible supported leaves and never compute unprepared bounds", () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(60, 1, 0.1, 100);
+  const geometry = new BoxGeometry(), material = new MeshBasicMaterial();
+  geometry.computeBoundingSphere();
+  const outside = new Mesh(geometry, material);
+  outside.position.set(1000, 0, -5);
+  const unprepared = new Mesh(new BoxGeometry(), material);
+  unprepared.position.z = -5;
+  unprepared.geometry.computeBoundingSphere = () => { throw Error("unexpected array access"); };
+  const hiddenLayer = new Mesh(geometry, material);
+  hiddenLayer.position.z = -5;
+  hiddenLayer.layers.set(2);
+  const group = new Group();
+  group.position.z = -5;
+  const visible = new Mesh(geometry, material);
+  group.add(visible);
+  scene.add(outside, unprepared, hiddenLayer, group);
+  const linked: unknown[] = [];
+  const renderer = {
+    extensions: {has: () => true}, getContext: () => ({isContextLost: () => false}),
+    getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+    setRenderTarget() {}, compile(samples: Group) { linked.push(...samples.children); },
+  } as unknown as WebGLRenderer;
+  queueOpeningShaderProgramsV383(renderer, camera, scene, scene, new WebGLRenderTarget(1, 1), true);
+  expect(linked).toEqual([visible]);
+  expect(visible.parent).toBe(group);
 });
