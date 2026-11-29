@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.271
+
+- Load independent block-world modules together and share one footprint lookup across roof colour, facade colour and storey queries in each block column.
+- Deduplicate background GPU preparation and park already uploaded static data once per shared storage block. Restoring the compressed data reproduces the original buffer bytes.
+- Start the surrounding-city manifest transfer alongside its loader, after the initial view or as soon as a directly linked outer view needs it. Yield during tile decoding and retain the original source geometry, colours and navigation data for both visual families.
+- Skip proven offscreen ranges in distant ground, road and line meshes. Keep the original draw order and pass unsupported shaders and geometry through the normal renderer.
+- Show each verified arrival-road frame as it finishes loading. Cancel abandoned transfers when the destination changes or the page becomes hidden, and retry failed frames on the current route.
+- [Measurements for startup, GPU preparation and distant rendering](docs/performance-v391.md)
+
 ## 1.0.270
 
 - Restore the two distinct elevations of the Bundesschlange at Moabiter Werder. Pale brick and individual windows face the railway, while continuous glazing winds along the garden side. The adjoining head building has its own shop and office levels. [Facade sources and views](docs/moabiter-werder-v390.md)

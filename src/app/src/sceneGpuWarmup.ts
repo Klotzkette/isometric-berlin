@@ -211,6 +211,10 @@ export function createSceneGpuWarmup(
     }
     return values;
   };
+  const alreadyWarm = (object: Renderable, state: Snapshot): boolean => {
+    const previous = warmed.get(object);
+    return previous !== undefined && same(previous, snapshot(object, state));
+  };
 
   const restoreRenderHook = (object: Renderable): void => {
     const hook = renderHooks.get(object);
@@ -276,7 +280,7 @@ export function createSceneGpuWarmup(
     const state = context();
     root.traverseVisible((object) => {
       if (!renderable(object) || !active(object, scene, camera)) return;
-      if (same(warmed.get(object), snapshot(object, state))) return;
+      if (alreadyWarm(object, state)) return;
       watch(object.geometry);
       for (const material of materials(object)) watch(material);
       if (object instanceof InstancedMesh) watch(object);
@@ -319,7 +323,7 @@ export function createSceneGpuWarmup(
           considered < GPU_WARMUP_MAX_VIEW_CANDIDATES))) {
       const object = queue.first!;
       considered++;
-      if (!active(object, scene, camera) || same(warmed.get(object), snapshot(object, state))) {
+      if (!active(object, scene, camera) || alreadyWarm(object, state)) {
         queue.delete(object);
         restoreRenderHook(object);
         continue;

@@ -1,9 +1,10 @@
 import {
-  BufferAttribute, Frustum, Matrix4, type BufferGeometry, type Camera, type GeometryGroup,
+  BufferAttribute, Frustum, InterleavedBufferAttribute, Matrix4, type BufferGeometry, type Camera, type GeometryGroup,
   type LineBasicMaterial, type LineSegments, type Material, type Mesh, type Object3D, type WebGLRenderer,
 } from "three";
 import {staticStorageInfo} from "./losslessStaticStorage";
 import {inkLineViewBias} from "./inkDrawVisibility";
+import {groundRangeShaderSafeV383} from "./groundRangeShaderProvenanceV383";
 
 // One contiguous interval ends on both triangle and line-pair boundaries.
 // Preserve the input order of the pavement, its kerb strokes and markings.
@@ -17,6 +18,10 @@ const verticesPerPrimitive = new Map<string, number>([
 ]);
 
 type PartialMesh = Material & {wireframe?: boolean; displacementMap?: unknown};
+type Position = BufferAttribute | InterleavedBufferAttribute;
+const positionStorage = (position: Position) =>
+  position instanceof InterleavedBufferAttribute ? position.data : position;
+const packedTiles = new WeakMap<BufferGeometry, {size: 2 | 3; bounds: IndexedBounds}>();
 
 function supportedMesh(object: Object3D, material: PartialMesh, geometry: BufferGeometry) {
   const mesh = object as Mesh;
@@ -34,6 +39,7 @@ class IndexedBounds {
   readonly positionIdentity: object;
   readonly indexIdentity: object | undefined;
   readonly positionCount: number;
+  readonly stride: number;
   readonly ranges = new Uint32Array(2 * MAX_CALLS);
   private readonly projection = new Matrix4();
   private readonly gapStart = new Int32Array(MAX_CALLS - 1);
@@ -45,36 +51,43 @@ class IndexedBounds {
   private lastReversed = false;
   private count = 0;
 
-  constructor(position: BufferAttribute, index: BufferAttribute | null) {
-    this.positionVersion = position.version;
+  constructor(position: Position, index: BufferAttribute | null) {
+    const storage = positionStorage(position);
+    this.positionVersion = storage.version;
     this.indexVersion = index?.version ?? -1;
-    this.positionIdentity = staticStorageInfo(position).arrayIdentity;
+    this.positionIdentity = staticStorageInfo(storage).arrayIdentity;
     this.indexIdentity = index ? staticStorageInfo(index).arrayIdentity : undefined;
     this.positionCount = position.count;
     this.primitiveCount = index?.count ?? position.count;
+    this.stride = position instanceof InterleavedBufferAttribute ? position.data.stride : 3;
     this.boxes = new Float32Array(Math.ceil(this.primitiveCount / BLOCK) * 6);
+  }
+
+  *build(position: Position, index: BufferAttribute | null, margin: number): Generator<void> {
     const xyz = position.array, indices = index?.array;
     for (let start = 0, k = 0; start < this.primitiveCount; start += BLOCK, k += 6) {
       let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
       const end = Math.min(start + BLOCK, this.primitiveCount);
       for (let i = start; i < end; i++) {
-        const vertex = 3 * (indices ? indices[i] : i);
+        const vertex = this.stride * (indices ? indices[i] : i);
         const x = xyz[vertex], y = xyz[vertex + 1], z = xyz[vertex + 2];
         x0 = Math.min(x0,x); y0 = Math.min(y0,y); z0 = Math.min(z0,z);
         x1 = Math.max(x1,x); y1 = Math.max(y1,y); z1 = Math.max(z1,z);
       }
-      // The actual streets are in metres. Leave extra room at clipping planes
-      // for shader depth bias and Float32 GPU matrix multiplication.
-      this.boxes.set([x0-.125,y0-.125,z0-.125,x1+.125,y1+.125,z1+.125],k);
+      // Leave room at clipping planes for Float32 GPU matrix multiplication.
+      this.boxes.set([x0-margin,y0-margin,z0-margin,x1+margin,y1+margin,z1+margin],k);
+      if ((k / 6 + 1) % 16 === 0) yield;
     }
   }
 
-  matches(p: BufferAttribute, idx: BufferAttribute | null) {
+  matches(p: Position, idx: BufferAttribute | null) {
     // The backing's opaque identity survives lossless CPU parking. Reading the
     // array merely to compare identity would inflate the whole city on each pass.
-    return this.positionVersion === p.version && this.positionCount === p.count &&
+    const storage = positionStorage(p);
+    const stride = p instanceof InterleavedBufferAttribute ? p.data.stride : 3;
+    return this.stride === stride && this.positionVersion === storage.version && this.positionCount === p.count &&
       this.primitiveCount === (idx?.count ?? p.count) && this.indexVersion === (idx?.version ?? -1) &&
-      this.positionIdentity === staticStorageInfo(p).arrayIdentity &&
+      this.positionIdentity === staticStorageInfo(storage).arrayIdentity &&
       this.indexIdentity === (idx ? staticStorageInfo(idx).arrayIdentity : undefined);
   }
 
@@ -134,6 +147,22 @@ class IndexedBounds {
   }
 }
 
+/** Freeze only the source index intervals of an already-built surrounding tile.
+ * As with its existing bounding sphere, no duplicate vertex or index array is kept. */
+export function* registerPackedSurroundingDraws(geometry: BufferGeometry, size: 2 | 3): Generator<void, number> {
+  const position = geometry.getAttribute("position"), index = geometry.index;
+  if (!position || position.itemSize !== 3 || position.normalized ||
+      (position instanceof InterleavedBufferAttribute && position.offset !== 0) ||
+      (index && index.itemSize !== 1)) return 0;
+  const count = index?.count ?? position.count;
+  if (count < MIN_INDICES || count % size || !(position.array instanceof Uint16Array)) return 0;
+  const bounds = new IndexedBounds(position, index);
+  // Surrounding tile positions are centimetre offsets, scaled by .01 on the mesh.
+  yield* bounds.build(position, index, 16);
+  packedTiles.set(geometry, {size, bounds});
+  return bounds.boxes.byteLength;
+}
+
 /** Refine the normal Three.js draw without changing its geometry, render list,
  * shader, attributes or material callbacks. Its drawRange (including a zero-count
  * prewarm) and material group remain authoritative. Unsupported paths pass through. */
@@ -145,7 +174,8 @@ export function installDistrictDrawCullingV383(renderer: WebGLRenderer): () => v
   const clip=new Matrix4(), frustum=new Frustum();
   const partial: GeometryGroup={start:0,count:0,materialIndex:0};
   const wrapped: WebGLRenderer["renderBufferDirect"]=function(camera,scene,geometry,material,object,group) {
-    const size = object && verticesPerPrimitive.get(object.name);
+    const packed = packedTiles.get(geometry);
+    const size = packed?.size ?? (object && verticesPerPrimitive.get(object.name));
     if (!size) return original.call(renderer,camera,scene,geometry,material,object,group);
     let viewBias = 0;
     if (size === 2) {
@@ -156,22 +186,25 @@ export function installDistrictDrawCullingV383(renderer: WebGLRenderer): () => v
         return original.call(renderer,camera,scene,geometry,material,object,group);
       }
       viewBias = bias;
-    } else if (!supportedMesh(object,material,geometry)) {
+    } else if (!supportedMesh(object,material,geometry) || (packed && !groundRangeShaderSafeV383(material))) {
       return original.call(renderer,camera,scene,geometry,material,object,group);
     }
     const p=geometry.getAttribute("position"), idx=geometry.index;
-    if (!(p instanceof BufferAttribute) || p.itemSize!==3 || (idx && idx.itemSize!==1)) {
+    if ((!packed && !(p instanceof BufferAttribute)) || !p || p.itemSize!==3 ||
+        (packed && (p.normalized || (p instanceof InterleavedBufferAttribute && p.offset!==0))) ||
+        (idx && idx.itemSize!==1)) {
       return original.call(renderer,camera,scene,geometry,material,object,group);
     }
     const total=idx?.count ?? p.count;
     const start=Math.max(0,geometry.drawRange.start,group?.start ?? 0);
     const end=Math.min(total,geometry.drawRange.start+geometry.drawRange.count,group?group.start+group.count:Infinity);
     if (end-start<MIN_INDICES || start%size || end%size) return original.call(renderer,camera,scene,geometry,material,object,group);
-    let map=cache.get(geometry);
+    let map=packed?.bounds ?? cache.get(geometry);
     if (!map?.matches(p,idx)) {
-      if (!(p.array instanceof Float32Array) || (idx && !(idx.array instanceof Uint16Array || idx.array instanceof Uint32Array)))
+      if (packed || !(p.array instanceof Float32Array) || (idx && !(idx.array instanceof Uint16Array || idx.array instanceof Uint32Array)))
         return original.call(renderer,camera,scene,geometry,material,object,group);
       map=new IndexedBounds(p,idx);
+      for (const _ of map.build(p,idx,.125)) {}
       cache.set(geometry,map);
     }
     // Match the stock line shader's optional view-space depth adjustment

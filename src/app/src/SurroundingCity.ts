@@ -18,7 +18,9 @@ import {createPublicMonumentsPacketV326Steps,type PublicMonumentsPacketV326} fro
 import {northEastPublicSiteGroundAtV326,northEastPublicSiteWaterAtV326,northEastPublicSiteSolidAtV326} from "./NorthEastPublicSitesV326";
 import { disposeSurroundingCityRoot } from "./disposeSurroundingCityRootV323";
 import { westKiezPacketCandidateV302 } from "./NeighbourhoodFidelityV300";
-import { fetchSurroundingTransport, SURROUNDING_TRANSPORT_IDLE_MS } from "./surroundingTransport";
+import { fetchSurroundingTransport, readSurroundingJson, SURROUNDING_TRANSPORT_IDLE_MS } from "./surroundingTransport";
+import { fetchSurroundingManifest, type SurroundingManifestPreload } from "./surroundingManifestTransport";
+import { yieldSurroundingTask } from "./surroundingTaskYield";
 import {
   allotmentExteriorTilesV360, createAllotmentExteriorChunkV360, hasAllotmentDetailPlanV360, loadAllotmentDetailPlanV360,
 } from "./AllotmentDetailsV360";
@@ -32,7 +34,7 @@ import { namedElevatedFloorAtV334 } from "./namedSiteReplacementsV238";
 import { Frustum, Group, InstancedMesh, Matrix4, Vector3, type BufferGeometry, type Camera, Mesh } from "three";
 import {
   createSurroundingCityChunkCooperatively, groundOverlayKindsV329, surroundingBuildingSolidAt, surroundingPolygonContains, validSurroundingPolygon,
-  yieldSurroundingTask, type SurroundingCityChunk, type SurroundingChunkGeometry, type SurroundingNavigation, type SurroundingPolygon,
+  type SurroundingCityChunk, type SurroundingChunkGeometry, type SurroundingNavigation, type SurroundingPolygon,
   type SurroundingChunkSchedule, type SurroundingOwnershipOptions,
 } from "./SurroundingCityGeometry";
 import type { VisualMode } from "./visualMode";
@@ -62,9 +64,7 @@ export const SURROUNDING_CITY_MAX_CHUNK_BYTES = 12 * 1024 * 1024;
 // The resident geometry, transfer, decode and prefetch limits remain fixed.
 export const SURROUNDING_CITY_MAX_DESCRIPTORS = 3_087;
 export const SURROUNDING_CITY_MAX_FOOTPRINTS = 2_935;
-export const SURROUNDING_CITY_MAX_MANIFEST_BYTES = 4047 * 1024;
-// Hosted delta packets add one bounded length to each changed descriptor.
-const SURROUNDING_CITY_MAX_HOSTED_MANIFEST_BYTES = SURROUNDING_CITY_MAX_MANIFEST_BYTES + 64 * 1024;
+export { SURROUNDING_CITY_MAX_MANIFEST_BYTES } from "./surroundingManifestTransport";
 export const SURROUNDING_CITY_MANIFEST_RETRY_MS = [500, 1_500] as const;
 // At most two upcoming packets overlap the one foreground fetch/decode. Reserve
 // the decoded size too: HTTP Content-Encoding may already inflate a response.
@@ -172,6 +172,7 @@ export type SurroundingCityOptions = {
   onQuarterResidentsV303?:(keys:ReadonlySet<string>)=>void;
   westKiezV302?: (native:boolean)=>boolean;
   manifestUrl: URL;
+  manifestPreload?: SurroundingManifestPreload;
   camera: Camera;
   mode?: VisualMode;
   signal?: AbortSignal;
@@ -284,13 +285,10 @@ export function validateSurroundingManifest(value: unknown): SurroundingCityMani
 }
 
 async function fetchJsonBounded(
-  fetcher: typeof fetch, url: URL, signal: AbortSignal, limit: number, asset?: Asset,
+  fetcher: typeof fetch, url: URL, signal: AbortSignal, limit: number, asset: Asset,
   idleMs = SURROUNDING_TRANSPORT_IDLE_MS,
 ): Promise<unknown> {
-  // Manifests are mutable; content fingerprints isolate updated terrain packets
-  // from an older immutable browser cache without discarding reusable city data.
-  const response = await fetchSurroundingTransport(fetcher, url, signal,
-    asset ? {} : { cache: "no-cache" }, idleMs);
+  const response = await fetchSurroundingTransport(fetcher, url, signal, {}, idleMs);
   return readJsonBounded(response.body, response.headers, signal, limit, asset);
 }
 
@@ -299,8 +297,7 @@ async function readJsonBounded(
 ): Promise<unknown> {
   let source = input;
   const decodedLimit = asset?.encoding === "gzip" ? asset.decodedBytes! : limit;
-  const parsePacket = (text: string): unknown | Promise<unknown> => {
-    const packet: unknown = JSON.parse(text);
+  const restorePacket = (packet: unknown): unknown | Promise<unknown> => {
     return asset?.deltaDecodedBytes === undefined ? packet
       : restoreSurroundingPacketDelta(packet, asset.deltaDecodedBytes - decodedLimit, signal);
   };
@@ -343,29 +340,10 @@ async function readJsonBounded(
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       const decoded = gunzipSync(packed, { out: new Uint8Array(decodedLimit) });
       if (decoded.byteLength !== decodedLimit) throw new Error("Surrounding-city gzip output is incomplete");
-      return parsePacket(new TextDecoder("utf-8", { fatal: true }).decode(decoded));
+      return restorePacket(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decoded)));
     }
   }
-  const reader = source.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let length = 0, text = "";
-  try {
-    while (true) {
-      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-      const next = await reader.read();
-      if (next.done) break;
-      length += next.value.byteLength;
-      if (length > decodedLimit) throw new Error("Surrounding-city response exceeds its declared bounded size");
-      text += decoder.decode(next.value, { stream: true });
-    }
-    text += decoder.decode();
-    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-    if (asset?.encoding === "gzip" && length !== decodedLimit) throw new Error("Surrounding-city decoded response is incomplete");
-    return parsePacket(text);
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
+  return restorePacket(await readSurroundingJson(source, signal, decodedLimit, asset?.encoding === "gzip"));
 }
 
 type BufferedPacket = { bytes: Uint8Array; headers: Headers };
@@ -518,12 +496,7 @@ export async function createStreamedSurroundingCityChunkV255(
       if (next.done) { chunk = next.value; break; }
       // The finite source preparation yields before changing the packet.
       // Respect the same injected scheduler used by the existing decoder.
-      if (schedule.yield) await schedule.yield();
-      else {
-        const scheduler = (globalThis as typeof globalThis & { scheduler?: { yield?: () => Promise<void> } }).scheduler;
-        if (scheduler?.yield) await scheduler.yield();
-        else await new Promise<void>(resolve => setTimeout(resolve, 0));
-      }
+      await (schedule.yield ?? yieldSurroundingTask)();
     }
   } finally { iterator.return(undefined as never); }
   }
@@ -897,7 +870,10 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
             nav: { groundY: 0, ground: [], buildings: [], water: [] },
           } : await createStreamedSurroundingCityChunkV255(
             packet!, descriptor.id, minecraft, { signal: task.signal },
-            { groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,berlinSenateV321:options.berlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360 },
+            {
+              cullPackedSurroundingDraws: true,
+              groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,berlinSenateV321:options.berlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360
+            },
           );
           if (detailOnly) entry.root.name = `Surrounding Berlin outline ${descriptor.id}${minecraft ? " native Minecraft" : ""}`;
           unpublished = entry.root;
@@ -975,7 +951,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           failedAt.delete(descriptor.id);
           options.onChange?.();
           // A single bounded decode/publication per task keeps input paintable.
-          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          await yieldSurroundingTask();
         } catch (error) {
           if (unpublished) release(unpublished);
           if (!disposed && !task.signal.aborted && familyRevision === revision) {
@@ -1187,7 +1163,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       const task = new AbortController();
       manifestAttempt = task;
       try {
-        const value = await fetchJsonBounded(fetcher, options.manifestUrl, task.signal, SURROUNDING_CITY_MAX_HOSTED_MANIFEST_BYTES, undefined, transportIdleMs);
+        const value = await (options.manifestPreload?.take(task.signal) ??
+          fetchSurroundingManifest(fetcher, options.manifestUrl, task.signal, transportIdleMs));
         if (!disposed) {
           const source = validateSurroundingManifest(value);
           manifest = options.allotmentDetailsV360 === true && allotmentExteriorDescriptorsV360.length

@@ -3,6 +3,7 @@ import { BufferGeometry, Mesh, OrthographicCamera } from "three";
 import { createSurroundingCity, disposeSurroundingCityRoot, type SurroundingCityManifest } from "../src/SurroundingCity";
 import { createSurroundingCityChunk, type SurroundingCityChunk } from "../src/SurroundingCityGeometry";
 import { fetchSurroundingTransport, SurroundingTransportTimeout } from "../src/surroundingTransport";
+import { preloadSurroundingManifest } from "../src/surroundingManifestTransport";
 
 const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 async function until(predicate: () => boolean, ms = 1500): Promise<void> {
@@ -51,6 +52,54 @@ function exactGeometry(root: import("three").Group, id: number): void {
     }
   } finally { disposeSurroundingCityRoot(expected.root); }
 }
+
+test("bootstrap overlaps the manifest with the renderer and consumes the transfer once", async () => {
+  const source = manifest(1);
+  const session = new AbortController();
+  let requests = 0;
+  let finish!: (result: Response) => void;
+  const staged = preloadSurroundingManifest(url, session.signal, fetcher(async (_input, init) => {
+    expect(init?.cache).toBe("no-cache");
+    requests++;
+    return new Promise(resolve => { finish = resolve; });
+  }))!;
+  // A lazy renderer can resolve later. The manifest request is already in flight.
+  expect(requests).toBe(1);
+  finish(response(source));
+  const city = createSurroundingCity({
+    camera: view(), manifestUrl: url, manifestPreload: staged,
+    fetch: fetcher(async input => {
+      if (new URL(String(input)).pathname === "/manifest.json") requests++;
+      return response(packet());
+    }),
+  });
+  try {
+    await city.ready; await until(() => !city.pending);
+    expect(city.manifest).toEqual(source);
+    expect(city.residentChunkCount).toBe(1);
+    exactGeometry(city.root.children[0] as import("three").Group, 0);
+    staged.discard();
+    expect(staged.take(session.signal)).toBeUndefined();
+    expect(requests).toBe(1);
+  } finally { city.dispose(); }
+});
+
+test("a discarded preload and an aborted claimed load leave no manifest for a later renderer", async () => {
+  for (const claimed of [false, true]) {
+    const session = new AbortController(), attempt = new AbortController();
+    let network: AbortSignal | null | undefined;
+    const staged = preloadSurroundingManifest(url, session.signal, fetcher(async (_input, init) => {
+      network = init?.signal;
+      return never();
+    }))!;
+    const waiting = claimed ? staged.take(attempt.signal) : undefined;
+    attempt.abort();
+    session.abort();
+    if (waiting) await expect(waiting).rejects.toHaveProperty("name", "AbortError");
+    expect(network?.aborted).toBeTrue();
+    expect(staged.take(new AbortController().signal)).toBeUndefined();
+  }
+});
 
 test("early mobile views load complete foreground packets and named owners before resuming ordinary coverage", async () => {
   const source = manifest(14), camera = view();

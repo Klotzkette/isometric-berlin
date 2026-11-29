@@ -1120,43 +1120,53 @@ export function buildColumnToneLookup(prisms: {
     }
     return odd;
   };
-  const lookup: ColumnToneLookup = (x, z) => {
+  const contains = (toned: TonedPrism, x: number, z: number): boolean =>
+    x >= toned.minX && x <= toned.maxX &&
+      z >= toned.minZ && z <= toned.maxZ && inside(x, z, toned.ring) &&
+      !toned.holes.some((hole) => inside(x, z, hole));
+  const bucketKeyAt = (x: number, z: number) =>
+    `${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`;
+  // One column's facade, roof and storeys are often requested consecutively.
+  // Query the exact rings once, keeping the first owner and the first
+  // coloured owner separate when overlapping prisms have different data.
+  let lastX = NaN, lastZ = NaN;
+  let source: TonedPrism | undefined;
+  let tone: number | null = null;
+  function readColumn(x: number, z: number): void {
+    if (x === lastX && z === lastZ) return;
+    lastX = x;
+    lastZ = z;
+    source = undefined;
     const recognitionArea = voxelRecognitionAreaAt(x, z);
-    if (recognitionArea) {
-      return recognitionArea.tone;
-    }
-    const list = buckets.get(
-      `${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`,
-    );
-    if (!list) {
-      return null;
-    }
+    tone = recognitionArea?.tone ?? null;
+    if (recognitionArea) return;
+    const list = buckets.get(bucketKeyAt(x, z));
+    if (!list) return;
     for (const toned of list) {
-      if (
-        toned.hex !== null &&
-        x >= toned.minX &&
-        x <= toned.maxX &&
-        z >= toned.minZ &&
-        z <= toned.maxZ &&
-        inside(x, z, toned.ring) && !toned.holes.some((hole) => inside(x, z, hole))
-      ) {
-        return toned.hex;
+      if (!contains(toned, x, z)) continue;
+      source ??= toned;
+      if (toned.hex !== null) {
+        tone = toned.hex;
+        break;
       }
     }
-    return null;
+  }
+  const lookup: ColumnToneLookup = (x, z) => {
+    readColumn(x, z);
+    return tone;
   };
-  const sourceAt = (x: number, z: number, index = buckets): TonedPrism | undefined => {
-    if (voxelRecognitionAreaAt(x, z)) return undefined;
-    const list = index.get(`${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`);
-    return list?.find((toned) => x >= toned.minX && x <= toned.maxX &&
-      z >= toned.minZ && z <= toned.maxZ && inside(x, z, toned.ring) &&
-      !toned.holes.some((hole) => inside(x, z, hole)));
+  const sourceAt = (x: number, z: number) => {
+    readColumn(x, z);
+    return source;
   };
   lookup.attributesAt = (x, z) => sourceAt(x, z)?.attributes;
   lookup.roofToneAt = (x, z) => sourceAt(x, z)?.roofTone;
   lookup.illustrationRoofToneAt = (x, z) => sourceAt(x, z)?.illustrationRoofTone;
   lookup.sourceIdAt = (x, z) => sourceAt(x, z)?.id ?? null;
-  lookup.cityWestOwnerAt = (x, z) => sourceAt(x, z, westBuckets)?.id ?? null;
+  lookup.cityWestOwnerAt = (x, z) => {
+    if (voxelRecognitionAreaAt(x, z)) return null;
+    return westBuckets.get(bucketKeyAt(x, z))?.find(toned => contains(toned, x, z))?.id ?? null;
+  };
   lookup.storeysAt = (x, z) => sourceAt(x, z)?.storeys ?? null;
   return lookup;
 }

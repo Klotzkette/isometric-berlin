@@ -1,0 +1,64 @@
+{
+  "additions": {
+    "src/app/src/surroundingManifestTransport.ts": "efb04bdc5ae6cb90edbd01132780406290f0f67c2a906132d4b961dd16fe1414",
+    "src/app/src/surroundingTaskYield.ts": "c86e28da329d12ea05574910be5a448d0b99b83e596599b64d06784566a91eb7"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "2a1d2663f7a7a36205d08a535f95aef1d7396dcc54a7b82d3f467b27806495dc",
+      "before": "da046140a019c08848ed8daab80653b17c51003dc3722154c566d1f1c58fdddb"
+    },
+    "src/app/src/MinecraftVoxelWorld.ts": {
+      "after": "232944907e334db8db4a6618f5605dbd31dd71dc4d5effdab1623d5fec3c93ee",
+      "before": "28f9ff80927923f08e002525cb41c856be1a3665ce1419097f07987d2458ddf7"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "d0b799310611fa24ea3a4758e4c8584a8fc092ee99c91d7a4a47d9e87a9dc3ad",
+      "before": "ccb837b9abcfacb29872606c77049341bd1a83b1d301f5211c6b7710beb1df29"
+    },
+    "src/app/src/SurroundingCityGeometry.ts": {
+      "after": "0995a3fd03f930847fcd9bf7b558f1ad95dbee4782f5c488eeec26e7fb16c09c",
+      "before": "b6ee5185cab6033fb960020406febe0ea0a568cd6d8cb7858fa059841cb0a8d5"
+    },
+    "src/app/src/SurroundingPacketDelta.ts": {
+      "after": "ba371ccd3e7422a9ec20bfeef145bc65655dfd4ea64ec371637013c716a66a1c",
+      "before": "6412fd3331ffdf6c0dfc3ea123634cd84184cf28d070f6c82f3a35013c70fa4e"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "a79d04dc7fc32aab0c3ffb8a75a5b6b38f2a41ec951ef921b3fa541d73cbc338",
+      "before": "849a3b5526cf370adb3935d24b4c00be854d0e2b46309f9b3b4b2c204607cef7"
+    },
+    "src/app/src/WaterRipplesV348.ts": {
+      "after": "4d6cd6e85109d45ffaa0b60316ca7bf2364e6093be9a2c67f6b7c1b5e17ed5b3",
+      "before": "9805d426fd27c09bc2f823cff95919589e30e2894a200a301c819825646d99b7"
+    },
+    "src/app/src/arrivalRoadRangesV376.ts": {
+      "after": "93ab1a017d50a93ded47659502eb18b94fcc7178e1ecb5a575d99740acff823b",
+      "before": "278a4233c3780649a60fbb1ef12cdbe5987b8aeada327ff32291b17583c87b41"
+    },
+    "src/app/src/arrivalRoadViewV376.ts": {
+      "after": "7efdb9c57decc58862e8a8c5c68f4dc2a09897a23d591194ceac7bff293b016d",
+      "before": "acbddb8ab81576f0c17f43e2a9c3b6f04987f02024a690a1f18a8b87f9591ff7"
+    },
+    "src/app/src/districtDrawCullingV383.ts": {
+      "after": "dc2ee3aa25250c49371dbac5de2a603e907f70ac2c2aff171d017c2d9e43e134",
+      "before": "b7e5ff7932b525a23899f485ce5e249edbb3d3af6d9000a9bedb81329644052e"
+    },
+    "src/app/src/firstUploadParkingV323.ts": {
+      "after": "3f74d896f967107ccc1c25173659c18566efb58ec70a20ec468bd4b52bdb9e98",
+      "before": "641b2fa2f09345a93a1da6b08fb921186c70e7219b7e03172935a31f6299965c"
+    },
+    "src/app/src/losslessStaticStorage.ts": {
+      "after": "b3b538bde405bc71e47df51572079cf0faf45601c633cfffef63086a437515e2",
+      "before": "dcfdbb6f9d15565b94d034cd1cc3cd4dc8968ee9770c33ba102b9363464c75e0"
+    },
+    "src/app/src/sceneGpuWarmup.ts": {
+      "after": "7407efcdc5117dfffb092241c66bc02e127bcf84b0e7406cc37811f2bf9ee99a",
+      "before": "5c47063ae86b04205b573f9e1a4311a3a211ac6cbccefd216e659aff08e5519d"
+    },
+    "src/app/src/surroundingTransport.ts": {
+      "after": "f578be2c4d60439f1b6d8f202e04b61c2674079b25a1183ee0d5fec55b1fcd38",
+      "before": "773efa091bdbe71594cc8581318b2d3db40d0208e0caf199167050d6d13148d9"
+    }
+  }
+}

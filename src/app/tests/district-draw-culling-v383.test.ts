@@ -1,10 +1,11 @@
 import {expect,test} from "bun:test";
 import {
-  BufferAttribute, BufferGeometry, Frustum, Group, Line, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
+  BufferAttribute, BufferGeometry, Frustum, Group, InterleavedBuffer, InterleavedBufferAttribute,
+  Line, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
   OrthographicCamera, PerspectiveCamera, Scene, Vector3, type GeometryGroup, type WebGLRenderer,
 } from "three";
 import {isParkedStaticStorageV321, parkStaticAttribute} from "../src/losslessStaticStorage";
-import {installDistrictDrawCullingV383} from "../src/districtDrawCullingV383";
+import {installDistrictDrawCullingV383, registerPackedSurroundingDraws} from "../src/districtDrawCullingV383";
 import {stabilizeInkLineMaterial} from "../src/ThreeViewer";
 
 const positions = new Float32Array(24 * 400 * 9);
@@ -106,6 +107,72 @@ test("camera moves reuse street bounds without inflating parked position or inde
   expect(draw(camera).length).toBeGreaterThan(0);
   expect(isParkedStaticStorageV321(p)).toBe(true);
   expect(isParkedStaticStorageV321(index)).toBe(true);
+});
+
+test("authenticated packed tile ranges keep each potentially visible source triangle and leave parked bytes alone", () => {
+  const xyz = new Uint16Array(positions.length * 2);
+  const count = positions.length / 3;
+  for (let i=0; i<count; i++) {
+    for (let axis=0; axis<3; axis++) xyz[i*6+axis] = Math.round(10*positions[i*3+axis]);
+  }
+  const packed = new InterleavedBuffer(xyz, 6);
+  const geometry = new BufferGeometry();
+  const position = new InterleavedBufferAttribute(packed, 3, 0);
+  geometry.setAttribute("position", position);
+  const index = new BufferAttribute(Uint16Array.from({length:count},(_,i)=>i),1);
+  geometry.setIndex(index);
+  const source = new Mesh(geometry, new MeshBasicMaterial());
+  source.position.set(-3072, 0, 512);
+  source.scale.setScalar(.01);
+  source.updateMatrixWorld();
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(38, 1.1, .25, 16000);
+  camera.position.set(-2930, 80, 544);
+  camera.lookAt(-2930, 2, 514);
+  camera.updateMatrixWorld();
+  const frustum = new Frustum().setFromProjectionMatrix(new Matrix4()
+    .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(source.matrixWorld));
+  let calls: [number,number][] = [];
+  const renderer = {renderBufferDirect(_c,_s,_g,_m,_o,group) {
+    calls.push(group ? [group.start, group.start + group.count] : [0,count]);
+  }} as WebGLRenderer;
+  const dispose = installDistrictDrawCullingV383(renderer);
+  const draw = () => {
+    calls = [];
+    renderer.renderBufferDirect(camera, scene, geometry, source.material, source, null as unknown as GeometryGroup);
+    return calls;
+  };
+  try {
+    expect(draw()).toEqual([[0,count]]);
+    const register = registerPackedSurroundingDraws(geometry, 3);
+    for (;;) {
+      const next = register.next();
+      if (next.done) { expect(next.value).toBeGreaterThan(0); break; }
+    }
+    const emitted = draw();
+    const draws = emitted.reduce((n,[a,b])=>n+b-a, 0);
+    expect(draws).toBeGreaterThan(0);
+    expect(draws).toBeLessThan(count/2);
+    let potential = 0;
+    for (let i=0; i<count; i+=3) {
+      const vertices = [i,i+1,i+2].map(j=>new Vector3().fromBufferAttribute(position,j));
+      if (frustum.planes.some(p=>vertices.every(v=>p.distanceToPoint(v)<0))) continue;
+      potential++;
+      expect(emitted.some(([a,b])=>i>=a&&i+3<=b)).toBeTrue();
+    }
+    expect(potential).toBeGreaterThan(500);
+    const park = parkStaticAttribute(packed, true);
+    for (const _ of park) {}
+    packed.onUploadCallback();
+    expect(isParkedStaticStorageV321(packed)).toBeTrue();
+    expect(draw()).toEqual(emitted);
+    expect(isParkedStaticStorageV321(packed)).toBeTrue();
+    source.material.onBeforeCompile = shader=>{ shader.vertexShader += "/* unverified vertex hook */"; };
+    expect(draw()).toEqual([[0,count]]);
+    source.material = new MeshBasicMaterial();
+    index.needsUpdate = true;
+    expect(draw()).toEqual([[0,count]]);
+  } finally { dispose(); }
 });
 
 test("kerb and marking lines retain complete original pairs, including ink lifted inside the far plane", () => {

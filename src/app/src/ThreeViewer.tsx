@@ -111,6 +111,7 @@ import { neueWacheGroundAt, neueWacheSolidAt, neueWacheWalkableAt } from "./neue
 import { urbanFacadeInkShader } from "./urbanFacadePresentation";
 import { interleaveStaticGeometry, interleaveStaticGeometrySteps } from "./interleaveStaticGeometry";
 import type { SurroundingCity, SurroundingNavigationTile, SurroundingPlaceFocusV383 } from "./SurroundingCity";
+import { preloadSurroundingManifest } from "./surroundingManifestTransport";
 import {loadStartupModuleV323} from "./startupModuleLoadingV323";
 import { createSurroundingCameraProbe, surroundingScopeGroundAt } from "./surroundingCityScope";
 import { prisonsMemorialsV209SolidAt } from "./prisonsMemorialsV209Navigation";
@@ -905,6 +906,7 @@ type Runtime = {
   districtPathTerrainAt?: ParkPathTerrainAt;
   pedestrian: PedestrianRuntime;
   presentationReady: boolean;
+  firstCityFrameRendered?: boolean;
   navigationRestored: boolean;
   openingDetailReady: boolean;
   openingPlaceV378?: {
@@ -1880,7 +1882,6 @@ function notifyPresentationReadyWhenPossible(runtime: Runtime): void {
     return;
   }
   runtime.presentationReady = true;
-  startSurroundingCity(runtime);
   runtime.notifyPresentationReady();
 }
 
@@ -2300,10 +2301,13 @@ function updateEarlyCityWestV379(runtime: Runtime, timestamp: number): void {
 function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "camera" = "ready"): void {
   const opening = runtime.openingPlaceV378;
   if (reason === "ready") {
+    if (!runtime.firstCityFrameRendered && !runtime.openingGalleryRequired) return;
     opening?.startOutlines?.();
     if (!runtime.firstUploadParkingV323?.pending) runtime.resumeSurroundingOutlinesV379?.();
   }
   if (runtime.disposed || runtime.loadSignal.aborted || (reason === "ready" && runtime.firstUploadParkingV323?.pending) || runtime.surroundingCity || runtime.surroundingCityPendingV323) return;
+  const manifestUrl = new URL("../surrounding-berlin-v159/manifest.json", runtime.sceneRootUrl);
+  const manifestPreload = preloadSurroundingManifest(manifestUrl, runtime.loadSignal);
   const pending = loadStartupModuleV323(()=>import("./SurroundingCity"),yieldStartupWork,()=>runtime.disposed||runtime.loadSignal.aborted).then(({ createSurroundingCity }) => {
   if (runtime.disposed || runtime.loadSignal.aborted) return;
   const city = createSurroundingCity({
@@ -2325,7 +2329,8 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     } : undefined,
     groundFinishV348:true,
     riverFinishV348:(mesh,selector)=>(runtime.riverRipplesV348??=createWaterRipplesV348()).bind(mesh,selector),
-    manifestUrl: new URL("../surrounding-berlin-v159/manifest.json", runtime.sceneRootUrl),
+    manifestUrl,
+    manifestPreload,
     schlossplatzV239: true,
     stralauSisyphosV299:true,
     neighbourhoodV300:true,
@@ -2468,6 +2473,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
       if (runtime.openingGalleryRequired && !runtime.presentationReady) runtime.reportWorldFailure();
     }
   }).finally(() => {
+    manifestPreload?.discard();
     if (runtime.surroundingCityPendingV323 === pending) runtime.surroundingCityPendingV323 = undefined;
   });
   runtime.surroundingCityPendingV323 = pending;
@@ -6261,37 +6267,39 @@ function ensureVoxelWorld(
       if (runtime.mobileConstruction?.suspended) await yieldWorldTask();
       if(runtime.disposed||runtime.loadSignal.aborted||!voxelWorldIntentActive(runtime))throw new DOMException("World construction cancelled","AbortError");
       if(!governmentV323)throw Error("Required architecture module could not be loaded");
-      await tracked(preloadAltMitteNativeV169Source());
-      if (runtime.disposed || runtime.loadSignal.aborted || runtime.worldFailureReported) return;
-      if (!voxelWorldIntentActive(runtime)) {
-        runtime.voxelWorldState = "idle";
-        return;
-      }
-      const sitesV209 = await tracked(import("./RequiredSiteEnvelopesV209"));
-      if (runtime.disposed || runtime.loadSignal.aborted || runtime.worldFailureReported) return;
-      if (!voxelWorldIntentActive(runtime)) {
-        runtime.voxelWorldState = "idle";
-        return;
-      }
-      await prepareFederalMinistryPressQuarterSourceV321(true);
-      if(runtime.disposed||runtime.loadSignal.aborted||runtime.worldFailureReported)return;
-      if(!voxelWorldIntentActive(runtime)){runtime.voxelWorldState="idle";return;}
-      const { buildColumnToneLookup, buildMinecraftVoxelWorldSteps } = await tracked(import("./MinecraftVoxelWorld"));
+      // Fetch independent modules together. The native packet preloader still
+      // decodes its pinned source in its existing order before construction.
+      const [{ buildColumnToneLookup, buildMinecraftVoxelWorldSteps }, sitesV209] = await Promise.all([
+        tracked(import("./MinecraftVoxelWorld")),
+        tracked(import("./RequiredSiteEnvelopesV209")),
+        tracked(preloadAltMitteNativeV169Source()),
+        prepareFederalMinistryPressQuarterSourceV321(true),
+      ]);
       if (runtime.disposed || runtime.loadSignal.aborted || runtime.worldFailureReported) return;
       if (!voxelWorldIntentActive(runtime)) {
         runtime.voxelWorldState = "idle";
         return;
       }
 
-      const nordbahnhofModule = prisms ? await import("./NordbahnhofPublicAccess") : null;
-      const kulturforumPavingV343 = await import("./KulturforumPavingV343");
-      const [mitteFrontsV340, moabitFrontsV340, gendarmenV344, schlossplatzV344, schlossQuartierV383, petriV344, bauakademieV344, nordbahnhofV345, openSitesV346] = prisms ? await Promise.all([
-        import("./MitteHistoricFrontsV340"), import("./MoabitStreetFrontsV340"),
-        import("./GendarmenSecondRowV344"), import("./SchlossplatzContextV344"), import("./SchlossQuartierV383"), import("./PetriExteriorV344"), import("./BauakademieExteriorV344"), import("./NordbahnhofFrontsV345"), import("./OpenSitesV346"),
-      ]) : [null, null, null, null, null, null, null, null, null];
-      const squareModelsV383 = await prepareSouthernCoreSquaresV383(true);
+      const [kulturforumPavingV343, squareModelsV383, sourceFronts] = await Promise.all([
+        import("./KulturforumPavingV343"),
+        prepareSouthernCoreSquaresV383(true),
+        prisms ? Promise.all([
+          import("./NordbahnhofPublicAccess"),
+          import("./MitteHistoricFrontsV340"), import("./MoabitStreetFrontsV340"),
+          import("./GendarmenSecondRowV344"), import("./SchlossplatzContextV344"),
+          import("./SchlossQuartierV383"), import("./PetriExteriorV344"),
+          import("./BauakademieExteriorV344"), import("./NordbahnhofFrontsV345"), import("./OpenSitesV346"),
+        ]) : [null, null, null, null, null, null, null, null, null, null] as const,
+      ]);
+      const [nordbahnhofModule, mitteFrontsV340, moabitFrontsV340, gendarmenV344, schlossplatzV344,
+        schlossQuartierV383, petriV344, bauakademieV344, nordbahnhofV345, openSitesV346] = sourceFronts;
       if (runtime.mobileConstruction?.suspended) await yieldWorldTask();
-      if (runtime.disposed || runtime.loadSignal.aborted || !voxelWorldIntentActive(runtime)) throw new DOMException("World construction cancelled", "AbortError");
+      if (runtime.disposed || runtime.loadSignal.aborted || runtime.worldFailureReported) return;
+      if (!voxelWorldIntentActive(runtime)) {
+        runtime.voxelWorldState = "idle";
+        return;
+      }
       const nordbahnhof = nordbahnhofModule?.prepareNordbahnhofNative(prisms?.buildings, payload) ?? null;
       const treePayload = runtime.mitteTreesV375 ? withCanopyVoxelsV376(payload) : payload;
       provisionalVoxelWorld = new Group();
@@ -9492,6 +9500,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         if (contextRecovery?.setActive(!hidden)) return;
         runtime.mobileConstruction?.setActive(!hidden && !runtime.contextLost);
         if (hidden || runtime.contextLost) {
+          runtime.arrivalRoadViewV376?.suspend();
           if (hidden && coarsePointer && !runtime.contextLost && appliedWidth > 0 && !mobileFrameTargetsSuspended) {
             // Resizing releases Three's city colour/depth and SMAA targets.
             // The displayed canvas, shaders and complete scene stay resident.
@@ -10666,6 +10675,13 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         runtime.governmentCentralV321?.sync();
         if (shadowRefresh) renderer.shadowMap.needsUpdate = true;
         composer.render();
+        if (runtime.presentationReady && !runtime.firstCityFrameRendered) {
+          runtime.firstCityFrameRendered = true;
+          // The nearby city gets its first paint before the ordinary outer
+          // supplements compete with its renderer and construction work.
+          void yieldStartupPaintV309(runtime.loadSignal)
+            .then(() => startSurroundingCity(runtime), () => undefined);
+        }
         if(runtime.isoWorld&&!voxelModeActive(runtime))runtime.firstUploadParkingV323?.afterRender();
         if (shadowRefresh) runtime.shadowInvalidated = false;
         runtime.renderInvalidated = false;

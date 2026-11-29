@@ -16,6 +16,8 @@ import { applyNeighbourhoodTrianglesV300, neighbourhoodPacketAdmittedV300, captu
 import { prepareChinaEmbassyV288 } from "./MitteEmbassiesV288";
 import { preparePotsdamerCorridorV288 } from "./PotsdamerCorridorV288";
 import { prepareEastStadtbahnV288 } from "./EastStadtbahnV288";
+import { yieldSurroundingTask } from "./surroundingTaskYield";
+import { registerPackedSurroundingDraws } from "./districtDrawCullingV383";
 import { transferMitteEnsembleTrianglesV281 } from "./mitteEnsembleV281Ownership";
 import { prepareStreetCurvesV276, streetCurveExtraLineVerticesV276, applyStreetCurveLinesV276 } from "./streetCurvesV276";
 import { prepareCityWestTransportV281, applyCityWestTransportV281Triangles, applyCityWestTransportV281Lines, cityWestTransportNavigationV281 } from "./CityWestTransportV281";
@@ -255,23 +257,33 @@ function* interleavedColors(encoded: string, values: Uint16Array,
   }
 }
 
-function* geometryBounds(geometry: BufferGeometry): Generator<void> {
+function* geometryBounds(geometry: BufferGeometry, values: Uint16Array, stride: number): Generator<void> {
   geometry.userData.exactIndexPending = false;
-  const position = geometry.getAttribute("position");
-  const bounds = new Box3(), point = new Vector3();
-  for (let start = 0; start < position.count; start += VERTEX_SLICE) {
-    const end = Math.min(start + VERTEX_SLICE, position.count);
-    for (let i = start; i < end; i++) bounds.expandByPoint(point.fromBufferAttribute(position, i));
+  const wordsPerSlice = VERTEX_SLICE * stride;
+  let west = Infinity, bottom = Infinity, north = Infinity;
+  let east = -Infinity, top = -Infinity, south = -Infinity;
+  for (let start = 0; start < values.length; start += wordsPerSlice) {
+    const end = Math.min(start + wordsPerSlice, values.length);
+    for (let i = start; i < end; i += stride) {
+      const x = values[i], y = values[i + 1], z = values[i + 2];
+      if (x < west) west = x;
+      if (y < bottom) bottom = y;
+      if (z < north) north = z;
+      if (x > east) east = x;
+      if (y > top) top = y;
+      if (z > south) south = z;
+    }
     yield;
   }
+  const bounds = new Box3(new Vector3(west, bottom, north), new Vector3(east, top, south));
   const sphere = new Sphere();
-  bounds.getCenter(sphere.center);
+  const { x, y, z } = bounds.getCenter(sphere.center);
   let radiusSquared = 0;
-  for (let start = 0; start < position.count; start += VERTEX_SLICE) {
-    const end = Math.min(start + VERTEX_SLICE, position.count);
-    for (let i = start; i < end; i++) {
-      point.fromBufferAttribute(position, i);
-      radiusSquared = Math.max(radiusSquared, sphere.center.distanceToSquared(point));
+  for (let start = 0; start < values.length; start += wordsPerSlice) {
+    const end = Math.min(start + wordsPerSlice, values.length);
+    for (let i = start; i < end; i += stride) {
+      const dx = x - values[i], dy = y - values[i + 1], dz = z - values[i + 2];
+      radiusSquared = Math.max(radiusSquared, dx * dx + dy * dy + dz * dz);
     }
     yield;
   }
@@ -299,6 +311,7 @@ function disposeUnpublishedChunk(root: Group): void {
  * interleaved ink buffer. Nothing is triangulated or voxelised on the phone.
  */
 export type SurroundingOwnershipOptions = {
+  cullPackedSurroundingDraws?: boolean;
   surveyedShellsV377?: ShellDataV377;
   surveyedNativeShellsV378?: boolean;
   groundFinishV348?: boolean;
@@ -738,7 +751,8 @@ export function* buildCityChunkWithPaletteV362(
       if (finishBytes) bufferCount++;
       body.userData.surroundingCity = true;
       root.add(body);
-      yield* geometryBounds(geometry);
+      yield* geometryBounds(geometry, vertices, 6);
+      if (ownership.cullPackedSurroundingDraws) geometryBytes += yield* registerPackedSurroundingDraws(geometry, 3);
       bufferCount += 2;
     }
     if (lines && lineCount) {
@@ -777,7 +791,8 @@ export function* buildCityChunkWithPaletteV362(
       root.userData.mauerparkTerrainLineSegmentsV298=yield* applyMauerparkTerrainLinesV298(chunk,values.subarray(0,quarterLineStartV303*(hasLineColors?6:3)),hasLineColors?6:3,hillLineStartV298);
       root.userData.sourceQuarterLineSegmentsV303=yield*applySourceQuarterLinesV303(chunk,values,hasLineColors?6:3,quarterLineStartV303);
       geometryBytes += values.byteLength;
-      yield* geometryBounds(geometry);
+      yield* geometryBounds(geometry, values, hasLineColors ? 6 : 3);
+      if (ownership.cullPackedSurroundingDraws) geometryBytes += yield* registerPackedSurroundingDraws(geometry, 2);
       bufferCount++;
     }
     // These fresh per-tile arrays are owned only by this unpublished root.
@@ -825,11 +840,7 @@ export type SurroundingChunkSchedule = {
   yield?: () => Promise<void>;
 };
 
-export function yieldSurroundingTask(): Promise<void> {
-  const scheduler = (globalThis as typeof globalThis & { scheduler?: { yield?: () => Promise<void> } }).scheduler;
-  if (scheduler?.yield) return scheduler.yield();
-  return new Promise(resolve => setTimeout(resolve, 0));
-}
+export { yieldSurroundingTask } from "./surroundingTaskYield";
 
 /** Cooperative loading retains the complete synchronous geometry contract. */
 export async function createSurroundingCityChunkCooperatively(

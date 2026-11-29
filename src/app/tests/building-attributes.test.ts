@@ -161,6 +161,10 @@ describe("source-separated ordinary building details", () => {
     expect(combined(3502, 2002)).not.toBeNull();
     expect(combined.attributesAt?.(3502, 2002)?.osm).toBe(buildingAttributes("IFEWEgdb")?.osm);
     expect(combined.storeysAt?.(3502, 2002)?.count).toBe(10);
+    expect(combined.attributesAt?.(3520, 2010)).toBeUndefined();
+    expect(combined(3520, 2010)).toBeNull();
+    expect(combined.storeysAt?.(3502, 2002)?.count).toBe(10);
+    expect(combined(3502, 2002)).toBe(original(3502, 2002));
   });
 
   test("block-course material adds no attributes, textures or draw calls", () => {

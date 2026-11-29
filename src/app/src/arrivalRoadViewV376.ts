@@ -36,6 +36,12 @@ export function createArrivalRoadViewV376(hooks: RoadViewHooks) {
     catch { if (early.get(road.id) === road.root) release(road.id, road.root); }
   }
 
+  function suspend(): void {
+    if (!query || query.signal.aborted) return;
+    retryAt = performance.now();
+    query.abort();
+  }
+
   function run(): void {
     if (stopped || work || wanted.length === 0) return;
     if (!hooks.active()) { retryAt = performance.now(); return; }
@@ -50,8 +56,7 @@ export function createArrivalRoadViewV376(hooks: RoadViewHooks) {
       for await (const road of hooks.load(x, z, completed, controller.signal)) {
         if (!hooks.active()) {
           hooks.remove(road.root);
-          retryAt = performance.now();
-          controller.abort();
+          suspend();
           break;
         }
         if (stopped || controller.signal.aborted || !wanted.includes(road.id) || hooks.attached().has(road.id)) {
@@ -61,7 +66,7 @@ export function createArrivalRoadViewV376(hooks: RoadViewHooks) {
         early.set(road.id, road.root);
         if (active) void publish(road);
       }
-    })().catch(() => { if (ticket === revision) retryAt = performance.now() + 2000; }).finally(() => {
+    })().catch(() => { if (ticket === revision && !retryAt) retryAt = performance.now() + 2000; }).finally(() => {
       if (!stopped && controller.signal.aborted && ticket === revision && !retryAt) retryAt = performance.now() + 2000;
       clearTimeout(timeout);
       work = undefined;
@@ -77,16 +82,19 @@ export function createArrivalRoadViewV376(hooks: RoadViewHooks) {
     if (!moved && (!retryAt || now < retryAt)) return;
     x = nextX; z = nextZ;
     const ids = arrivalRoadIdsV376(x, z);
-    if (ids.length !== wanted.length || ids.some((id, index) => wanted[index] !== id)) {
+    const changed = ids.length !== wanted.length || ids.some(id => !wanted.includes(id));
+    // A different ordering of the same cells can guide the next request
+    // without interrupting work whose geometry is still wanted.
+    wanted = ids;
+    if (changed) {
       revision++;
-      wanted = ids;
       query?.abort();
       // A destination may already be covered, lack road data, or take time to
       // load. Free the last view's unclaimed batches even when none arrive.
       for (const [id, root] of early) if (!wanted.includes(id)) release(id, root);
       retryAt = 0;
       run();
-    } else if (retryAt && now >= retryAt) {
+    } else if (retryAt && now >= retryAt && !work) {
       retryAt = 0;
       run();
     }
@@ -104,7 +112,7 @@ export function createArrivalRoadViewV376(hooks: RoadViewHooks) {
   hooks.signal.addEventListener("abort", stop, { once: true });
   if (hooks.signal.aborted) stop();
   return {
-    update, stop,
+    update, suspend, stop,
     adopt(id: string) { if (early.delete(id)) hooks.adopt(id); },
     async opening(): Promise<void> {
       if (!work) return;

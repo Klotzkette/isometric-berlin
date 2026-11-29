@@ -94,3 +94,29 @@ export async function fetchSurroundingTransport(
   }, { highWaterMark: 0 });
   return { body, headers: response.headers };
 }
+
+/** Consume exactly the existing UTF-8 source representation under its byte cap. */
+export async function readSurroundingJson(
+  source: ReadableStream<Uint8Array>, signal: AbortSignal, limit: number, exactSize = false,
+): Promise<unknown> {
+  const reader = source.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let length = 0, text = "";
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const next = await reader.read();
+      if (next.done) break;
+      length += next.value.byteLength;
+      if (length > limit) throw new Error("Surrounding-city response exceeds its declared bounded size");
+      text += decoder.decode(next.value, { stream: true });
+    }
+    text += decoder.decode();
+    signal.throwIfAborted();
+    if (exactSize && length !== limit) throw new Error("Surrounding-city decoded response is incomplete");
+    return JSON.parse(text);
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}

@@ -195,16 +195,41 @@ function plan(roots: Object3D[], selected: Map<Storage, Entry>): FirstUploadPark
           : o.geometry.getAttribute(o.field) && storageOf(o.geometry.getAttribute(o.field)) === e.storage)));
   const exclusive = (e: Entry): boolean => {
     if (!e.ownsBuffer) return true;
-    let okay = true;
-    for (const root of roots) root.traverse(o => {
-      if (!renderObject(o)) return;
-      for (const s of fields(o)) {
-        if (s === e.storage) continue;
-        if (!ordinaryArray(s) && !hasParkedStaticStorageBackingV323(s)) { okay = false; continue; }
-        if (staticStorageInfo(s).bufferIdentity === staticStorageInfo(e.storage).bufferIdentity) okay = false;
+    const buffer = e.array!.buffer;
+    const bufferIdentity = staticStorageInfo(e.storage).bufferIdentity;
+    const seen = new Set<Storage>();
+    const seenGeometries = new Set<BufferGeometry>();
+    const isUncertainOrAliased = (storage: Storage | null): boolean => {
+      if (!storage || storage === e.storage || seen.has(storage)) return false;
+      seen.add(storage);
+      const raw = ordinaryArray(storage);
+      if (raw) return raw.buffer === buffer;
+      return !hasParkedStaticStorageBackingV323(storage) ||
+        staticStorageInfo(storage).bufferIdentity === bufferIdentity;
+    };
+    // This runs immediately before detaching the original buffer. Check the
+    // current bindings, including hidden owners, without restoring parked data.
+    const visit = (object: Object3D): boolean => {
+      if (renderObject(object)) {
+        const geometry = object.geometry;
+        if (!seenGeometries.has(geometry)) {
+          seenGeometries.add(geometry);
+          if (isUncertainOrAliased(geometry.index)) return true;
+          for (const attribute of Object.values(geometry.attributes)) {
+            if (isUncertainOrAliased(storageOf(attribute))) return true;
+          }
+          for (const attributes of Object.values(geometry.morphAttributes)) {
+            for (const attribute of attributes) {
+              if (isUncertainOrAliased(storageOf(attribute))) return true;
+            }
+          }
+        }
+        if (object instanceof InstancedMesh &&
+            (isUncertainOrAliased(object.instanceMatrix) || isUncertainOrAliased(object.instanceColor))) return true;
       }
-    });
-    return okay;
+      return object.children.some(visit);
+    };
+    return !roots.some(visit);
   };
   return {
     bytes, count,
@@ -218,18 +243,13 @@ function plan(roots: Object3D[], selected: Map<Storage, Entry>): FirstUploadPark
       active = (function* () {
        try {
         for (const e of selected.values()) {
-          if (!valid(e) || !exclusive(e)) { forget(e); continue; }
-          child = parkStaticAttribute(e.storage, e.ownsBuffer, e.ownsBuffer);
-          let resumes = 0;
-          const chunks = Math.ceil(e.array!.byteLength / (256 * 1024));
+          if (!valid(e)) { forget(e); continue; }
+          child = parkStaticAttribute(e.storage, e.ownsBuffer, e.ownsBuffer,
+            e.ownsBuffer ? () => exclusive(e) : undefined);
           for (;;) {
             if (state !== "parking" || !valid(e)) { child?.return(0); break; }
-            // Only the resume after the last block can install/detach. Do not
-            // rescan the city for every 256 KiB compression block.
-            if (e.ownsBuffer && resumes === chunks && !exclusive(e)) { child?.return(0); break; }
             const next = child.next();
             if (next.done) break;
-            resumes++;
             yield;
           }
           child = null;

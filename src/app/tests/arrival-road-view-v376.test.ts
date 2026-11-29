@@ -14,14 +14,16 @@ function fixture() {
   let visible = true;
   let releaseFirst: (() => void) | undefined;
   let fetches = 0, live = 0, maximum = 0;
+  const signals: AbortSignal[] = [];
   const gate = new Promise<void>(resolve => { releaseFirst = resolve; });
   const removed = new Set<Group>();
   const adopted: string[] = [];
   const view = createArrivalRoadViewV376({
     signal: sourceAbort.signal, active: () => visible,
     attached: () => new Set(world.children.map(child => child.name)),
-    async *load(x, z, completed) {
+    async *load(x, z, completed, signal) {
       fetches++;
+      signals.push(signal);
       maximum = Math.max(maximum, ++live);
       try {
         if (fetches === 1) await gate;
@@ -35,7 +37,7 @@ function fixture() {
     remove(root) { expect(removed.has(root)).toBe(false); removed.add(root); root.removeFromParent(); },
   });
   return { world, sourceAbort, view, removed, adopted, release: () => releaseFirst!(),
-    visible(value: boolean) { visible = value; }, get fetches() { return fetches; }, get peak() { return maximum; } };
+    visible(value: boolean) { visible = value; }, signals, get fetches() { return fetches; }, get peak() { return maximum; } };
 }
 
 test("an opening arrival is ready before publication and the worker's adopted IDs survive subsequent jumps", async () => {
@@ -76,6 +78,47 @@ test("rapid jumps discard stale delivered geometry and darkness or hidden-tab in
     f.view.update(-2646, 1554, performance.now() + 10_000);
     await f.view.opening();
     expect(f.world.children.map(item => item.name).sort()).toEqual(arrivalRoadIdsV376(-2646, 1554).sort());
+    expect(f.peak).toBe(1);
+  } finally { f.view.stop(); }
+});
+
+test("changing the priority of the same four cells keeps exact roads already in flight", async () => {
+  const previous = arrivalRoadIdsV376(440, 480);
+  const next = arrivalRoadIdsV376(480, 440);
+  expect(previous).not.toEqual(next);
+  expect(previous.slice().sort()).toEqual(next.slice().sort());
+  const f = fixture();
+  try {
+    f.view.activate();
+    f.view.update(440, 480, 100);
+    f.view.update(480, 440, 400);
+    expect(f.signals[0].aborted).toBe(false);
+    f.release();
+    await f.view.opening();
+    expect(f.fetches).toBe(1);
+    expect(f.world.children.map(item => item.name).sort()).toEqual(next.sort());
+  } finally { f.view.stop(); }
+});
+
+test("suspension aborts an arrival immediately and resumes the same camera after that query drains", async () => {
+  const f = fixture();
+  try {
+    const x = -2646, z = 1554, now = performance.now() + 100;
+    f.view.activate();
+    f.view.update(x, z, now);
+    f.visible(false);
+    f.view.suspend();
+    expect(f.signals[0].aborted).toBe(true);
+    f.visible(true);
+    f.view.update(x, z, now + 150);
+    expect(f.fetches).toBe(1);
+    f.release();
+    await f.view.opening();
+    expect(f.world.children).toHaveLength(0);
+    f.view.update(x, z, now + 300);
+    await f.view.opening();
+    expect(f.fetches).toBe(2);
+    expect(f.world.children.map(item => item.name).sort()).toEqual(arrivalRoadIdsV376(x, z).sort());
     expect(f.peak).toBe(1);
   } finally { f.view.stop(); }
 });

@@ -120,7 +120,7 @@ function unpackStaticBlock(block: StorageBlock, output: Uint8Array): void {
  * to its ordinary writable representation. Animated/unfinalized data is excluded.
  */
 function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
-  instanceMatrix: boolean): Generator<BlockLayout, number, Uint8Array> {
+  instanceMatrix: boolean, canInstall?: () => boolean): Generator<BlockLayout, number, Uint8Array> {
   if (parked.has(storage) || typeof WeakRef !== "function" ||
       storage.usage !== StaticDrawUsage || storage.updateRanges.length ||
       storage.onUploadCallback !== (storage instanceof BufferAttribute
@@ -148,7 +148,7 @@ function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
   if (packedBytes >= bytes.length * 0.8) return 0;
   if (storage.version !== version || storage.onUploadCallback !== upload || parked.has(storage) ||
       Object.getOwnPropertyDescriptor(storage, "array")?.value !== original ||
-      storage.usage !== StaticDrawUsage || storage.updateRanges.length) return 0;
+      storage.usage !== StaticDrawUsage || storage.updateRanges.length || canInstall?.() === false) return 0;
   // Capture only scalar metadata and a weak view, never original/bytes in the
   // accessor's environment. The construction generator ends immediately after.
   installStorage(storage, chunks, new WeakRef(original), original.constructor as
@@ -160,8 +160,8 @@ function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
 }
 
 export function* parkStaticAttribute(storage: Storage, ownsBuffer = false,
-  instanceMatrix = false): Generator<void, number> {
-  const steps = prepareStaticBacking(storage, ownsBuffer, instanceMatrix);
+  instanceMatrix = false, canInstall?: () => boolean): Generator<void, number> {
+  const steps = prepareStaticBacking(storage, ownsBuffer, instanceMatrix, canInstall);
   try {
     let next = steps.next();
     while (!next.done) {

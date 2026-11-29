@@ -1,5 +1,6 @@
 import { Box3, Frustum, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, Vector4, type Object3D } from "three";
 import { isSceneMaterialProgramRetirementV321 } from "./sceneMaterialPrograms";
+import { registerGroundRangeShaderWrapperV383 } from "./groundRangeShaderProvenanceV383";
 import type { SurroundingNavigation } from "./SurroundingCityGeometry";
 import type { VisualMode } from "./visualMode";
 
@@ -202,6 +203,7 @@ export function createWaterRipplesV348() {
     };
     const onDispose = () => { if (!isSceneMaterialProgramRetirementV321(material)) undo(); };
     material.onBeforeCompile = compile; material.customProgramCacheKey = key; material.onBeforeRender = onRender;
+    registerGroundRangeShaderWrapperV383(before, compile);
     material.addEventListener("dispose", onDispose); material.needsUpdate = true;
     patches.set(material, { material, undo });
   }

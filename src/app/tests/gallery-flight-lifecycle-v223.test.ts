@@ -77,6 +77,7 @@ test("the ordinary flight arrival waits for the real gallery owner before reveal
   expect(value.presentationReady).toBeFalse();
   value.outerThinOutlines = new Group();
   gate(value);
+  expect(starts).toBe(1);
   expect(ready).toBe(1);
   expect(value.presentationReady).toBeTrue();
 });

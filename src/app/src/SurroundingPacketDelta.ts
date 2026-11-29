@@ -1,4 +1,5 @@
 import { decodeBase64Bytes } from "./decodeBase64Bytes";
+import { yieldSurroundingTask } from "./surroundingTaskYield";
 
 const BASE64_SLICE = 65_536;
 const BYTE_SLICE = BASE64_SLICE / 4 * 3;
@@ -81,9 +82,7 @@ export async function restoreSurroundingPacketDelta(
         if (signal.aborted) throw new DOMException("Aborted", "AbortError");
         pieces.push(bytes);
         if (performance.now() - checkpoint >= 4) {
-          const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
-          if (scheduler?.yield) await scheduler.yield();
-          else await new Promise<void>(resolve => setTimeout(resolve, 0));
+          await yieldSurroundingTask();
           checkpoint = performance.now();
         }
       }

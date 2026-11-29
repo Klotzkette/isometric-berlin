@@ -138,3 +138,64 @@ test("a misdirected partial HTTP response is rejected before its bytes reach the
   const iterator = fetchArrivalRoadsV376("https://example.com/bad.bin", ["restored-asphalt-0-0"], new Set(), new AbortController().signal, fetcher);
   await expect(iterator.next()).rejects.toThrow("Content-Range");
 });
+
+test("a ready road frame arrives independently, with retry and cancellation scoped to its peer", async () => {
+  const { fetchArrivalRoadsV376 } = await import("../src/arrivalRoadRangesV376");
+  const first = 4 + bytes.readUInt32LE();
+  const ids = records.map(row => row.id);
+  for (const action of ["retry", "cancel"] as const) {
+    const controller = new AbortController();
+    const starts: number[] = [];
+    let aborts = 0;
+    let failSlow: (() => void) | undefined;
+    const fetcher: typeof fetch = async (_url, init) => {
+      const range = new Headers(init?.headers).get("Range")!;
+      const [, a, b] = /^bytes=(\d+)-(\d+)$/.exec(range)!;
+      const start = Number(a), end = Math.min(bytes.length - 1, Number(b));
+      if (start === first && !starts.includes(first)) {
+        starts.push(start);
+        return new Promise<Response>((resolve, reject) => {
+          const signal = init!.signal!;
+          const abort = () => { aborts++; reject(signal.reason); };
+          signal.addEventListener("abort", abort, { once: true });
+          failSlow = () => {
+            signal.removeEventListener("abort", abort);
+            resolve(new Response("Temporary error", { status: 503 }));
+          };
+        });
+      }
+      starts.push(start);
+      return new Response(bytes.subarray(start, end + 1), {
+        status: 206, headers: { "Content-Range": `bytes ${start}-${end}/${bytes.length}` },
+      });
+    };
+    const url = `https://example.com/peer-${action}.bin`;
+    const request = fetchArrivalRoadsV376(url, ids, new Set(), controller.signal, fetcher);
+    const guard = setTimeout(() => controller.abort(), 500);
+    try {
+      const { done, value } = await request.next();
+      expect(done).toBe(false);
+      expect(value!.id).toBe(ids[1]);
+      expect(Buffer.from(value!.xz).toString("base64")).toBe(xz);
+      expect(Buffer.from(value!.indices!).toString("base64")).toBe(indices);
+      expect(aborts).toBe(0);
+      expect(starts.length).toBe(3);
+      clearTimeout(guard);
+      if (action === "cancel") {
+        await request.return(undefined);
+        expect(aborts).toBe(1);
+      } else {
+        failSlow!();
+        await expect(request.next()).rejects.toThrow("HTTP 503");
+        const retried = fetchArrivalRoadsV376(url, ids, new Set([ids[1]]), controller.signal, fetcher);
+        expect((await retried.next()).value!.id).toBe(ids[0]);
+        expect((await retried.next()).done).toBe(true);
+        expect(starts.slice(3)).toEqual([first]);
+      }
+    } finally {
+      clearTimeout(guard);
+      controller.abort();
+      await request.return(undefined);
+    }
+  }
+});

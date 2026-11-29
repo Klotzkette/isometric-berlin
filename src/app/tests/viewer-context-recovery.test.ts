@@ -151,22 +151,30 @@ test("mobile page suspension releases the full-size frame targets once and resto
   const source = await Bun.file(new URL("../src/ThreeViewer.tsx", import.meta.url)).text();
   const start = source.indexOf("const onVisibilityChange = () => {");
   const handlers = source.slice(start, source.indexOf("const onDoubleClick", start));
+  const pause = source.indexOf("        pause: () => {", source.indexOf("contextRecovery = createViewerContextRecovery"));
+  const contextPause = source.slice(pause + "        pause: () => {".length, source.indexOf("\n        },\n        resume:", pause));
   const calls: boolean[] = [], construction: boolean[] = [], sizes: number[][] = [];
+  let workerRetireChecks = 0, arrivalsSuspended = 0;
   const browser = { hidden: false };
   const runtime = { contextLost: false, renderInvalidated: false, progressiveWorldState: "complete",
+    arrivalRoadViewV376: { suspend: () => { arrivalsSuspended++; } },
     mobileConstruction: { setActive: (value: boolean) => construction.push(value) } };
+  const input = { current: { set() {} } };
   const bindings = {
     document: browser, runtime, coarsePointer: true, appliedWidth: 390, appliedHeight: 844, appliedPixelRatio: 1.35,
     resetTouchGesture() {}, cancelScheduledProgressiveWorld() {}, progressiveWorldVisibilityTransition: () => "none",
+    retireSettledMobileWorker: () => { workerRetireChecks++; },
+    orbitInputRef: input, panInputRef: input, flightInputRef: input,
+    pedestrianInputRef: { current: {} }, PEDESTRIAN_IDLE_INPUT: {},
     contextRecovery: { setActive: (active: boolean) => { calls.push(active); return false; } },
     composer: { setSize: (w: number, h: number) => sizes.push([w, h]) },
     resize: () => {},
   };
   const compiled = new Bun.Transpiler({loader: "ts"}).transformSync(handlers);
   const mount = new Function(...Object.keys(bindings), `
-    let recoveryPageHidden=false, mobileFrameTargetsSuspended=false, gpuWarmupTimer=null;
+    let recoveryPageHidden=false, mobileFrameTargetsSuspended=false, gpuWarmupTimer=null, disposed=false;
     ${compiled}
-    return { onVisibilityChange, onPageHide, onPageShow };
+    return { onVisibilityChange, onPageHide, onPageShow, onContextPause: () => { ${contextPause} } };
   `);
   const events = mount(...Object.values(bindings));
   events.onPageHide(); events.onVisibilityChange();
@@ -178,9 +186,13 @@ test("mobile page suspension releases the full-size frame targets once and resto
   expect(calls).toEqual([false, false, false, true, true]);
   expect(construction).toEqual(calls);
   expect(sizes).toEqual([[1, 1], [390 * 1.35, 844 * 1.35]]);
+  expect(workerRetireChecks).toBe(3);
+  expect(arrivalsSuspended).toBe(3);
   expect(runtime.renderInvalidated).toBe(true);
-  runtime.contextLost = true;
-  events.onVisibilityChange();
+  events.onContextPause();
+  expect(runtime.contextLost).toBe(true);
   expect(calls.at(-1)).toBe(true);
   expect(construction.at(-1)).toBe(false);
+  expect(workerRetireChecks).toBe(4);
+  expect(arrivalsSuspended).toBe(4);
 });
