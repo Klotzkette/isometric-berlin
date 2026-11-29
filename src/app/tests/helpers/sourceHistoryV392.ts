@@ -1,9 +1,10 @@
 import { readSourceHistoryLayer } from "./sourceHistoryLayer";
+import { sourceHistoryV393 } from "./sourceHistoryV393";
 
 const layer = readSourceHistoryLayer(
   "v392", "7204d526e4518e5e8081706f8a89ff8784ad7732",
   new URL("../fixtures/source-history-v392.json", import.meta.url),
-  "c563d01ea1984c3d08558ac30321cf3fc896484fd4895fc6addaab4e8bbb2a8d",
+  "c563d01ea1984c3d08558ac30321cf3fc896484fd4895fc6addaab4e8bbb2a8d", sourceHistoryV393,
 );
 
 export const sourceHistoryV392 = {

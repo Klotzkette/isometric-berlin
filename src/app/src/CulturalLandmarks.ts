@@ -21,6 +21,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import { registerSpreeWaveRibbon } from "./spreeWaveRenderPass";
 import { createLegolandEntranceV216 } from "./LegolandEntranceV216";
 import { markArchitecturalAccentInk } from "./architecturalInk";
 import { WATER_TOP_Y } from "./terrainPayload";
@@ -459,6 +460,7 @@ function createSpreeWaveField(): Group {
   water.renderOrder = 3;
   water.material.userData.nightEmissive = 0x0b4a60;
   water.material.userData.nightEmissiveIntensity = 0.28;
+  registerSpreeWaveRibbon(water);
   group.add(water);
 
   const crests = new LineSegments(

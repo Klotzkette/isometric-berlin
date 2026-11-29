@@ -35,6 +35,11 @@ export function registerInkRenderObserver(
   if (safeAfterRender.has(original)) safeAfterRender.add(wrapped);
 }
 
+/** Only the stock callback and registered GPU residency observers can skip a draw. */
+export function hasPassiveDrawObservers(object: Object3D): boolean {
+  return object.onBeforeRender === Object3D.prototype.onBeforeRender && safeAfterRender.has(object.onAfterRender);
+}
+
 /** Suppressed ink still needs its ordinary geometry and shader prepared. */
 export function isInkDrawSuppressed(material: Material): boolean {
   return suppressed.has(material);

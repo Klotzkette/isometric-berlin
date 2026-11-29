@@ -150,6 +150,7 @@ import { sovietMemorialWalkableAt, sovietMemorialSolidAt, sovietMemorialGroundAt
 import { setSovietMemorialSmoothVisibility } from "./MinecraftSovietMemorial";
 import { setComposerMemorialSmoothVisibility } from "./MusicComposerMemorial";
 import { completeCooperatively } from "./cooperativeWork";
+import { createCityFrameSubmission } from "./cityFrameSubmission";
 import { matchesMitteTreeSceneV375 } from "./MitteTreesV375";
 import { createTiergartenTreeArrivalV379 } from "./TiergartenTreeArrivalV379";
 import {
@@ -241,7 +242,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { SpreeWaveRenderPass } from "./spreeWaveRenderPass";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { applyArchitecturalInkMode } from "./architecturalInk";
 import {
@@ -8174,7 +8175,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         type: UnsignedByteType,
       });
       const composer = new EffectComposer(renderer, composerTarget);
-      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(new SpreeWaveRenderPass(scene, camera));
       // Keep one identical edge-smoothing pass during movement and at rest.
       // Navigation must not trade authored detail for a faster blurry frame.
       const smaaPass = new SMAAPass();
@@ -8503,6 +8504,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           invalidateAfterPreparation: () => { runtime.renderInvalidated = true; },
         });
       }
+      const cityContext = renderer.getContext();
+      const cityFrames = coarsePointer || !("fenceSync" in cityContext) ? undefined : createCityFrameSubmission(cityContext);
       let gpuWarmupTimer: number | null = null;
       let gpuWarmupInteractionUntil = 0;
       runtime.scheduleGpuWarmup = () => {
@@ -8513,7 +8516,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           if (disposed || runtime.contextLost || document.hidden || !activeRef.current || runtime.columbiahalleV257?.entered) return;
           // Ordinary rendering always uploads visible data. Speculative
           // preparation should use pauses, not compete with a held joystick.
-          if (performance.now() < gpuWarmupInteractionUntil || browserInputPending()) {
+          if (performance.now() < gpuWarmupInteractionUntil || browserInputPending() || cityFrames?.deferWarmup()) {
             runtime.scheduleGpuWarmup?.();
             return;
           }
@@ -9500,6 +9503,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       let contextRecovery: ReturnType<typeof createViewerContextRecovery> | undefined;
       const onVisibilityChange = () => {
         const hidden = document.hidden || recoveryPageHidden;
+        if (hidden || runtime.contextLost) cityFrames?.reset();
         if (contextRecovery?.setActive(!hidden)) return;
         runtime.mobileConstruction?.setActive(!hidden && !runtime.contextLost);
         if (hidden || runtime.contextLost) {
@@ -9686,6 +9690,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         resume: () => {
           if (disposed || runtime.worldFailureReported) return;
           runtime.contextLost = false;
+          cityFrames?.reset();
           lastAnimateAt = Number.NEGATIVE_INFINITY;
           lastRenderedAt = Number.NEGATIVE_INFINITY;
           lastEvaluationAt = Number.NEGATIVE_INFINITY;
@@ -10068,6 +10073,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         }
         frame = window.requestAnimationFrame(animate);
         if (!activeRef.current || document.hidden || recoveryPageHidden || runtime.contextLost) {
+          cityFrames?.reset();
           runtime.hbfStationV291?.update(timestamp, camera, runtime.lightingMode === "minecraft", reducedMotion, true);
           runtime.zooAnimalsV282?.update(timestamp, camera, runtime.lightingMode === 'minecraft', true);
           runtime.columbiahalleV257?.suspend();
@@ -10523,6 +10529,12 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         if (timestamp - lastRenderedAt < frameIntervalMs) {
           return;
         }
+        // Input has already updated the camera. Retain its dirty frame, the
+        // pending resize and shadow state until the previous GPU work completes.
+        if (cityFrames?.deferPresentation()) {
+          runtime.renderInvalidated = true;
+          return;
+        }
         lastRenderedAt = timestamp;
         applyPendingViewport();
         // The cutaway also engages when the camera itself flies into the
@@ -10683,6 +10695,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           queueOpeningShaderProgramsV383(renderer, camera, scene, scene, composer.readBuffer, true);
         }
         composer.render();
+        cityFrames?.submitted();
         if (runtime.presentationReady && !runtime.firstCityFrameRendered) {
           runtime.firstCityFrameRendered = true;
           // The nearby city gets its first paint before the ordinary outer
@@ -11537,6 +11550,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         lastLiftCabinY.current = null;
         setLiftPanel(null);
         if (gpuWarmupTimer !== null) window.clearTimeout(gpuWarmupTimer);
+        cityFrames?.reset();
         runtime.gpuWarmup?.dispose();
         runtime.gpuWarmup = undefined;
         runtime.geometryResidency?.dispose();

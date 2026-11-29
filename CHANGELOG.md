@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.273
+
+- Keep desktop camera input ahead of redundant GPU submissions when the previous city frame is still being drawn. The next available frame uses the latest camera and pending scene changes.
+- Avoid the additional city rendering pass for the transmissive Spree surface when the entire source ribbon lies outside the camera view. River views retain the original material, waves and reflections.
+- [Cold starts, actual wheel input and pixel comparisons](docs/first-input-v393.md)
+
 ## 1.0.272
 
 - Shorten the cold block-city build by spatially indexing exact source checks and storing clipped building columns as double-precision runs.

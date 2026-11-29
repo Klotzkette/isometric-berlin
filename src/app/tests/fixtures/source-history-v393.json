@@ -1,0 +1,24 @@
+{
+  "additions": {
+    "src/app/src/cityFrameSubmission.ts": "bbd7c0cdf83b13f46a3ef8d54e658bb61ed9577484e052089f141d72488ee2ad",
+    "src/app/src/spreeWaveRenderPass.ts": "ec5b3b75cf4177bcb4ab47428fa2ad3364801f6594b94b3ed4824ac3516f13a4"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "6787b2ed9c35aeb67263843d62844484e9f563972861087c0d2ec9ff73ee4f24",
+      "before": "022c13d34371e33709fd53306b73d28c23da4dbf3d8c3ae87ea0b58478aaf55c"
+    },
+    "src/app/src/CulturalLandmarks.ts": {
+      "after": "76ac00d808c552d365ecd92a903e4404db8150fcc4c0c3681f64fe4996578b5d",
+      "before": "f15b54af2a68971c5c91474a67108653089e4d04d2abcf4dc61cff93cfad26cc"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "050eb45b2ac96d2f1088d5c0e7031d0e18ef64683d9f4bdbcc2b643e42356845",
+      "before": "f007e1f1a4cf337d341598855825af1f08d26d12253c89b3fb55ac4f089cb4fd"
+    },
+    "src/app/src/inkDrawVisibility.ts": {
+      "after": "4991591d5af3e69ef26e40b334ee6a73f75401c9977fc9084e276bb22044815b",
+      "before": "330dc5e581563ee256258b40c2e0d7e192d9f3bb4c56f6d5ea1f099191c9c66e"
+    }
+  }
+}
