@@ -1,6 +1,6 @@
 import source from "./data/quartier207V241.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 
 /** Bounded required facade fittings; all measured bodies remain with their old owners. */
 export function* addQuartier207V241(root: Group, native = false): Generator<void> {

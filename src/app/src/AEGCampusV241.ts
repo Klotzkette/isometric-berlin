@@ -1,6 +1,6 @@
 import source from "./data/aegCampusV241.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 
 /** Complete source shells, separate orthogonal native geometry, identical mobile detail. */
 export function* addAEGCampusV241(root: Group, native = false): Generator<void> {

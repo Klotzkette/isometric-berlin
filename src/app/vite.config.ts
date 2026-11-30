@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { districtRecipeAssets } from "./districtRecipeAssets";
 import { networkPacketAssets } from "./networkPacketAssets";
 import { losslessJsonData, STREAMED_TILE_DATA_V362 } from "./losslessJsonData";
 import { losslessRestoredRoadSurfacesV346 } from "./losslessRestoredRoadSurfacesV346";
@@ -46,7 +47,7 @@ export function altMitteV169ManualChunk(moduleId: string): string | undefined {
  * eager fields before its mode is requested. The packet itself stays eager. */
 export function losslessCodecManualChunk(moduleId: string): string | undefined {
   const normalized = moduleId.replaceAll("\\", "/").split("?", 1)[0];
-  return /\/src\/app\/src\/(?:losslessGzipJson|losslessGzipBase85|decodeBase64Bytes|releaseScratchBuffer|packedStreetSurfaces|inflateBoundedGzip|losslessWordStreamV309)\.ts$/.test(normalized) ||
+  return /\/src\/app\/src\/(?:losslessGzipJson|losslessGzipBase85|losslessSurveyFieldV383|decodeBase64Bytes|releaseScratchBuffer|packedStreetSurfaces|inflateBoundedGzip|losslessWordStreamV309)\.ts$/.test(normalized) ||
     normalized.endsWith("/node_modules/three/examples/jsm/libs/fflate.module.js")
     ? "lossless-source-codecs"
     : undefined;
@@ -128,7 +129,7 @@ function startupBudget(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget()],
+  plugins: [districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget()],
   worker: { plugins: () => [losslessRestoredRoadSurfacesV346(), losslessJsonData(), progressiveWorkerBudget()] },
   build: {
     sourcemap: false,

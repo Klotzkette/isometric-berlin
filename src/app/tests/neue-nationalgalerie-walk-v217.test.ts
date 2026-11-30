@@ -156,6 +156,11 @@ describe("Neue Nationalgalerie bounded walking v217", () => {
     expect(neighbours.map(o => o.maxY)).toEqual(previousTops);
     const museum = [...unique].filter(o => o.sourceId && NATIONALGALERIE_V183_IDS.has(o.sourceId));
     expect(museum).toHaveLength(8);
+    expect(new Set(index.nationalgaleriePolygons)).toEqual(new Set(museum));
+    for (const obstacle of museum) expect(obstacle.maxY).toBeCloseTo(obstacle.sourceId === "MSMgX8rD" ? 9.82 : 20.02, 6);
+    // A separately assembled cell index still supports the public correction.
+    for (const obstacle of museum) obstacle.maxY = 37;
+    configureNeueNationalgalerieObstaclesV217({ ...index, nationalgaleriePolygons: undefined });
     for (const obstacle of museum) expect(obstacle.maxY).toBeCloseTo(obstacle.sourceId === "MSMgX8rD" ? 9.82 : 20.02, 6);
   });
 });

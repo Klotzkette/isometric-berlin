@@ -169,7 +169,7 @@ import { createLesserUryFrontsV358 } from "./LesserUryFrontsV358";
 import { createSceneGpuWarmup, type SceneGpuWarmup } from "./sceneGpuWarmup";
 import { createSceneGpuResidency, MOBILE_GPU_RESIDENCY_JUMP_METERS, type SceneGpuResidency } from "./sceneGpuResidency";
 import { createSceneGeometryGpuResidency, type SceneGeometryGpuResidency } from "./sceneGeometryGpuResidency";
-import { retireSceneMaterialPrograms } from "./sceneMaterialPrograms";
+import { prepareDaylightProgramRetirement, retireSceneMaterialPrograms } from "./sceneMaterialPrograms";
 import { registerInkDrawObject, registerInkShaderWrapper, restoreInkDrawVisibility, updateInkDrawVisibility } from "./inkDrawVisibility";
 import {
   createDistanceDetailTarget,
@@ -847,6 +847,8 @@ type Runtime = {
   culturalDetails: Group;
   disposed: boolean;
   floodWater: FloodWater | null;
+  floodExtentLoad?: AbortController;
+  floodExtentReady?: boolean;
   floodDepth: FloodDepth;
   floodElapsedSeconds: number;
   floodLastFrameAt: number;
@@ -1697,15 +1699,32 @@ function setEnvironmentalPresentation(runtime: Runtime): void {
     runtime.pedestrian.state?.insideTunnel === true ||
     runtime.cameraInsideTunnel;
   const floodVisible = runtime.lightingMode === "flood" && !runtime.underside;
+  const enteringFlood = floodVisible && !runtime.floodWater?.visible;
   if (floodVisible && !runtime.floodWater) {
     runtime.floodWater = createFloodWater(runtime.floodDepth);
     runtime.scene.add(runtime.floodWater);
+  }
+  if (!floodVisible && runtime.floodExtentLoad) {
+    runtime.floodExtentLoad.abort();
+    runtime.floodExtentLoad = undefined;
+  }
+  if (enteringFlood && !runtime.floodExtentReady && !runtime.floodExtentLoad &&
+      !runtime.loadSignal.aborted && runtime.floodWater) {
     const water = runtime.floodWater;
-    void import("./FloodExtensionV205").then(({loadFloodExtensionV205}) =>
-      loadFloodExtensionV205(water, runtime.loadSignal)).then(attached => {
-        if (attached && !runtime.disposed) runtime.renderInvalidated = true;
+    const request = new AbortController();
+    runtime.floodExtentLoad = request;
+    const cancel = () => request.abort();
+    runtime.loadSignal.addEventListener("abort", cancel, { once: true });
+    void import("./FloodExtensionV205").then(({ loadFloodExtensionV205 }) =>
+      loadFloodExtensionV205(water, request.signal)).then(attached => {
+        if (!attached || runtime.disposed || request.signal.aborted) return;
+        runtime.floodExtentReady = true;
+        runtime.renderInvalidated = true;
       }).catch(error => {
-        if (!runtime.disposed && !runtime.loadSignal.aborted) console.warn("Berlin flood extent:", error);
+        if (!request.signal.aborted) console.warn("Berlin flood extent:", error);
+      }).finally(() => {
+        runtime.loadSignal.removeEventListener("abort", cancel);
+        if (runtime.floodExtentLoad === request) runtime.floodExtentLoad = undefined;
       });
   }
   const floodChanged = !!runtime.floodWater && runtime.floodWater.visible !== floodVisible;
@@ -3215,7 +3234,13 @@ function setSceneLighting(
   // the existing bounded warmup rebuilds the target mode's programs as needed.
   const sharesDayMaterials = (runtime.lightingMode === "day" || runtime.lightingMode === "flood") &&
     (mode === "day" || mode === "flood");
-  if (runtime.coarsePointer && runtime.lightingMode !== mode && !sharesDayMaterials &&
+  const winterDaylightSwitch = runtime.coarsePointer && (
+    (runtime.lightingMode === "snowstorm" && (mode === "day" || mode === "flood")) ||
+    (mode === "snowstorm" && (runtime.lightingMode === "day" || runtime.lightingMode === "flood"))
+  );
+  const finishDaylightRetirement = winterDaylightSwitch
+    ? prepareDaylightProgramRetirement(runtime.scene, runtime.renderer?.properties) : null;
+  if (runtime.coarsePointer && runtime.lightingMode !== mode && !sharesDayMaterials && !winterDaylightSwitch &&
       runtime.lightingMode !== "minecraft" && mode !== "minecraft") {
     retireSceneMaterialPrograms(runtime.scene);
   }
@@ -3573,6 +3598,7 @@ function setSceneLighting(
     setUnderwaterPresentation(runtime, true);
   }
   setEnvironmentalPresentation(runtime);
+  finishDaylightRetirement?.();
   runtime.gpuResidency?.enqueue(runtime.scene);
   runtime.geometryResidency?.enqueue(runtime.scene);
   // Retire hidden/previous-view copies before the newly selected mode uploads.

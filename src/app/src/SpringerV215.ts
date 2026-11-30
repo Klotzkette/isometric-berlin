@@ -1,7 +1,7 @@
 import { Group } from "three";
 import drawn from "./data/springerV215Drawn.json";
 import native from "./data/springerV215Minecraft.json";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 import { SPRINGER_V215_OWNER, SPRINGER_V215_CURRENT_OWNER } from "./springerV215Profile";
 
 export const SPRINGER_V215_GROUP = "Zentrales Springergebäude current OSM envelope v215";

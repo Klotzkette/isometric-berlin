@@ -10,7 +10,7 @@ import crossing7 from "./data/crossingPavingV368_7.json";
 import type { CrossingPavingBank } from "./crossingPavingV368";
 import crossingOwners from "./data/crossingPavingOwnersV368.json";
 import {
-  buildCityChunkWithPaletteV362, prepareSurroundingQuarterFromSourcesV362, type SurroundingCityChunk, type SurroundingOwnershipOptions,
+  buildAuthoredCityChunk, prepareQuarterWithDistrictRecipes, type SurroundingCityChunk, type SurroundingOwnershipOptions,
 } from "./SurroundingCityGeometry";
 import { synchronousPrimaryColourBankV362 } from "./primaryColoursV273";
 
@@ -19,6 +19,23 @@ import east from "./eastHousingSourceV362";
 import mauerpark from "./mauerparkSourceV362";
 import type { NeighbourhoodSourceV300 } from "./NeighbourhoodPacketV300";
 import type { MauerparkTerrainEvidenceV298 } from "./MauerparkTerrainV298Packets";
+
+import { districtSourceDefaults } from "./districtSourceDefaults";
+import type { SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
+
+export function* prepareSurroundingQuarterFromSourcesV362(
+  chunk: SurroundingCityChunk, id: string, native = false, ownership: SurroundingOwnershipOptions = {},
+  sources: SurroundingDetailSourcesV362 = {},
+) {
+  return yield* prepareQuarterWithDistrictRecipes(chunk, id, native, ownership, { ...districtSourceDefaults(id, native), ...sources });
+}
+
+export function* buildCityChunkWithPaletteV362(
+  chunk: SurroundingCityChunk, id: string, native = false, parkBacking = false,
+  ownership: SurroundingOwnershipOptions = {}, sources: SurroundingDetailSourcesV362 = {},
+) {
+  return yield* buildAuthoredCityChunk(chunk, id, native, parkBacking, ownership, { ...districtSourceDefaults(id, native), ...sources });
+}
 
 const crossingBanks: readonly CrossingPavingBank[] = [crossing0, crossing1, crossing2, crossing3, crossing4, crossing5, crossing6, crossing7];
 const crossingTiles: Readonly<Record<string, number>> = crossingOwners;

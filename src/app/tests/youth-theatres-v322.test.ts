@@ -13,10 +13,36 @@ import{archenholdNavigationV322,youthTheatresNavigationV322}from"../src/youthThe
 import{interleaveStaticGeometry}from"../src/interleaveStaticGeometry";
 import{parkStaticGeometrySteps,parkStaticInstancesSteps}from"../src/losslessStaticStorage";
 import{retireSceneMaterialPrograms}from"../src/sceneMaterialPrograms";
+import { fetchCityPrismsV383 } from "../src/corePrismChecksV383";
+import { youthTheatreControlStepsV322 } from "../src/ArchenholdV322";
 const drain=<T>(g:Generator<void,T>)=>{for(;;){const n=g.next();if(n.done)return n.value;}};
 function dispose(root:Object3D){const resources=new Set<any>();root.traverse((o:any)=>{if(o.geometry)resources.add(o.geometry);if(o.isInstancedMesh)resources.add(o);for(const m of[o.material,o.userData.dayMaterial,o.userData.nightMaterial,o.userData.schwellenraumMaterial].flat())if(m?.dispose)resources.add(m);});for(const r of resources)r.dispose();root.clear();}
 function host(root:Group,native:boolean){return root.children.find(o=>o.name===(native?"East parks v198 13:7 boxes":"East parks v198 13:7 mapped surfaces"))as Mesh;}
 const fullPrisms=()=>JSON.parse(readFileSync(new URL("../public/mesh/regierungsviertel/lod2-prisms.json",import.meta.url),"utf8")).buildings;
+
+test("fetched theatre inventory retains the full digest across cancellation and changed expected controls", async () => {
+ const source = await fetchCityPrismsV383(new URL("../public/mesh/regierungsviertel/lod2-prisms.json",import.meta.url), {});
+ const expected = 881372146;
+ const interrupted = youthTheatreControlStepsV322(source.buildings,expected);
+ expect(interrupted.next().done).toBeFalse();
+ interrupted.return(false);
+ const retry = youthTheatreControlStepsV322(source.buildings,[expected]);
+ expect(retry.next().done).toBeFalse();
+ expect(drain(retry)).toBeTrue();
+ expect(youthTheatreControlStepsV322(source.buildings,0).next()).toEqual({done:true,value:false});
+ const changed = structuredClone(source.buildings);
+ changed[0].ring[0][0]++;
+ expect(drain(youthTheatreControlStepsV322(Object.freeze(changed),expected))).toBeFalse();
+});
+
+test("privately fetched overflow still fails the canonical inventory proof", async () => {
+ const load = (amount:string) => fetchCityPrismsV383(new URL("data:application/json,"+
+   encodeURIComponent('{"buildings":[{"height":'+amount+'}]}')), {});
+ let hash = 2166136261;
+ for(const ch of '[{"height":null}]') hash = Math.imul(hash ^ ch.charCodeAt(0),16777619);
+ expect(drain(youthTheatreControlStepsV322((await load("null")).buildings,hash>>>0))).toBeTrue();
+ expect(drain(youthTheatreControlStepsV322((await load("1e400")).buildings,hash>>>0))).toBeFalse();
+});
 
 test("complete three-source admission, unchanged input and full touch parity",()=>{
  const original=JSON.stringify(source);expect(createArchenholdV322()).toBeNull();expect(createYouthTheatresV322()).toBeNull();expect(createArchenholdV322(false,{sourceBuildings:[source.buildings[0]]})).toBeNull();

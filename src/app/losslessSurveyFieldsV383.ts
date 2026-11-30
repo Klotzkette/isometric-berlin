@@ -3,6 +3,18 @@ import { gzipSync } from "node:zlib";
 export const surveyLayoutsV383: Readonly<Record<string,Readonly<Record<string,readonly [number,boolean]>>>> = {
   "roadGroundV343.json": {cells_u32:[24,true],triangles_f32:[4,false],edges_f32:[8,true]},
   "mittePlazaEdgesV367.json": {words:[4,false]},
+  "drawnWaterBoundary.json": {cells_u32:[24,true], triangles_f32:[8,false], edges_f32:[8,false]},
+  "altMitteGroundSeamsV206.json": {cells_u32:[24,true], triangles_f32:[4,false], edges_f32:[8,true]},
+  // Each authored fitting is eight original Float32 words: position, dimensions,
+  // orientation and colour. Keep like bytes together across successive fittings.
+  "rkiMoabitV277.json": {drawnDetails:[32,true], nativeDetails:[32,false], nativeBodies:[32,false]},
+  "bayerCampusV277.json": {drawnDetails:[32,true], nativeDetails:[32,false]},
+  "pressQuarterV272.json": {facadeBoxes:[32,false], nativeBoxes:[32,true]},
+  "westVenuesV260.json": {nativeBoxes:[32,false]},
+  "operaTheatresV274.json": {nativeBoxes:[32,false]},
+  "lehrterV277.json": {nativeBoxes:[32,false]},
+  "theatresV272.json": {nativeBoxes:[32,false]},
+  "tiergartenWerkhofV275.json": {nativeDetails:[32,true]},
 };
 
 /** Keep every stored byte. Repeated exponents, leading zeroes and stable

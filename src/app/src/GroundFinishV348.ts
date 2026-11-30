@@ -145,22 +145,29 @@ float groundRoleV348() {
  return 0.;
 }
 vec3 groundFinishV348(vec3 paint) {
+ // Derivatives belong outside the per-pixel material-eligibility branch.
+ vec3 dx=dFdx(vGroundWorldV348),dy=dFdy(vGroundWorldV348);
  float role=groundRoleV348();
  if(role<.5)return paint;
- vec3 dx=dFdx(vGroundWorldV348),dy=dFdy(vGroundWorldV348),n=cross(dx,dy);
+ vec3 n=cross(dx,dy);
  // Only upward-facing surface effect. Existing sidewalls/kerbs retain paint.
  if(abs(n.y)<length(n)*.8)return paint;
  float pixel=max(length(dx.xz),length(dy.xz));
- float nearFade=1.-smoothstep(.035,.22,pixel);
- float broadFade=1.-smoothstep(.25,1.25,pixel);
- float grain=groundNoiseV348(vGroundWorldV348.xz*(role>2.5&&role<3.5?5.:12.));
- float broad=groundNoiseV348(vGroundWorldV348.xz*(role>2.5&&role<3.5?.7:1.6));
- // All perturbations are multiplicative and below 3%; no synthetic slab grid.
- float modulation=1.+.036*grain*nearFade+.018*broad*broadFade;
+ bool grass=role>2.5&&role<3.5;
+ vec2 frequency=grass?vec2(5.,.7):vec2(12.,1.6);
+ vec2 footprint=pixel*frequency;
+ float modulation=1.;
+ // Filter each noise band in cells per screen pixel. Fine stone and coarse
+ // grass grain have different scales. An unresolved band averages to zero.
+ if(footprint.y<3.2){
+  modulation+=.018*groundNoiseV348(vGroundWorldV348.xz*frequency.y)*(1.-smoothstep(.2,3.2,footprint.y));
+  if(footprint.x<3.2)
+   modulation+=.036*groundNoiseV348(vGroundWorldV348.xz*frequency.x)*(1.-smoothstep(.2,3.2,footprint.x));
+ }
  if(uGroundNightV348<.5){
   float luma=dot(paint,vec3(.2126,.7152,.0722));
   if(role>1.5&&role<2.5)paint=mix(paint,vec3(luma),.62)*.96;
-  else if(role>2.5&&role<3.5)paint=mix(paint,vec3(luma),.18)*.84;
+  else if(grass)paint=mix(paint,vec3(luma),.18)*.84;
   else if(role<1.5)paint=mix(paint,vec3(luma),.16)*.94;
   // role4 is mapped path of unspecified material: grain only, no recolour.
  }

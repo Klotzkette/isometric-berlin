@@ -1,6 +1,6 @@
 import source from "./data/staatsbibliothekV241.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 
 /** Required restored Linden front, paired with retained library architecture.
  * The surrounding construction transaction owns cancellation and publication.

@@ -10,6 +10,14 @@ import type { VoxelPayload } from "../src/terrainPayload";
 import type { VisualMode } from "../src/visualMode";
 
 const ground = await Bun.file(new URL("../public/mesh/regierungsviertel/ground-context.json", import.meta.url)).json() as VoxelPayload;
+test("bridge clusters retain clipped run overlap and radius-two visit order", () => {
+  const small: VoxelPayload = {
+    ...ground, classes: ["grass", "bridge"], grid: { ...ground.grid, rows: 3, cols: 11 },
+    ground_rows: [[[-2, 4, 1], [1, 1, 0], [8, 5, 1]], [], [[2, 1, 1], [9, 1, 1]], [[5, 2, 1]]],
+  };
+  expect(bridgeClusters(small)).toEqual([[[0, 0], [2, 2]], [[8, 0], [9, 2], [10, 0], [9, 0]]]);
+});
+
 let mode: VisualMode = "day";
 // The actual viewer compiles navigation before publishing the required bridge root.
 const nav = createCoreSpreeBridgeNavigationV242(ground, () => mode);

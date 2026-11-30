@@ -6,7 +6,7 @@ import { retireRegisteredAltMitteGeometry, type AltMitteRegistrationV385 } from 
 import mallBridges from "./data/mallAltMitteV385.json";
 import { Group } from "three";
 import {
-  buildCityChunkWithPaletteV362,
+  buildAuthoredCityChunk as buildCityChunkWithPaletteV362,
   type SurroundingCityChunk,
   type SurroundingOwnershipOptions,
 } from "./SurroundingCityGeometry";

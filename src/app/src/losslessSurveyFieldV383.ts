@@ -3,14 +3,18 @@ import { decodeBase64Bytes, encodeBase64Bytes } from "./decodeBase64Bytes";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
 import { decodeLosslessGzipJson as decodeJson } from "./losslessGzipJson";
 
-type PackedSurveyField = readonly [string,number,number,boolean];
+export type PackedSurveyField = readonly [string,number,number,boolean];
 
 export function decodeLosslessGzipJson(input:string|PackedSurveyField): unknown {
   // Future ordinary lazy fields in the same module retain their normal JSON representation.
   if(typeof input==="string") return decodeJson(input);
+  return restoreSurveyField(input);
+}
+
+export function restoreSurveyField(input: PackedSurveyField): string {
   const [encoded,length,width,delta]=input;
   if (!Number.isSafeInteger(length) || length<=0 || length>4_000_000 ||
-      (width!==4 && width!==8 && width!==24) || length%width || typeof delta!=="boolean")
+      (width!==3 && width!==4 && width!==6 && width!==8 && width!==24 && width!==32) || length%width || typeof delta!=="boolean")
     throw new RangeError("Invalid surveyed street field dimensions");
   const zipped=decodeBase64Bytes(encoded);
   let scratch:Uint8Array<ArrayBuffer>|undefined;

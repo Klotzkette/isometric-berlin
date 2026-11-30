@@ -1,5 +1,5 @@
 import { Group, Material, Mesh, type Object3D } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingNavigation } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingNavigation } from "./SurroundingCityGeometry";
 import { spreeBridgeCoreOwnerV242, spreeBridgeCorePacketsV242, spreeBridgeFloorAtV242,
   spreeBridgeSolidAtV242, type SpreeBridgeCorePacketV242 } from "./SpreeBridgesV242";
 import { freezeStaticSceneTransforms } from "./staticSceneTransforms";

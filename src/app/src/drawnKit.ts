@@ -9,6 +9,7 @@ import {
   LineBasicMaterial,
   LineSegments,
   Mesh,
+  Matrix4,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Uint8BufferAttribute,
@@ -51,7 +52,8 @@ export function paintGeometry(geometry: BufferGeometry, color: number): void {
   geometry.deleteAttribute("normal");
   const shade = new Color(color);
   const positions = geometry.getAttribute("position");
-  const colors = new Uint8Array(positions.count * 3);
+  const attribute = new Uint8BufferAttribute(positions.count * 3, 3, true);
+  const colors = attribute.array;
   const red = Math.round(shade.r * 255);
   const green = Math.round(shade.g * 255);
   const blue = Math.round(shade.b * 255);
@@ -63,7 +65,7 @@ export function paintGeometry(geometry: BufferGeometry, color: number): void {
   // The display target is 8-bit sRGB. A normalized byte attribute therefore
   // preserves the final palette while cutting its GPU/transfer footprint by
   // 75 percent compared with three Float32 values per vertex.
-  geometry.setAttribute("color", new Uint8BufferAttribute(colors, 3, true));
+  geometry.setAttribute("color", attribute);
 }
 
 const UNIT_BOX = new BoxGeometry(1, 1, 1);
@@ -127,18 +129,41 @@ export function boxOutlineGeometry(geometry: BufferGeometry): BufferGeometry {
   return edges;
 }
 
-/** Same 24 indexed vertices, without allocating normals/UVs the kit discards. */
-function unlitBoxGeometry(sx: number, sy: number, sz: number): BufferGeometry {
-  if (![sx, sy, sz].every((size) => Number.isFinite(size) && size > 0))
-    return new BoxGeometry(sx, sy, sz);
+// Three emits each physical corner once per adjacent face. Transform the
+// eight distinct points with its own Float32 attribute operations, including
+// the separate rotation rounding, then scatter them in the original order.
+const boxCorners = new BufferAttribute(new Float32Array(8 * 3), 3);
+const boxTransform = new Matrix4();
+const faceCorners = Array.from({ length: BOX_POSITIONS.length / 3 }, (_, i) =>
+  ((BOX_POSITIONS[3 * i] > 0 ? 4 : 0) | (BOX_POSITIONS[3 * i + 1] > 0 ? 2 : 0) |
+    (BOX_POSITIONS[3 * i + 2] > 0 ? 1 : 0)) * 3);
+
+function positionedBox(sx: number, sy: number, sz: number,
+  cx: number, cy: number, cz: number, yaw: number): BufferGeometry {
+  if (![sx, sy, sz].every(size => Number.isFinite(size) && size > 0)) {
+    const box = new BoxGeometry(sx, sy, sz);
+    if (yaw !== 0) box.rotateY(yaw);
+    return box.translate(cx, cy, cz);
+  }
+  for (let i = 0; i < 8; i++) {
+    boxCorners.setXYZ(i, (i & 4 ? 0.5 : -0.5) * sx, (i & 2 ? 0.5 : -0.5) * sy,
+      (i & 1 ? 0.5 : -0.5) * sz);
+  }
+  if (yaw !== 0) boxCorners.applyMatrix4(boxTransform.makeRotationY(yaw));
+  boxCorners.applyMatrix4(boxTransform.makeTranslation(cx, cy, cz));
   const positions = new Float32Array(BOX_POSITIONS.length);
-  for (let i = 0; i < positions.length; i += 3) {
-    positions[i] = BOX_POSITIONS[i] * sx;
-    positions[i + 1] = BOX_POSITIONS[i + 1] * sy;
-    positions[i + 2] = BOX_POSITIONS[i + 2] * sz;
+  for (let i = 0; i < faceCorners.length; i++) {
+    const start = faceCorners[i];
+    positions[3 * i] = boxCorners.array[start];
+    positions[3 * i + 1] = boxCorners.array[start + 1];
+    positions[3 * i + 2] = boxCorners.array[start + 2];
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  const attribute = new BufferAttribute(positions, 3);
+  // Match the original rotateY/translate revision for source-owner checks.
+  if (yaw !== 0) attribute.needsUpdate = true;
+  attribute.needsUpdate = true;
+  geometry.setAttribute("position", attribute);
   geometry.setIndex(new BufferAttribute(new Uint16Array(BOX_INDICES), 1));
   return geometry;
 }
@@ -155,11 +180,7 @@ export function addBox(
   rotationY = 0,
   inked = true,
 ): void {
-  const geometry = unlitBoxGeometry(sx, sy, sz);
-  if (rotationY !== 0) {
-    geometry.rotateY(rotationY);
-  }
-  geometry.translate(cx, cy, cz);
+  const geometry = positionedBox(sx, sy, sz, cx, cy, cz, rotationY);
   paintGeometry(geometry, color);
   builder.parts.push(geometry);
   if (inked) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.275
+
+- Refine ordinary facade glass and filter fine paving and grass grain by the size of a screen pixel. Keep all original window locations, ground shapes and viewing distances.
+- Build facade lines in their final numeric format, index the eight gallery collision polygons directly and process bridge terrain by its occupied rows. Preserve the stored coordinates and drawing order.
+- Load each district's facade colours and specialized models in a single cancellable request. Pack surveyed ground, bridge and landmark data losslessly for faster startup.
+- Limit offscreen tree, traffic-signal and courthouse submissions in their original draw order. Reuse active daylight programs across snow and flood transitions on touch devices.
+- [Appearance, cold starts and distant districts](docs/viewer-v395.md)
+
 ## 1.0.274
 
 - Load the selected district and presentation from individually compressed packets. Moving to a new district can cancel the previous transfer and release its source data.

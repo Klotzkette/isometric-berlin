@@ -38,6 +38,31 @@ function retryDelay(signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** An adopted request or stalled response body may ignore the transport abort.
+ * End the caller's wait independently, including before any headers arrive. */
+async function readAttempt<T>(input: RequestInfo | URL, fetcher: FetchLike, signal: AbortSignal): Promise<T> {
+  let onAbort!: () => void;
+  const cancelled = new Promise<never>((_, reject) => {
+    onAbort = () => reject(abortError(signal.reason));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  const read = async (): Promise<T> => {
+    const response = await fetcher(input, { cache: "default", signal });
+    if (signal.aborted || !response.ok) {
+      // Headers may arrive after the replacement request has already finished.
+      void response.body?.cancel().catch(() => undefined);
+      if (signal.aborted) throw abortError(signal.reason);
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
+  };
+  try {
+    return await Promise.race([read(), cancelled]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
 /** Fetch JSON with a finite wait and one clean retry on transient failures. */
 export async function fetchJsonWithRetry<T>(
   input: RequestInfo | URL,
@@ -61,14 +86,7 @@ export async function fetchJsonWithRetry<T>(
       timeoutMs,
     );
     try {
-      const response = await fetcher(input, {
-        cache: "default",
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      return (await response.json()) as T;
+      return await readAttempt<T>(input, fetcher, controller.signal);
     } catch (error: unknown) {
       if (signal?.aborted) {
         throw abortError(signal.reason);

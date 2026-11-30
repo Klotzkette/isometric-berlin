@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import { encodeSurveyFieldV383,surveyLayoutsV383 } from "../losslessSurveyFieldsV383";
 import { decodeLosslessGzipJson } from "../src/losslessSurveyFieldV383";
 
-test("all four existing binary survey strings return byte-for-byte with smaller downloads",()=>{
+test("all configured binary survey and architectural fields return byte-for-byte with smaller downloads",()=>{
   for(const [name,fields] of Object.entries(surveyLayoutsV383)){
     const source=JSON.parse(readFileSync(new URL("../src/data/"+name,import.meta.url),"utf8"));
     for(const [key,layout] of Object.entries(fields)){

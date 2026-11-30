@@ -110,13 +110,32 @@ export function planEuropacityArchitecture(options: EuropacityOptions = {}): Eur
     const base = w.part.y0_dm / 10, top = (S.facadeTops as Record<string, number>)[w.part.id], span = top - base;
     if (span < 8 || w.length < 2.2) continue;
     const neighbours = nearbyParts.filter(q => q.p.id !== w.part.id && q.x1 >= w.a[0] - w.length - 4 && q.x0 <= w.a[0] + w.length + 4 && q.z1 >= w.a[1] - w.length - 4 && q.z0 <= w.a[1] + w.length + 4);
+    // Floors on this wall share horizontal sample positions. Cache the vertical
+    // extents of the prisms hit by their six footprint probes once per position.
+    type VerticalRange = readonly [floor: number, roof: number];
+    const occludersByOffset = new Map<number, Map<number, Map<number, VerticalRange[]>>>();
     const hidden = (u: number, y: number, width: number, height: number, out: number) => {
-      // The footprint is independent of height: retain all three original
-      // vertical probes, but test each horizontal point only once per prism.
-      const ys = [y - height * .45, y, y + height * .45];
-      for (const du of [-width * .47, 0, width * .47]) for (const d of [.015, out]) {
-        const p = at(w, u + du, y, d);
-        if (neighbours.some(q => p[0] >= q.x0 && p[0] <= q.x1 && p[2] >= q.z0 && p[2] <= q.z1 && ys.some(py => py >= q.p.y0_dm / 10 && py < (q.p.y0_dm + q.p.h_dm) / 10) && q.contains(p[0], p[2]))) return true;
+      if (!neighbours.length) return false;
+      let widths = occludersByOffset.get(u);
+      if (!widths) occludersByOffset.set(u, widths = new Map());
+      let depths = widths.get(width);
+      if (!depths) widths.set(width, depths = new Map());
+      let ranges = depths.get(out);
+      if (!ranges) {
+        depths.set(out, ranges = []);
+        const points: Triple[] = [];
+        for (const du of [-width * .47, 0, width * .47]) for (const d of [.015, out]) {
+          points.push(at(w, u + du, 0, d));
+        }
+        for (const q of neighbours) {
+          if (points.some(p => p[0] >= q.x0 && p[0] <= q.x1 && p[2] >= q.z0 && p[2] <= q.z1 && q.contains(p[0], p[2]))) {
+            ranges.push([q.p.y0_dm / 10, (q.p.y0_dm + q.p.h_dm) / 10]);
+          }
+        }
+      }
+      const low = y - height * .45, high = y + height * .45;
+      for (const [floor, roof] of ranges) {
+        if ((low >= floor && low < roof) || (y >= floor && y < roof) || (high >= floor && high < roof)) return true;
       }
       return false;
     };

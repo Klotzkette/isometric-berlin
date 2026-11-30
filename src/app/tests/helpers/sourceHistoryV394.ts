@@ -1,10 +1,12 @@
 import { readdirSync } from "node:fs";
 import { readSourceHistoryLayer } from "./sourceHistoryLayer";
 
+import { sourceHistoryV395 } from "./sourceHistoryV395";
+
 const layer = readSourceHistoryLayer(
   "v394", "861f338934e08ea04a3d509b66301d15b18424ce",
   new URL("../fixtures/source-history-v394.json", import.meta.url),
-  "375edffcdd309b3fff2a5145d6a886c810ecab9e2a5483f5f355fcbe2b6ef73f",
+  "375edffcdd309b3fff2a5145d6a886c810ecab9e2a5483f5f355fcbe2b6ef73f", sourceHistoryV395,
 );
 
 export const sourceHistoryV394 = {

@@ -1,4 +1,12 @@
-import { parkStaticGeometrySteps, parkStaticInstancesSteps } from "../src/losslessStaticStorage";
+import { bindHbfForecourtFinishV354 } from "../src/HbfForecourtFinishV354";
+import { bindGroundFinishV348 } from "../src/GroundFinishV348";
+import { createWaterRipplesV348 } from "../src/WaterRipplesV348";
+import { prepareGroundDrawRangesV383 } from "../src/groundDrawRangesV383";
+import { collectFirstUploadParkingV323 } from "../src/firstUploadParkingV323";
+import { createFirstUploadScheduleV323 } from "../src/firstUploadScheduleV323";
+import { checkCorePrismsV383 } from "../src/corePrismChecksV383";
+import { unpaintedCanvas } from "../src/deferredCanvasTexture";
+import { parkOpeningWorldBuffers, parkStaticGeometrySteps, parkStaticInstancesSteps } from "../src/losslessStaticStorage";
 import { interleaveStaticGeometry, interleaveStaticGeometrySteps } from "../src/interleaveStaticGeometry";
 import { expect, test } from "bun:test";
 import ts from "typescript";
@@ -43,6 +51,8 @@ const declarations = names.map(name => {
   return node.getText(parsed).replace(/^export\s+/, "")
     .replace('import("./RequiredSiteEnvelopesV209?required-family=drawn")', 'import("./RequiredSiteEnvelopesV209")')
     .replace(/import\("(\.\/[^\"]+)"\)/g, "loadAddon(\"$1\")")
+    // Observe the loader's own settlement while keeping nested Promise.all and all callbacks intact.
+    .replace("void Promise.all([", "return Promise.all([")
     .replaceAll("import.meta.env.DEV", "false");
 });
 const fidelitySource = await Bun.file(new URL("../src/RequiredFidelityV288.ts", import.meta.url)).text();
@@ -59,7 +69,7 @@ const parliamentIds=new Set(["UbQkgNZe","ycOYQRVL","K0002MCN","eaCxS2u2"]);
 const parliamentPrisms=(await Bun.file(new URL("../public/mesh/regierungsviertel/lod2-prisms.json",import.meta.url)).json()).buildings.filter((p:{id:string})=>parliamentIds.has(p.id));
 const completeOwnerPrisms=[...new Map([...historicOwners.nearbyPrisms,...corridorOwners.oldPrisms,...corridorOwners.retainedPrisms,
   ...canopyOwners.oldPrisms,...canopyOwners.retainedPrisms,...diningOwners.originalPrisms,WATERFRONT_ARCADE_RECEIPT_V296.prism,...parliamentPrisms].map(p=>[p.id,p])).values()];
-const unconditionalFidelityNames=["Required Litten-Stadthaus v297","Required wall-gallery v298","Required courts and park v293","Required southern districts v294",
+const unconditionalFidelityNames=["Required Litten-Stadthaus v297","Required wall-gallery v298","Required southern districts v294",
   "Required parliamentary dining v296","Required waterfront v296","Required Mitte DDR v288","Required DPRK embassy v288"];
 const neighbourhoodOwnerPrisms=[...new Map([...moabitOwners.oldPrisms,...moabitOwners.retainedPrisms,...westOwners.oldPrisms].map(p=>[p.id,p])).values()];
 function retainedCanopyFixture(){
@@ -89,6 +99,7 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
   // historical legacy-stage assertions and additionally audit every allocation
   // in the actual new required-owner construction/admission transaction.
   const fidelityBuilt: Mesh[] = [];
+  const laterModels: Mesh[] = [];
   // New required-site fixture allocations are separately audited, preserving
   // every historical legacy-stage inventory/order assertion below.
   const neukoellnFidelityBuiltV305: Mesh[] = [];
@@ -112,8 +123,6 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
   let pose = 0;
   let savedPose = -1;
   let releaseCount = 0;
-  let finish!: () => void;
-  const finished = new Promise<void>(resolve => { finish = resolve; });
   const loadController = new AbortController();
   const runtime = {
     disposed: false, loadSignal: loadController.signal,
@@ -126,7 +135,7 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
     signatures: new Group(), centralDetails:new Group(), cityStaffage: new Group(), undergroundNetwork: new Group(),
     tramCatenary: new Group(), schwellenraumPraesentation: new Group(),
     schwellenraumWorldDetailsInstaller: null, tunnelPortalCourse: null,
-    controls: { target: { x: 0, z: 0 } }, camera: {},
+    controls: { target: { x: 0, z: 0 } }, camera: new PerspectiveCamera(50, 1, .1, 1000),
     pedestrian: { environment: null, requested: false },
     minecraftMaterialState: createMinecraftMaterialState(),
     progressiveWorldBatches: [], progressiveWorldState: "idle", progressiveWorldInput: undefined as ProgressiveWorldWorkerInput | undefined,
@@ -134,6 +143,8 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
     reportWorldFailure: () => { reported++; },
     gpuWarmup: { release: () => { releaseCount++; } },
   };
+  runtime.camera.position.z = 10;
+  runtime.camera.updateMatrixWorld();
   runtime.centralDetails.add(legacyDining);
   if(options.parliamentSignature)Object.assign(existing.userData,{parliamentInteriorsV295:true,native:false});
   runtime.signatures.add(existing);
@@ -179,7 +190,26 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
   const factoryNames=[...fidelityDeclarations[1].matchAll(/group[=:](?:\w+=)?(create\w+)\(/g)].map(m=>m[1]);
   expect(factoryNames.sort()).toEqual(Object.keys(fidelityFactories).filter(k=>k.startsWith("create")).sort());
   const coreSpreeBridgeFactory = () => model("Source-bound core Spree bridges");
+  const addon = (name: string) => () => model(name, laterModels);
   const modules = {
+    "./MitteHistoricFrontsV340": { createMitteHistoricFrontsV340: addon("Mitte historic fronts") },
+    "./MoabitStreetFrontsV340": { createMoabitStreetFrontsV340: addon("Moabit street fronts") },
+    "./GendarmenSecondRowV344": { createGendarmenSecondRowV344: addon("Gendarmenmarkt second row") },
+    "./SchlossplatzContextV344": { createSchlossplatzContextV344: addon("Schlossplatz context") },
+    "./SchlossQuartierV383": { createSchlossQuartierV383: addon("Schlossquartier") },
+    "./PetriExteriorV344": { createPetriExteriorV344: addon("Petri exterior") },
+    "./BauakademieExteriorV344": { createBauakademieExteriorV344: addon("Bauakademie exterior") },
+    "./NordbahnhofFrontsV345": { createNordbahnhofFrontsV345: addon("Nordbahnhof fronts") },
+    "./OpenSitesV346": { createOpenSitesV346: addon("Open sites"), createOpenSitesNavigationV346: () => ({}) },
+    "./NorthContextV312": { createNorthContextV312: addon("North context") },
+    "./LindenEastContextV315": { createLindenEastContextV315: addon("Linden east") },
+    "./KarlMarxPlacesV316": { createKarlMarxPlacesV316: addon("Karl-Marx places") },
+    "./TreptowWaterfrontV317": { createTreptowWaterfrontV317: addon("Treptow waterfront") },
+    "./DomEastHousingV318": { createDomEastHousingV318: addon("Dom east housing") },
+    // These terrain/rail attachments are gated by data the test host deliberately omits.
+    "./KulturforumPavingV343": {}, "./KulturforumPlazaV343": {}, "./RoadGroundV343": {},
+    "./EuropacityRailV313": {}, "./TiergartenPathsV345": {}, "./NordbahnhofPublicAccess": {},
+    "./MittePlazaEdgesV367": {}, "./InvalidenGroundV371": {}, "./InvalidenParkGroundV371": {},
     "./ConcertHalls": { createConcertHalls: () => model("Kulturforum concert halls") },
     "./KulturforumMuseums": { createKulturforumMuseums: () => model("Kulturforum museums") },
     "./HbfNorthApproach": { createHbfNorthApproach: () => model("Hbf northern railway approach") },
@@ -189,7 +219,7 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
     "./HackescherMarktV163": { createHackescherMarktV163: () => model("Hackescher Markt v163") },
     "./CafeNeuerSeeV164": { createCafeNeuerSeeV164: () => model("Cafe Neuer See v164") },
     "./UpbeatV166FacadeDetails": { createUpbeatV166FacadeDetails: () => model("Upbeat facade v166") },
-    "./AlexanderNorthV166": { createAlexanderNorthV166: () => model("Alexander north v166") },
+    "./AlexanderNorthV166": { createAlexanderNorthWithJonassV378: () => model("Alexander north v166") },
     "./CityWestCinemasV166": { createCityWestCinemasV166: () => model("City West cinemas v166") },
     "./MoabitJusticeV166": { createMoabitJusticeV166: () => model("Moabit justice v166") },
     "./MitteHeritageV166": { createMitteHeritageV166: () => model("Mitte heritage v166") },
@@ -247,6 +277,11 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
       for (const name of ["Required Volksbuehne v209", "Required Helmholtz v209", "Required prison sites v209"]) {
         root.add(model(name)); yield;
       }
+      // Since v333 the court details follow the court envelope in this owner's
+      // transaction. They no longer belong to the initial v288 factory list.
+      expect(root.userData.districtCourtDetailsV333).toBe(true);
+      root.add(family("Required courts and park v293", laterModels));
+      yield;
     } },
     "./AbgeordnetenhausDetails": { createAbgeordnetenhausDetails: () => model("Abgeordnetenhaus") },
     "./GropiusBauDetails": { createGropiusBauDetails: () => model("Gropius Bau") },
@@ -257,7 +292,24 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
   };
   const expectedImports = [...declarations[0].matchAll(/loadAddon\("([^"]+)"\)/g)].map(match => match[1]);
   expect(Object.keys(modules).sort()).toEqual(expectedImports.sort());
+  const emptySteps = function* () {};
   const bindings = {
+    checkCorePrismsV383, unpaintedCanvas, parkOpeningWorldBuffers,
+    loadGovernmentModuleV323: async () => ({
+      createWilhelmHousingRuntimeV324Steps: emptySteps, createWilhelmStreetFrontsRuntimeV325Steps: emptySteps,
+      prepareWilhelmHousingRuntimePreviousV324Steps: emptySteps, prepareWilhelmStreetFrontsRuntimePreviousV325Steps: emptySteps,
+    }),
+    prepareSouthernCoreSquaresV383: async () => [addon("Southern squares")],
+    prepareFederalMinistryPressQuarterSourceV321: async () => {},
+    preparePublicOfficesV322Steps: function* () { return null; },
+    governmentSwapHooksV321: () => ({}),
+    createMustafaFrontV356: addon("Mustafa frontage"), createCoreVenueFrontsV357: addon("Core venue fronts"),
+    createAokTowerV357: addon("AOK tower"), createLesserUryFrontsV358: addon("Lesser-Ury fronts"),
+    createBndPublicArtV314: addon("BND public art"), syncPotsdamerLegacyNorth: () => {},
+    ensureWilhelmHousingLegacyV324: async () => {}, ensureGovernmentCentralV321: async () => {},
+    wilhelmHousingModuleV324: undefined, wilhelmStreetModuleV325: undefined,
+    prepareGroundDrawRangesV383, bindGroundFinishV348, bindHbfForecourtFinishV354, createWaterRipplesV348,
+    collectFirstUploadParkingV323, createFirstUploadScheduleV323,
     canReplacePotsdamerSouthStationPhoto,
     ...fidelityFactories,
     matchesBerlinHistoricDomOwnersV288,matchesBerlinHistoricDomNativeV288,
@@ -368,12 +420,13 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
     createBehren42Architecture: () => model("Behrenstrasse 42 architecture"),
     createNeueWache: () => model("Neue Wache"),
     createBebelplatzBuildingShells: () => model("Bebelplatz shells"),
-    createProgressiveBuildingCoverage: (_prisms: unknown, _partition: unknown, buildOptions: { potsdamerStationPhoto?: boolean; hbfCirculationV291?:boolean }) => {
+    createProgressiveBuildingCoverageSteps: function* (_prisms: unknown, _partition: unknown, buildOptions: { potsdamerStationPhoto?: boolean; hbfCirculationV291?: boolean }, attach: (root: Group) => void) {
       expect(buildOptions.potsdamerStationPhoto).toBe(options.stationSource === undefined && options.stationStripSource === undefined);
       circulationCalls.push({phase:"coverage",value:buildOptions.hbfCirculationV291});
       neighbourhoodCalls.push({phase:"coverage",moabitMitteV300:(buildOptions as Record<string,unknown>).moabitMitteV300 as boolean,westKiezV302:(buildOptions as Record<string,unknown>).westKiezV302 as boolean});
       fidelityCalls.push({phase:"coverage",...Object.fromEntries(["historicDomV288","potsdamerCorridorV288","chancelleryCanopySourceV289","parliamentaryDiningV296","waterfrontV296","parliamentInteriorsV295"].map(k=>[k,(buildOptions as Record<string,unknown>)[k]]))});
-      return model("coverage");
+      attach(model("coverage"));
+      yield;
     },
     setWeidendammerBridgePresentation: () => {}, setSandkrugBridgePresentation: () => {},
     setCoreBridgeRoadPresentationV242: () => {}, setCoreSpreeBridgePresentationV242: () => {},
@@ -391,24 +444,12 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
     MOBILE_DETAIL_BATCH_SIZE: 1, DESKTOP_TOTAL_BUILDING_LIMIT: Infinity,
     PRISM_WORLD_FILE: "prisms", GROUND_CONTEXT_FILE: "ground", SURFACE_WORLD_FILE: "surfaces",
   };
-  // The production loader intentionally returns void. A settled promise task
-  // runs after its private chain's success/catch without exposing production APIs.
-  const nativeAll = Promise.all.bind(Promise);
-  const promise = {
-    all: (values: Promise<unknown>[]) => ({
-      then: (callback: (values: unknown[]) => unknown) => ({
-        catch: (onError: (error: unknown) => void) => {
-          void nativeAll(values).then(callback).catch(onError).finally(finish);
-        },
-      }),
-    }),
-  };
-  const functions = new Function(...Object.keys(bindings), "Promise", `${compiled}; return { start: ensureIsoWorld, dispose: disposeObject3D };`)(
-    ...Object.values(bindings), promise,
+  const functions = new Function(...Object.keys(bindings), `${compiled}; return { start: ensureIsoWorld, dispose: disposeObject3D };`)(
+    ...Object.values(bindings),
   );
-  functions.start(runtime, (warning: string) => warnings.push(warning));
+  const finished = functions.start(runtime, (warning: string) => warnings.push(warning)) as Promise<void>;
   const auditedFinished=finished.then(()=>{
-    for(const mesh of [...fidelityBuilt,...neukoellnFidelityBuiltV305]){
+    for(const mesh of [...fidelityBuilt,...neukoellnFidelityBuiltV305,...laterModels]){
       if(runtime.isoWorld){expect(disposed.has(mesh)).toBeFalse();expect(runtime.isoWorld.getObjectById(mesh.id)).toBe(mesh);}
       else expect(disposed.get(mesh)).toBe(1);
     }
@@ -464,6 +505,7 @@ test("drawn construction publishes all staged geometry at the current pose", asy
     const owner = name === "drawn bridge structures" ? h.runtime.signatures : h.runtime.isoWorld;
     expect(owner?.getObjectByName(name)).toBeDefined();
   }
+  expect(h.runtime.isoWorld?.getObjectByName("Required courts and park v293")).toBeDefined();
   expect(h.runtime.isoWorld?.getObjectByName("Leipziger source shells")).toBeDefined();
   expect(h.runtime.isoWorld?.getObjectByName("Potsdamer ministry architecture")).toBeDefined();
   expect(h.runtime.isoWorld?.getObjectByName("Bikini source architecture")).toBeDefined();
@@ -807,7 +849,7 @@ for(const sourceOwners of["complete","changed","missing"]as const)test(`real sou
     parliamentaryDiningV296:admitted,waterfrontV296:admitted,parliamentInteriorsV295:admitted};
   expect(h.fidelityCalls).toEqual([{phase:"core",...flags},{phase:"coverage",...flags}]);
   for(const[key,value]of Object.entries(flags))expect((h.runtime.progressiveWorldInput as unknown as Record<string,unknown>)[key],key).toBe(value);
-  const names=admitted?[...unconditionalFidelityNames.slice(0,6),"Required historic Dom v288","Required Potsdamer corridor v288",...unconditionalFidelityNames.slice(6),"Required retained dining facade v296"]:unconditionalFidelityNames;
+  const names=admitted?[...unconditionalFidelityNames.slice(0,5),"Required historic Dom v288","Required Potsdamer corridor v288",...unconditionalFidelityNames.slice(5),"Required retained dining facade v296"]:unconditionalFidelityNames;
   expect(h.fidelityBuilt.map(m=>m.name)).toEqual(names);
   for(const key of["courtsParkV293","southFidelityV294","littenStadthausV297","wallGalleryV298"])expect(h.runtime.isoWorld?.userData[key],key).toBe(true);
   expect(h.runtime.isoWorld?.userData.parliamentaryDiningFacadeV296).toBe(admitted);
@@ -833,6 +875,20 @@ test("complete new source families are already transaction-owned before the firs
   expect(h.fidelityBuilt.map(m=>h.disposed.get(m))).toEqual(h.fidelityBuilt.map(()=>1));
   expect(h.runtime.isoWorld).toBeNull();expect(h.runtime.signatures.children).toEqual([h.existing]);
   expect(h.ready).toBe(0);expect(h.reported).toBe(0);expect(h.warnings).toHaveLength(0);
+});
+
+test("failure of the staged court detail releases the required envelopes and every preceding allocation", async () => {
+  const h = host({ failFidelityModel: "Required courts and park v293" });
+  await h.finished;
+  expect(h.built.map(mesh => mesh.name)).toContain("Required prison sites v209");
+  expect(h.built.map(mesh => mesh.name)).not.toContain("Gendarmenmarkt shells");
+  for (const mesh of [...h.built, ...h.fidelityBuilt]) expect(h.disposed.get(mesh)).toBe(1);
+  expect(h.runtime.isoWorldState).toBe("failed");
+  expect(h.runtime.isoWorld).toBeNull();
+  expect(h.runtime.signatures.children).toEqual([h.existing, h.concurrent]);
+  expect(h.legacyDining.visible).toBe(true);
+  expect(h.reported).toBe(1);
+  expect(h.warnings).toHaveLength(1);
 });
 
 for(const name of unconditionalFidelityNames)test(`a failed ${name} constructor releases every earlier required family before any legacy city allocation`,async()=>{

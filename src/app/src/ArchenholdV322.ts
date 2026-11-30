@@ -2,6 +2,7 @@
 import {Group,Mesh,type Material}from"three";
 import data from"./data/youthTheatresV322.json";
 import{createPackedRootStepsV309,completePackedRootV307,type RequiredPackedV307}from"./requiredPackedRootV307";
+import { isFetchedCityBuildingList } from "./corePrismChecksV383";
 const OWNER=Symbol("complete Archenhold V322"),MODEL_CONTROL=805605763;
 const receipts=new WeakMap<Group,{native:boolean;proof:()=>boolean}>();
 function ownJSON(value:unknown):string|null{
@@ -46,8 +47,15 @@ function* ownJSONSteps(value:unknown,budget={nodes:0}):Generator<void,string|nul
  }
  return array?"["+fields.join(",")+"]":"{"+fields.join(",")+"}";
 }
+const fetchedInventoryControls = new WeakMap<readonly unknown[], number>();
 function* control(value:unknown,expected:number|readonly number[],trustedData=false):Generator<void,boolean>{
  let hash=2166136261;
+ const accepted = (result:number) => typeof expected==="number" ? result===expected : expected.includes(result);
+ const inventory = !trustedData && Array.isArray(value) && isFetchedCityBuildingList(value) ? value : null;
+ if (inventory) {
+   const cached = fetchedInventoryControls.get(inventory);
+   if (cached !== undefined) return accepted(cached);
+ }
  function* append(text:string){
    for(let start=0;start<text.length;start+=32768){
      const end=Math.min(text.length,start+32768);
@@ -66,7 +74,18 @@ function* control(value:unknown,expected:number|readonly number[],trustedData=fa
    for(let i=0;i<keys.length;i++){
      const row=Object.getOwnPropertyDescriptor(value,keys[i]);
      if(!row||!("value" in row))return false;
-     const text=yield*ownJSONSteps(row.value,budget);
+     let text: string | null;
+     if (inventory) {
+       // The fetch privately parses and recursively freezes these rows. Native
+       // JSON has the same field order, string escaping and finite number text.
+       // JSON can parse an overflowing number; its printed null must still
+       // pass the original finite-number validation before its bytes count.
+       const serialized = JSON.stringify(row.value);
+       text = serialized.includes("null") ? yield* ownJSONSteps(row.value,budget) : serialized;
+       if (i % 64 === 63) yield;
+     } else {
+       text = yield* ownJSONSteps(row.value,budget);
+     }
      if(text===null)return false;
      if(i)hash=Math.imul(hash^44,16777619);
      yield*append(text);
@@ -78,7 +97,8 @@ function* control(value:unknown,expected:number|readonly number[],trustedData=fa
    yield*append(text);
  }
  const result=hash>>>0;
- return typeof expected==="number"?result===expected:expected.includes(result);
+ if (inventory) fetchedInventoryControls.set(inventory,result);
+ return accepted(result);
 }
 /** Entire exact old authored owner, including every roof run, centre and ring. */
 export function archenholdPreviousBuildingV322(value:unknown):boolean{const s=ownJSON(value);return s!==null&&data.oldArchenholdBuildings.some(expected=>s===ownJSON(expected));}

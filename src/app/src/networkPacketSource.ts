@@ -1,7 +1,6 @@
 import type { SourceQuarterSourceV303 } from "./SourceQuarterPacketV303";
 import { parseNetworkSource } from "./networkPlanSnapshot";
-import { releaseScratchBuffer } from "./releaseScratchBuffer";
-import { fetchSurroundingTransport, readSurroundingJson } from "./surroundingTransport";
+import { readGzipPacket } from "./readGzipPacket";
 
 export type NetworkPacketDirectory = { urls: Record<string, [string, number, number]> };
 
@@ -22,34 +21,5 @@ export async function readNetworkPacket(
   }
   const entry = bank.urls[key];
   if (!entry) throw new Error("Missing network packet: " + key);
-  const [url, rawBytes, packedBytes] = entry;
-  // The published URL is absolute at module evaluation, including for a
-  // portable localhost viewer mounted below a custom path.
-  const { body } = await fetchSurroundingTransport(fetch, new URL(url), signal);
-  if (typeof DecompressionStream === "function") {
-    const inflated = body.pipeThrough(new DecompressionStream("gzip") as ReadableWritablePair<Uint8Array, Uint8Array>);
-    return await readSurroundingJson(inflated, signal, rawBytes, true, text => parseNetworkSource(text, key)) as SourceQuarterSourceV303;
-  }
-  const packed = new Uint8Array(packedBytes), reader = body.getReader();
-  let offset = 0;
-  let raw: Uint8Array<ArrayBuffer> | undefined;
-  try {
-    for (;;) {
-      signal.throwIfAborted();
-      const next = await reader.read();
-      if (next.done) break;
-      packed.set(next.value, offset);
-      offset += next.value.byteLength;
-    }
-    if (offset !== packedBytes) throw new Error("Incomplete compressed network packet: " + key);
-    const { inflateBoundedGzip } = await import("./inflateBoundedGzip");
-    signal.throwIfAborted();
-    raw = inflateBoundedGzip(packed, rawBytes);
-    return parseNetworkSource(new TextDecoder("utf-8", { fatal: true }).decode(raw), key);
-  } finally {
-    void reader.cancel().catch(() => {});
-    reader.releaseLock();
-    releaseScratchBuffer(packed.buffer);
-    releaseScratchBuffer(raw?.buffer);
-  }
+  return readGzipPacket(entry, signal, text => parseNetworkSource(text, key));
 }

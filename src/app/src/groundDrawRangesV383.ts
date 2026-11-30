@@ -44,16 +44,31 @@ const architecture = new Set([
   "Voxel extrapolated ground", "Voxel tree crowns", "Voxel tree trunks",
 ]);
 
+const signalParts = new Set(["traffic signal poles", "traffic signal heads", "traffic signal lamps", "traffic signal visor hoods v206"]);
+const parkParts = new Set(["Vermessene Baumkronen", "Nadelkronen", "Vermessene Baumstämme"]);
+
+/** Source-order runs in the first park stands and mapped traffic signals are
+ * widely separated. Two draws suffice to omit their largest invisible gap. */
+function sparseInstanceStand(mesh: InstancedMesh): boolean {
+  const parent = mesh.parent;
+  if (parent?.name === "OSM traffic signals") return signalParts.has(mesh.name);
+  if (parent?.parent?.name === "Mitte source trees awaiting the complete park")
+    return mesh.name.startsWith("OSM instanced ") || mesh.name.startsWith("Geoportal Berlin ");
+  return parkParts.has(mesh.name) && parent?.parent?.parent?.name === "Großer Tiergarten · kartierte Bäume beim Anflug";
+}
+
 function supportsInstanceRanges(mesh: InstancedMesh): boolean {
   if (layers.has(mesh.name)) return mesh.geometry instanceof BoxGeometry;
   return architecture.has(mesh.name) ||
+    (mesh.name === "Thin facade windows, pale frames and open tower members" &&
+      mesh.parent?.name === "Source-bound Berlin courthouses and Charlottenburg recognition v183") ||
     (mesh.userData.hospitalRecognitionV228 === true && mesh.name.endsWith(" shared glazed windows")) ||
     (!mesh.name && mesh.parent?.name === "Southern named-site source architecture and open elevated railway v294");
 }
 
 type Batch = {start: number; end: number; box: Box3};
 type Range = {start: number; end: number};
-type Layout = {batches: Batch[]; batchSize: number; matrix: InstancedBufferAttribute; version: number; count: number;
+type Layout = {batches: Batch[]; batchSize: number; sparse: boolean; matrix: InstancedBufferAttribute; version: number; count: number;
   positions: BufferAttribute | InterleavedBufferAttribute; positionVersion: number; offset: number; stride: number; matrixId: object; positionId: object;
   projection?: Matrix4; ranges?: Range[]; reversed?: boolean; coordinateSystem?: number};
 const layouts = new WeakMap<InstancedMesh, Layout>();
@@ -67,11 +82,11 @@ export function prepareGroundDrawRangesV383(root: Object3D): void {
   });
 }
 
-function prepare(mesh: InstancedMesh): Layout | undefined {
+function prepare(mesh: InstancedMesh, sparse = false): Layout | undefined {
   const positions = mesh.geometry.getAttribute("position");
   const verticesPerInstance = mesh.geometry.index?.count ?? positions?.count ?? 0;
-  const batchSize = verticesPerInstance >= 180 ? 8 : 64;
-  if (!positions || positions.itemSize !== 3 || mesh.count < (batchSize === 8 ? 256 : 2048) ||
+  const batchSize = sparse ? 16 : verticesPerInstance >= 180 ? 8 : 64;
+  if (!positions || positions.itemSize !== 3 || mesh.count < (sparse ? 128 : batchSize === 8 ? 256 : 2048) ||
       mesh.geometry.morphAttributes.position?.length) return;
   const matrix = mesh.instanceMatrix;
   if (matrix.itemSize !== 16 || matrix.meshPerAttribute !== 1) return;
@@ -79,7 +94,7 @@ function prepare(mesh: InstancedMesh): Layout | undefined {
   const offset = "data" in positions ? positions.offset : 0, stride = "data" in positions ? positions.data.stride : positions.itemSize;
   const matrixId = staticStorageInfo(matrix).arrayIdentity, positionId = staticStorageInfo(storage).arrayIdentity;
   const previous = layouts.get(mesh);
-  if (previous && matrix === previous.matrix && matrix.version === previous.version &&
+  if (previous && previous.sparse === sparse && matrix === previous.matrix && matrix.version === previous.version &&
       matrixId === previous.matrixId && positionId === previous.positionId &&
       previous.count === mesh.count && positions === previous.positions && storage.version === previous.positionVersion && previous.offset === offset && previous.stride === stride) return previous;
 
@@ -112,7 +127,7 @@ function prepare(mesh: InstancedMesh): Layout | undefined {
     // The CPU bounds use doubles while the GPU transforms use floats.
     batches.push({start, end, box: box.expandByScalar(0.05)});
   }
-  const layout = {batches, batchSize, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
+  const layout = {batches, batchSize, sparse, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
   layouts.set(mesh, layout);
   return layout;
 }
@@ -138,6 +153,21 @@ function boundedColumnRanges(ranges: Range[]): Range[] {
   return joined;
 }
 
+function sparseRanges(batches: Batch[], trianglesPerInstance: number): Range[] {
+  let first = -1, end = 0, gapStart = 0, gapEnd = 0;
+  for (const batch of batches) {
+    if (!frustum.intersectsBox(batch.box)) continue;
+    if (first < 0) first = batch.start;
+    else if (batch.start - end > gapEnd - gapStart) {
+      gapStart = end; gapEnd = batch.start;
+    }
+    end = batch.end;
+  }
+  if (first < 0) return [];
+  if ((gapEnd - gapStart) * trianglesPerInstance < 3000) return [{start: first, end}];
+  return [{start: first, end: gapStart}, {start: gapEnd, end}];
+}
+
 function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
   clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld);
   if (layout.projection?.equals(clip) && layout.coordinateSystem === camera.coordinateSystem &&
@@ -146,6 +176,10 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
   layout.coordinateSystem = camera.coordinateSystem;
   layout.reversed = camera.reversedDepth;
   frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
+  if (layout.sparse) {
+    const triangles = (mesh.geometry.index?.count ?? layout.positions.count) / 3;
+    return layout.ranges = sparseRanges(layout.batches, triangles);
+  }
   const ranges: Range[] = [];
   for (const batch of layout.batches) {
     if (!frustum.intersectsBox(batch.box)) continue;
@@ -197,7 +231,9 @@ export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
   installed.add(renderer);
   const draw = renderer.renderBufferDirect.bind(renderer);
   renderer.renderBufferDirect = (camera, scene, geometry, material, mesh, group) => {
-    if (!(mesh instanceof InstancedMesh) || mesh.geometry !== geometry || !supportsInstanceRanges(mesh) ||
+    if (!(mesh instanceof InstancedMesh) || mesh.geometry !== geometry) return draw(camera, scene, geometry, material, mesh, group);
+    const sparse = sparseInstanceStand(mesh);
+    if ((!sparse && !supportsInstanceRanges(mesh)) ||
         "isInstancedBufferGeometry" in geometry || ("wireframe" in material && material.wireframe) ||
         geometry.attributes.instanceMatrix || geometry.attributes.instanceColor || mesh.morphTexture ||
         !groundRangeShaderSafeV383(material) || ("displacementMap" in material && material.displacementMap) ||
@@ -209,7 +245,7 @@ export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
           ("data" in attribute && "isInstancedInterleavedBuffer" in attribute.data && attribute.data.isInstancedInterleavedBuffer))
         return draw(camera, scene, geometry, material, mesh, group);
     }
-    const layout = prepare(mesh);
+    const layout = prepare(mesh, sparse);
     if (!layout) return draw(camera, scene, geometry, material, mesh, group);
     const ranges = visibleRanges(layout, camera, mesh);
     const count = mesh.count;

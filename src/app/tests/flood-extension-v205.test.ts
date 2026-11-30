@@ -58,3 +58,50 @@ test("all official Ku'damm trees stay finite and individually represented in bot
     expect(count).toBe(396*2);disposeOutlineConstruction(root);
   }
 });
+
+test("streams the published flood extent, rejects truncation and stops an abandoned read", async () => {
+  const water = createFloodWater();
+  const savedFetch = globalThis.fetch;
+  const savedDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {configurable: true, value: {baseURI: "https://viewer.test/city/"}});
+  function serve(body: () => ReadableStream<Uint8Array>, headers?: HeadersInit) {
+    globalThis.fetch = (async () => new Response(body(), {headers})) as typeof fetch;
+  }
+  const source = new Uint8Array(packed);
+  try {
+    for (const [payload, headers] of [[source, {}], [new Uint8Array(bytes()), {"content-encoding":"gzip"}]] as const) {
+      serve(() => new ReadableStream({start(sink) {
+        for (let offset=0; offset<payload.length; offset+=4096) sink.enqueue(payload.subarray(offset, offset+4096));
+        sink.close();
+      }}), headers);
+      expect(await loadFloodExtensionV205(water, new AbortController().signal)).toBeTrue();
+      const extension = water.children[0];
+      expect(extension.children.length).toBe(receipt.chunks.length + 1);
+      water.remove(extension);
+      disposeOutlineConstruction(extension);
+    }
+    serve(() => new Response(source.subarray(0, source.length - 20)).body!);
+    await expect(loadFloodExtensionV205(water, new AbortController().signal)).rejects.toThrow();
+
+    let started!: () => void;
+    const reading = new Promise<void>(resolve => { started = resolve; });
+    const controller = new AbortController();
+    let cancelled = false;
+    serve(() => new ReadableStream({
+      start(sink) { sink.enqueue(source.subarray(0,512)); started(); },
+      cancel() { cancelled = true; }
+    }));
+    const pending = loadFloodExtensionV205(water, controller.signal);
+    await reading;
+    controller.abort();
+    await expect(pending).rejects.toThrow();
+    expect(water.children).toHaveLength(0);
+    expect(cancelled).toBeTrue();
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedDocument) Object.defineProperty(globalThis, "document", savedDocument);
+    else Reflect.deleteProperty(globalThis, "document");
+    water.geometry.dispose();
+    water.material.dispose();
+  }
+});

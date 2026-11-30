@@ -41,7 +41,7 @@ import { prepareKreuzbergStreetsV267 } from "./KreuzbergStreetsV267";
 import { prepareNordMauerparkV266 } from "./NordMauerparkV266";
 import { prepareLittenStadthausV297, applyLittenStadthausTrianglesV297 } from "./LittenStadthausV297Packets";
 import { prepareMauerparkFromSourceV362 as prepareMauerparkTerrainV298, applyMauerparkTerrainTrianglesV298, mauerparkTerrainAdmittedV298, mauerparkTerrainExtraLineVerticesV298, applyMauerparkTerrainLinesV298 } from "./MauerparkTerrainV298Packets";
-import { captureStralauSisyphosV299, prepareStralauSisyphosV299 } from "./StralauSisyphosV299Packets";
+import { captureStralauFromSourceV299 as captureStralauSisyphosV299, prepareStralauSisyphosV299 } from "./StralauSisyphosV299Packets";
 import { prepareFriedrichshainV266 } from "./FriedrichshainV266";
 import { prepareScheunenV265 } from "./ScheunenV265";
 import { prepareAugustFrontsV274 } from "./AugustFrontsV274";
@@ -51,13 +51,13 @@ import { prepareEurefTransfersV262, applyEurefTransfersV262Triangles, applyEuref
 import { prepareOuterFacadesV262 } from "./outerFacadesV262";
 import { prepareGreyFacadesV263 } from "./greyFacadesV263";
 import { prepareOuterRoofsV262, applyOuterRoofsV262Triangles, applyOuterRoofsV262Lines } from "./outerRoofsV262";
-import { prepareNamedSiteV238, applyNamedSiteTrianglesV238, applyNamedSiteLinesV238, namedSiteNavigationV238, type NamedSiteSourceV238 } from "./namedSiteReplacementsV238";
+import { prepareNamedSiteFromSourceV238 as prepareNamedSiteV238, applyNamedSiteTrianglesV238, applyNamedSiteLinesV238, namedSiteNavigationV238, type NamedSiteSourceV238 } from "./namedSiteReplacementsV238";
 import { prepareSouthFidelityV294, applySouthFidelityTrianglesV294, applySouthFidelityLinesV294, southFidelityNavigationV294 } from "./SouthFidelityV294Packets";
 import { applyOuterMaterialsV232 } from "./outerMaterialsV232";
 import { applyOuterMaterialsV254 } from "./outerMaterialsV254";
 import { applyOuterMaterialsV263 } from "./outerMaterialsV263";
 import { applyGreyClusterColoursV263 } from "./greyClusterColoursV263";
-import { prepareRoofHouseV233, applyRoofHouseV233Triangles, applyRoofHouseV233Lines } from "./roofHouseV233";
+import { prepareRoofHouseFromSourceV233 as prepareRoofHouseV233, applyRoofHouseV233Triangles, applyRoofHouseV233Lines } from "./roofHouseV233";
 import { prepareHouseDoorsV233 } from "./houseDoorsV233";
 import { crossingPavingPart } from "./crossingPavingV368";
 import { crossingKerbPart } from "./cityKerbCrossingsV365";
@@ -360,7 +360,7 @@ export type SurroundingOwnershipOptions = {
 
 /** Exact prior construction stage for bounded, source-bound quarter receipts.
  * No scene allocation, publication, new quarter edit or ownership default. */
-export function* prepareSurroundingQuarterFromSourcesV362(
+function* prepareSurroundingQuarterFromSourcesV362(
   chunk: SurroundingCityChunk, id: string, minecraft = false,
   ownership: SurroundingOwnershipOptions = {},
   sources: SurroundingDetailSourcesV362 = {},
@@ -368,12 +368,12 @@ export function* prepareSurroundingQuarterFromSourcesV362(
   // Add source-bound ordinary-house fittings inside the existing tile lifetime.
   // Cancellation can discard preparation before any scene/GPU object is made.
   const neighbourhoodTicketsV300=yield* captureNeighbourhoodFidelityV300(chunk,id,minecraft,ownership.neighbourhoodV300===true,ownership.westKiezV302===true,sources.eastHousing);
-  const stralauTicketV299=yield* captureStralauSisyphosV299(chunk,id,minecraft,ownership.stralauSisyphosV299===true);
+  const stralauTicketV299=yield* captureStralauSisyphosV299(chunk,id,minecraft,ownership.stralauSisyphosV299===true,sources.stralau);
   chunk = yield* prepareNordMauerparkV266(chunk, id, minecraft);
   chunk = yield* prepareFriedrichshainV266(chunk, id, minecraft);
   chunk = yield* prepareScheunenV265(chunk, id, minecraft);
   chunk = yield* prepareAllotmentsV264(chunk, id, minecraft);
-  chunk = yield* prepareRoofHouseV233(chunk, id, minecraft);
+  chunk = yield* prepareRoofHouseV233(chunk, id, minecraft, sources.roofHouse);
   chunk = yield* prepareOuterRoofsV262(chunk, id, minecraft);
   chunk = yield* prepareOuterFacadesV262(chunk, id, minecraft);
   chunk = yield* prepareGreyFacadesV263(chunk, id, minecraft);
@@ -385,7 +385,7 @@ export function* prepareSurroundingQuarterFromSourcesV362(
   chunk = yield* prepareCitywestStreetsV235(chunk, id, minecraft);
   chunk = yield* prepareCityStreetsV249(chunk, id, minecraft);
   chunk = yield* prepareMainStreetEdgesV254(chunk, id, minecraft);
-  chunk = yield* prepareNamedSiteV238(chunk, id, minecraft);
+  chunk = yield* prepareNamedSiteV238(chunk, id, minecraft, sources.namedSite, true);
   chunk = yield* prepareSouthFidelityV294(chunk, id, minecraft, ownership.southFidelityV294 === true);
   chunk = yield* prepareEurefTransfersV262(chunk, id, minecraft);
   chunk = yield* prepareKreuzbergStreetsV267(chunk, id, minecraft);
@@ -416,7 +416,7 @@ export const groundOverlayKindsV329: ReadonlySet<string> = new Set([
   "zebra-crossings-v329",
 ]);
 
-export function* buildCityChunkWithPaletteV362(
+function* buildCityChunkWithPaletteV362(
   chunk: SurroundingCityChunk,
   id: string,
   minecraft = false,
@@ -831,7 +831,8 @@ export function* buildCityChunkWithPaletteV362(
 
 // The standalone synchronous API has access to every colour bank. Authored
 // centre models and the streamed viewer use the bounded decoder above.
-export { prepareSurroundingQuarterPredecessorV303, buildSurroundingCityChunk, createSurroundingCityChunk } from "./surroundingCityStandaloneV362";
+export { buildCityChunkWithPaletteV362 as buildAuthoredCityChunk, prepareSurroundingQuarterFromSourcesV362 as prepareQuarterWithDistrictRecipes };
+export { prepareSurroundingQuarterFromSourcesV362, buildCityChunkWithPaletteV362, prepareSurroundingQuarterPredecessorV303, buildSurroundingCityChunk, createSurroundingCityChunk } from "./surroundingCityStandaloneV362";
 
 export type SurroundingChunkSchedule = {
   signal?: AbortSignal;
@@ -853,7 +854,7 @@ export async function createSurroundingCityChunkCooperatively(
   const yieldTask = schedule.yield ?? yieldSurroundingTask;
   const budget = Math.max(0, schedule.budgetMs ?? 3);
   if (schedule.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  const sources = preloadedSources ?? await loadSurroundingDetailSourcesV362(id, minecraft, ownership);
+  const sources = preloadedSources ?? await loadSurroundingDetailSourcesV362(id, minecraft, ownership, schedule.signal);
   const iterator = buildCityChunkWithPaletteV362(chunk, id, minecraft, true, ownership, sources);
   let started = now();
   try {

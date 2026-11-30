@@ -771,7 +771,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           // which must be sampled after the packet arrives.
           const confirmed = !previousDesired || previousDesired.has(descriptor.id) || missingOwners.has(descriptor.id);
           const geometrySource = !localOnly && !earlyCamera && confirmed && !mauerparkTileV298(descriptor.id)
-            ? loadSurroundingDetailSourcesV362(descriptor.id, minecraft, { neighbourhoodV300: options.neighbourhoodV300 })
+            ? loadSurroundingDetailSourcesV362(descriptor.id, minecraft, { neighbourhoodV300: options.neighbourhoodV300 }, task.signal)
             : undefined;
           const prepared = Promise.all([recipes, tierparkSource, geometrySource]);
           const [data, [sourceQuarterSourcesV303, tierpark, geometry]] = await awaitPacketAndRecipesV309(loading, prepared, task.signal);

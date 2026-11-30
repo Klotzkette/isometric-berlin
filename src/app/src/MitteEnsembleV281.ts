@@ -1,6 +1,6 @@
 import source from "./data/mitteEnsembleV281.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 import { mitteEnsembleV281Enabled } from "./mitteEnsembleV281Plan";
 
 /** Required architectural fittings; original roofs, owners and native cells remain. */

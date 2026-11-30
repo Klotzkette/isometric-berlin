@@ -1,6 +1,6 @@
 import source from "./data/requiredMitteV239.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 
 /** Complete measured owners are attached before city readiness. Packed source
  * data is constructor-only and can be collected after synchronous GPU upload. */

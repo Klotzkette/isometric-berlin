@@ -1,6 +1,6 @@
 import { NATIONALGALERIE_V183 as P, NATIONALGALERIE_V183_IDS, NATIONALGALERIE_TERRACE_RING_V183 as terraceRing } from "./neueNationalgalerieV183Profile";
 import { pointInWorldRing } from "./chancelleryExtensionProfile";
-import type { PedestrianObstacleIndex } from "./pedestrianNavigation";
+import type { PedestrianObstacleIndex, PedestrianPolygonObstacle } from "./pedestrianNavigation";
 import { nationalgalerieSculptureSolidAtV221 } from "./nationalgalerieSculpturesV221Profile";
 import { nationalgalerieApronContainsV221, NATIONALGALERIE_APRON_V221_RING as apronRing } from "./nationalgalerieApronV221Profile";
 
@@ -116,8 +116,15 @@ export function neueNationalgalerieSolidAtV217(x: number, y: number, z: number, 
 /** Ground resolution precedes interior support: retire only the obsolete source caps. */
 export function configureNeueNationalgalerieObstaclesV217(index: PedestrianObstacleIndex | undefined): void {
   if (!index) return;
+  const setCap = (polygon: PedestrianPolygonObstacle) => {
+    polygon.maxY = polygon.sourceId === "MSMgX8rD" ? P.floorY : soffitY + P.roofThickness;
+  };
+  if (index.nationalgaleriePolygons) {
+    index.nationalgaleriePolygons.forEach(setCap);
+    return;
+  }
+  // Independently assembled indexes may supply just the original cell map.
   for (const obstacles of index.cells.values()) for (const obstacle of obstacles) {
-    if (obstacle.kind !== "polygon" || !obstacle.sourceId || !NATIONALGALERIE_V183_IDS.has(obstacle.sourceId)) continue;
-    obstacle.maxY = obstacle.sourceId === "MSMgX8rD" ? P.floorY : soffitY + P.roofThickness;
+    if (obstacle.kind === "polygon" && obstacle.sourceId && NATIONALGALERIE_V183_IDS.has(obstacle.sourceId)) setCap(obstacle);
   }
 }

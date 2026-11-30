@@ -1,6 +1,8 @@
 import { Box3, BufferAttribute, BufferGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Sphere, Vector3 } from 'three';
 import receipt from './data/floodExtensionV205.json';
 import type { FloodWater } from './FloodWater';
+import { fetchSurroundingTransport } from './surroundingTransport';
+import { releaseScratchBuffer } from './releaseScratchBuffer';
 
 /** Lossless source-bound border plus identical shared 64 m swell cells. */
 export function decodeFloodExtensionV205(bytes: ArrayBuffer, water: FloodWater): Group {
@@ -59,32 +61,55 @@ async function readBounded(stream: ReadableStream<Uint8Array>, count: number, si
     }
     if(offset!==count)throw new Error('Truncated flood asset');
     return output;
-  } finally { await reader.cancel().catch(()=>{});reader.releaseLock(); }
+  } catch (error) {
+    releaseScratchBuffer(output.buffer);
+    throw error;
+  } finally {
+    void reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
 }
 
 /** Fetch only in Flood mode, with fixed allocations and teardown cancellation. */
 export async function loadFloodExtensionV205(water: FloodWater, signal: AbortSignal): Promise<boolean> {
   if(signal.aborted)return false;
-  const response = await fetch(new URL(`./mesh/regierungsviertel/${receipt.file}?v=${receipt.sha256}`,new URL(import.meta.env.BASE_URL,document.baseURI)),{signal});
-  if(!response.ok||!response.body)throw new Error(`Flood extent HTTP ${response.status}`);
-  const decoded = response.headers.get('content-encoding')?.toLowerCase().split(',').some(s=>s.trim()==='gzip');
+  const url = new URL(`./mesh/regierungsviertel/${receipt.file}?v=${receipt.sha256}`, new URL(import.meta.env.BASE_URL,document.baseURI));
+  const { body, headers } = await fetchSurroundingTransport(fetch, url, signal);
+  const decoded = headers.get('content-encoding')?.toLowerCase().split(',').some(s=>s.trim()==='gzip');
   let bytes: Uint8Array<ArrayBuffer>;
-  if(decoded)bytes=await readBounded(response.body,receipt.rawBytes,signal);
-  else {
-    const packed=await readBounded(response.body,receipt.compressedBytes,signal);
-    if(signal.aborted)return false;
-    if(typeof DecompressionStream!=='undefined') {
-      bytes=await readBounded(new Response(packed).body!.pipeThrough(new DecompressionStream('gzip')),receipt.rawBytes,signal);
-    } else {
-      const {gunzipSync}=await import('three/examples/jsm/libs/fflate.module.js');
-      if(signal.aborted)return false;
-      const output=new Uint8Array(receipt.rawBytes);
-      const result=gunzipSync(packed,{out:output});
-      if(result.byteLength!==receipt.rawBytes)throw new Error('Truncated flood extent');
-      bytes=output;
+  if (decoded) {
+    bytes = await readBounded(body, receipt.rawBytes, signal);
+  } else if (typeof DecompressionStream === 'function') {
+    let received = 0;
+    const bounded = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, sink) {
+        received += chunk.byteLength;
+        if (received > receipt.compressedBytes) throw new Error('Oversized flood extent');
+        sink.enqueue(chunk);
+      },
+      flush() {
+        if (received !== receipt.compressedBytes) throw new Error('Truncated flood extent');
+      },
+    });
+    const gzip = new DecompressionStream('gzip') as ReadableWritablePair<Uint8Array, Uint8Array>;
+    bytes = await readBounded(body.pipeThrough(bounded).pipeThrough(gzip), receipt.rawBytes, signal);
+  } else {
+    const packed = await readBounded(body, receipt.compressedBytes, signal);
+    try {
+      if (signal.aborted) return false;
+      const {gunzipSync} = await import('three/examples/jsm/libs/fflate.module.js');
+      if (signal.aborted) return false;
+      bytes = new Uint8Array(receipt.rawBytes);
+      const result = gunzipSync(packed, {out:bytes});
+      if (result.byteLength !== receipt.rawBytes) throw new Error('Truncated flood extent');
+    } finally {
+      releaseScratchBuffer(packed.buffer);
     }
   }
-  if(signal.aborted)return false;
+  if (signal.aborted) {
+    releaseScratchBuffer(bytes.buffer);
+    return false;
+  }
   water.add(decodeFloodExtensionV205(bytes.buffer,water));
   return true;
 }

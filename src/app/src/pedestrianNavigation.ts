@@ -192,6 +192,7 @@ import { BODE_SOURCE, GRILL_SOURCE, SPREE_RECOGNITION_PRISM_IDS } from "./spreeR
 import { bebelplatzSourceForPrism, bebelplatzPartRoofAt } from "./bebelplatzBuildingProfile";
 import { hedwigRoofTopAt } from "./HedwigCathedral";
 import { ABGEORDNETENHAUS_PROFILE, abgeordnetenhausDisplayTopAt } from "./abgeordnetenhausProfile";
+import { NATIONALGALERIE_V183_IDS } from "./neueNationalgalerieV183Profile";
 import { createPedestrianBridgeGround } from "./PedestrianBridgeGround";
 import type { VisualMode } from "./visualMode";
 import { GUSTAV_BRIDGE_SUPPORT_FALLBACK } from "./gustavBridgeSupportSource";
@@ -342,6 +343,8 @@ export type PedestrianObstacleIndex = {
   buildingCount: number;
   cellSizeM: number;
   cells: Map<number | string, PedestrianObstacle[]>;
+  /** Exact gallery owners, captured once before insertion into several spatial cells. */
+  nationalgaleriePolygons?: PedestrianPolygonObstacle[];
   hedgeAreaCount: number;
   hedgeSegmentCount: number;
   obstacleCount: number;
@@ -598,6 +601,7 @@ function emptyPedestrianObstacleIndex(): PedestrianObstacleIndex {
     buildingCount: 0,
     cellSizeM: PEDESTRIAN_COLLISION_CELL_M,
     cells: new Map(),
+    nationalgaleriePolygons: [],
     hedgeAreaCount: 0,
     hedgeSegmentCount: 0,
     obstacleCount: 0,
@@ -701,7 +705,7 @@ function addPolygonObstacle(
     maxZ = Math.max(maxZ, z);
   }
   if (![minX, maxX, minZ, maxZ].every(Number.isFinite)) return;
-  addObstacle(index, {
+  const polygon: PedestrianPolygonObstacle = {
     coordinateScale,
     holes,
     kind: "polygon",
@@ -715,7 +719,9 @@ function addPolygonObstacle(
     sourceId,
     topAt,
     bottomAt,
-  });
+  };
+  addObstacle(index, polygon);
+  if (sourceId && NATIONALGALERIE_V183_IDS.has(sourceId)) index.nationalgaleriePolygons?.push(polygon);
 }
 
 function addSegmentObstacle(

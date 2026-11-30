@@ -10,7 +10,7 @@ type Receipt = {
   segments: number[];
   replacement: SurroundingPackedMesh;
 };
-export type RoofHouseSourceV233 = { schema: number; packets: Record<string, Receipt> };
+export type RoofHouseSourceV233 = { schema: number; keys?: readonly string[]; packets: Record<string, Receipt> };
 type PreparedChunk = SurroundingCityChunk & { roofHouseV233?: Receipt };
 const source = manifest as RoofHouseSourceV233;
 const knownPackets = /* @__PURE__ */ (() => new Set(manifest.keys))();
@@ -37,6 +37,14 @@ export function* prepareRoofHouseV233(
 ): Generator<void, SurroundingCityChunk> {
   const key = `${native ? "minecraft" : "drawn"}:${id}`;
   if (evidence === source && !knownPackets.has(key)) return chunk;
+  return yield* prepareRoofHouseFromSourceV233(chunk, id, native, evidence);
+}
+
+export function* prepareRoofHouseFromSourceV233(
+  chunk: SurroundingCityChunk, id: string, native: boolean, evidence?: RoofHouseSourceV233,
+): Generator<void, SurroundingCityChunk> {
+  if (!evidence) return chunk;
+  const key = `${native ? "minecraft" : "drawn"}:${id}`;
   if (!Object.prototype.hasOwnProperty.call(evidence.packets, key) ||
       chunk.meshes.some(part => part.kind === "roof-house-v233")) return chunk;
   const receipt = evidence.packets[key];

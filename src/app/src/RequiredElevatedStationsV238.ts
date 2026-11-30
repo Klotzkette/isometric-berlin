@@ -1,6 +1,6 @@
 import source from "./data/southElevatedV238Replacement.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 
 /** The three corrected Gleisdreieck owners belong to the required scene
  * transaction. Never retire their core proxies in anticipation of a later tile. */

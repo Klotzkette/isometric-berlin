@@ -20,6 +20,7 @@ describe("lossless drawn box construction", () => {
       const actual = builder.parts[0];
       for (const key of Object.keys(old.attributes))
         expect(Buffer.from(actual.getAttribute(key).array.buffer)).toEqual(Buffer.from(old.getAttribute(key).array.buffer));
+      expect(actual.getAttribute("position").version).toBe(old.getAttribute("position").version);
       expect(actual.index?.array).toEqual(old.index?.array);
       expect(builder.edges[0].getAttribute("position").array).toEqual(oldEdges.getAttribute("position").array);
       expect(actual.getAttribute("normal")).toBeUndefined();

@@ -86,6 +86,37 @@ function equalVertex(views: AttributeView[], left: number, right: number): boole
   return true;
 }
 
+/** The city kits emit XYZ lines and XYZ + RGB surfaces. Read these common
+ * complete layouts directly; custom attributes still participate in full. */
+function vertexKeys(views: AttributeView[]) {
+  const xyz = views[0].words;
+  const colour = views[1];
+  if (!xyz || views[0].wordStride !== 3 || views.length > 2 ||
+      (colour && colour.stride !== 3)) {
+    return {
+      hash: (v: number) => hashVertex(views, v),
+      equal: (a: number, b: number) => equalVertex(views, a, b),
+    };
+  }
+  const rgb = colour?.bytes;
+  const packed = (i: number) => rgb![i] | (rgb![i + 1] << 8) | (rgb![i + 2] << 16);
+  return {
+    hash(v: number): number {
+      const i = v * 3;
+      let h = Math.imul(xyz[i] ^ (xyz[i] >>> 16), 0x85ebca6b);
+      h = Math.imul(h ^ xyz[i + 1], 0xc2b2ae35) ^ xyz[i + 2];
+      if (rgb) h ^= Math.imul(packed(i), 0x165667b1);
+      h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+      return h ^ (h >>> 15);
+    },
+    equal(a: number, b: number): boolean {
+      const i = a * 3, j = b * 3;
+      return xyz[i] === xyz[j] && xyz[i + 1] === xyz[j + 1] &&
+        xyz[i + 2] === xyz[j + 2] && (!rgb || packed(i) === packed(j));
+    },
+  };
+}
+
 /**
  * Index one immutable geometry in place, merging only byte-identical vertices.
  * Triangle/line order, attribute bits, groups, draw range and bounds survive.
@@ -117,16 +148,19 @@ export function indexGeometryExactly(geometry: BufferGeometry): ExactGeometryInd
   // At most 70% occupancy even for a geometry with no duplicate vertices.
   let capacity = 8;
   while (capacity < originalVertexCount / 0.7) capacity *= 2;
-  let table: Uint32Array<ArrayBuffer> | undefined;
-  let remap: Uint32Array<ArrayBuffer> | undefined;
+  type Lookup = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
+  const LookupArray = originalVertexCount <= 65535 ? Uint16Array : Uint32Array;
+  let table: Lookup | undefined;
+  let remap: Lookup | undefined;
   try {
-    table = new Uint32Array(capacity);
-    remap = new Uint32Array(originalVertexCount);
+    table = new LookupArray(capacity);
+    remap = new LookupArray(originalVertexCount);
     const mask = capacity - 1;
+    const keys = vertexKeys(views);
     let uniqueCount = 0;
     for (let vertex = 0; vertex < originalVertexCount; vertex++) {
-      let slot = hashVertex(views, vertex) & mask;
-      while (table[slot] !== 0 && !equalVertex(views, vertex, table[slot] - 1)) {
+      let slot = keys.hash(vertex) & mask;
+      while (table[slot] !== 0 && !keys.equal(vertex, table[slot] - 1)) {
         slot = (slot + 1) & mask;
       }
       if (table[slot] === 0) {
@@ -143,14 +177,27 @@ export function indexGeometryExactly(geometry: BufferGeometry): ExactGeometryInd
     const indexedBytes = uniqueCount * vertexBytes + indexCount * indexBytes;
     if (indexedBytes >= originalBytes) return unchanged;
 
-    const indices = indexBytes === 2 ? new Uint16Array(indexCount) : new Uint32Array(indexCount);
-    for (let i = 0; i < indexCount; i++) {
-      const oldVertex = geometry.index ? geometry.index.getX(i) : i;
-      if (!Number.isInteger(oldVertex) || oldVertex < 0 || oldVertex >= originalVertexCount) {
-        return unchanged;
-      }
-      indices[i] = remap[oldVertex];
+    // The hash slots are dead now. Reuse that allocation to map each compact
+    // vertex back to its first input occurrence, once for all attributes.
+    for (let vertex = 0, next = 0; next < uniqueCount; vertex++) {
+      if (remap[vertex] === next) table[next++] = vertex;
     }
+    const IndexArray = indexBytes === 2 ? Uint16Array : Uint32Array;
+    let indices: Lookup;
+    if (!geometry.index) {
+      // For an unindexed input the remap already is the final index.
+      indices = remap instanceof IndexArray ? remap : new IndexArray(remap);
+      if (indices === remap) remap = undefined;
+    } else {
+      indices = new IndexArray(indexCount);
+      for (let i = 0; i < indexCount; i++) {
+        const vertex = geometry.index.getX(i);
+        if (!Number.isInteger(vertex) || vertex < 0 || vertex >= originalVertexCount) return unchanged;
+        indices[i] = remap[vertex];
+      }
+    }
+    releaseScratchBuffer(remap?.buffer);
+    remap = undefined;
     const replacements: Array<[string, BufferAttribute]> = [];
     for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
       const [name] = entries[entryIndex];
@@ -158,26 +205,18 @@ export function indexGeometryExactly(geometry: BufferGeometry): ExactGeometryInd
       const original = entry.attribute;
       const ArrayType = original.array.constructor as { new(length: number): BufferAttribute["array"] };
       const values = new ArrayType(uniqueCount * original.itemSize);
-      const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength);
-      // First occurrences are numbered in input order. Copy contiguous runs of
-      // those vertices together, including the common all-unique indexed mesh.
-      // Byte copies retain arbitrary attribute formats and NaN payloads.
+      // Copy integer representations, including NaN payloads and signed zero.
+      // No slice/view objects are needed for scattered positions or colours.
+      const dest = entry.words ? new Uint32Array(values.buffer) : new Uint8Array(values.buffer);
+      const src = entry.words ?? entry.bytes;
+      const stride = entry.words ? entry.wordStride : entry.stride;
       if (uniqueCount === originalVertexCount) {
-        bytes.set(entry.bytes);
+        dest.set(src);
       } else {
-        let next = 0;
-        for (let vertex = 0; next < uniqueCount;) {
-          if (remap[vertex] !== next) {
-            vertex++;
-            continue;
-          }
-          const start = vertex;
-          const destination = next * entry.stride;
-          do {
-            vertex++;
-            next++;
-          } while (next < uniqueCount && remap[vertex] === next);
-          bytes.set(entry.bytes.subarray(start * entry.stride, vertex * entry.stride), destination);
+        for (let vertex = 0; vertex < uniqueCount; vertex++) {
+          const offset = table[vertex] * stride;
+          const target = vertex * stride;
+          for (let word = 0; word < stride; word++) dest[target + word] = src[offset + word];
         }
       }
       const attribute = new BufferAttribute(values, original.itemSize, original.normalized);
@@ -198,7 +237,7 @@ export function indexGeometryExactly(geometry: BufferGeometry): ExactGeometryInd
       originalVertexCount, vertexCount: uniqueCount,
     };
   } finally {
-    // Neither scratch lookup escapes; original and replacement attributes do.
+    // A remap adopted as the final index has already left scratch ownership.
     releaseScratchBuffer(table?.buffer);
     releaseScratchBuffer(remap?.buffer);
   }

@@ -38,6 +38,33 @@ describe("resilient JSON loading", () => {
     ).rejects.toBeDefined();
   });
 
+  test("retries a stalled body even when the response ignores abort", async () => {
+    let calls = 0;
+    let release!: () => void;
+    const body = new ReadableStream<Uint8Array>({ start(stream) { release = () => stream.close(); } });
+    try {
+      const result = await fetchJsonWithRetry("initial-world.json", {
+        timeoutMs: 15, fetcher: async () => ++calls === 1 ? new Response(body) : Response.json({ current: true }),
+      });
+      expect(result).toEqual({ current: true });
+      expect(calls).toBe(2);
+    } finally { release(); }
+  });
+
+  test("cancels late response data after the old request has returned control", async () => {
+    let deliver!: (response: Response) => void;
+    let released = false;
+    const controller = new AbortController();
+    const result = fetchJsonWithRetry("old-world.json", {
+      signal: controller.signal, fetcher: () => new Promise(resolve => { deliver = resolve; }),
+    });
+    controller.abort();
+    await expect(result).rejects.toBeDefined();
+    deliver(new Response(new ReadableStream({ cancel() { released = true; } })));
+    await Promise.resolve();
+    expect(released).toBeTrue();
+  });
+
   test("honours parent cancellation without retrying", async () => {
     const controller = new AbortController();
     let calls = 0;

@@ -22,14 +22,21 @@ type NavigationWithElevatedFloorsV334 = SurroundingNavigation & {
 };
 // Keep only tiny eager keys and their lazy source accessors. Spreading .packets
 // here would hydrate both geometry families at startup and retain them forever.
-const packetSources = new Map<string, NamedSiteSourceV238>();
-for (const data of [north, south, venues]) {
-  const source = data as unknown as NamedSiteSourceV238;
-  if (!Array.isArray(source.keys)) throw new Error("Missing named-site packet key index");
-  for (const key of source.keys) {
-    if (packetSources.has(key)) throw new Error("Duplicate named-site packet key");
-    packetSources.set(key, source);
+const packetSources = /* @__PURE__ */ (() => {
+  const lookup = new Map<string, NamedSiteSourceV238>();
+  for (const data of [north, south, venues]) {
+    const source = data as unknown as NamedSiteSourceV238;
+    if (!Array.isArray(source.keys)) throw new Error("Missing named-site packet key index");
+    for (const key of source.keys) {
+      if (lookup.has(key)) throw new Error("Duplicate named-site packet key");
+      lookup.set(key, source);
+    }
   }
+  return lookup;
+})();
+
+export function namedSiteSourceV238(key: string) {
+  return packetSources.get(key);
 }
 
 function equal(a: unknown, b: unknown): boolean {
@@ -54,9 +61,13 @@ const bytes = (s: string) => s.length / 4 * 3 - (s.endsWith("==") ? 2 : s.endsWi
 export function* prepareNamedSiteV238(chunk: SurroundingCityChunk, id: string, native: boolean,
   evidence?: NamedSiteSourceV238): Generator<void, SurroundingCityChunk> {
   const key = `${native ? "minecraft" : "drawn"}:${id}`;
-  if ((chunk as PreparedChunk).namedSiteV238) return chunk;
-  const source = evidence ?? packetSources.get(key);
-  if (!source || source.schema !== 1) return chunk;
+  return yield* prepareNamedSiteFromSourceV238(chunk, id, native, evidence ?? namedSiteSourceV238(key), evidence === undefined);
+}
+
+export function* prepareNamedSiteFromSourceV238(chunk: SurroundingCityChunk, id: string, native: boolean,
+  source?: NamedSiteSourceV238, canonicalSite = false): Generator<void, SurroundingCityChunk> {
+  if (!source || source.schema !== 1 || (chunk as PreparedChunk).namedSiteV238) return chunk;
+  const key = `${native ? "minecraft" : "drawn"}:${id}`;
   const packets = source.packets;
   if (!Object.hasOwn(packets, key)) return chunk;
   let receipt = packets[key];
@@ -74,7 +85,7 @@ export function* prepareNamedSiteV238(chunk: SurroundingCityChunk, id: string, n
   }
   for (const record of receipt.navigationRecords)
     if (chunk.nav.groundY !== record.groundY || !chunk.nav.buildings.some(b => b.sourceId === record.owner && equal(b, record.original))) return chunk;
-  if (!evidence && id === "2_7") receipt = { ...receipt, replacement: yield* columbiaFacadeV257(receipt.replacement, native) };
+  if (canonicalSite && id === "2_7") receipt = { ...receipt, replacement: yield* columbiaFacadeV257(receipt.replacement, native) };
   return { ...chunk, meshes: [...chunk.meshes, receipt.replacement], namedSiteV238: receipt } as PreparedChunk;
 }
 

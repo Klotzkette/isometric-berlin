@@ -1,9 +1,11 @@
 import {expect, test} from "bun:test";
-import {BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh,
+import {Box3, BoxGeometry, Frustum, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, PerspectiveCamera, Scene, WebGLRenderer, WebGLRenderTarget, InterleavedBuffer, InterleavedBufferAttribute} from "three";
 import {queueOpeningShaderProgramsV383,queueOpeningSmaaProgramsV383} from "../src/openingShaderProgramsV383";
 import {hasParkedStaticStorageBackingV323, parkOpeningWorldBuffers} from "../src/losslessStaticStorage";
 import {installGroundDrawCullingV383, prepareGroundDrawRangesV383} from "../src/groundDrawRangesV383";
+
+import {createJusticePalaceV183} from "../src/JusticePalaceV183";
 
 function terrain() {
   const mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 4096);
@@ -254,4 +256,104 @@ test("first-frame shader links use only visible supported leaves and never compu
   queueOpeningShaderProgramsV383(renderer, camera, scene, scene, new WebGLRenderTarget(1, 1), true);
   expect(linked).toEqual([visible]);
   expect(visible.parent).toBe(group);
+});
+
+test("mapped signal and tree ranges retain every visible original instance, animated colour and buffer binding", () => {
+  const count = 1600, mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), count);
+  mesh.name = "traffic signal lamps";
+  const owner = new Group();
+  owner.name = "OSM traffic signals";
+  owner.add(mesh);
+  const m = new Matrix4(), color = new Color();
+  for (let i = 0; i < count; i++) {
+    const x = (i < 32 || (i >= 1056 && i < 1072)) ? 0 : 150;
+    mesh.setMatrixAt(i, m.makeTranslation(x, 0, -12));
+    mesh.setColorAt(i, color.setHex(i));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  const matrix = mesh.instanceMatrix, colours = mesh.instanceColor!;
+  const camera = new PerspectiveCamera(45, 1, .1, 200);
+  const submissions: [number,number][] = [];
+  const renderer = { renderBufferDirect() {
+    const m = mesh.geometry.getAttribute("instanceMatrix") as unknown as InterleavedBufferAttribute | undefined;
+    const c = mesh.geometry.getAttribute("instanceColor") as unknown as InterleavedBufferAttribute | undefined;
+    const start = m ? m.offset / 16 : 0;
+    if (m) {
+      expect(m.data).toBe(matrix);
+      expect(c?.data).toBe(colours);
+      expect(c?.offset).toBe(start * 3);
+    }
+    submissions.push([start, start + mesh.count]);
+  }} as unknown as WebGLRenderer;
+  installGroundDrawCullingV383(renderer);
+  const draw = (material = mesh.material as MeshBasicMaterial) => {
+    submissions.length = 0;
+    renderer.renderBufferDirect(camera, new Scene(), mesh.geometry, material, mesh, null!);
+    expect(mesh.count).toBe(count);
+    expect(mesh.instanceMatrix).toBe(matrix);
+    expect(mesh.instanceColor).toBe(colours);
+    expect(mesh.geometry.getAttribute("instanceMatrix")).toBeUndefined();
+    expect(mesh.geometry.getAttribute("instanceColor")).toBeUndefined();
+  };
+  draw();
+  expect(submissions).toEqual([[0,32],[1056,1072]]);
+  mesh.setColorAt(1061, color.setHex(0xef2719));
+  colours.needsUpdate = true;
+  draw();
+  expect(submissions).toEqual([[0,32],[1056,1072]]);
+  mesh.getColorAt(1061,color);
+  expect(color.getHex()).toBe(0xef2719);
+  camera.position.x = 480; camera.updateMatrixWorld();
+  draw();
+  expect(submissions).toEqual([]);
+  // A displaced or draw-ID-sensitive unregistered shader retains every instance.
+  const wind = new MeshBasicMaterial();
+  wind.onBeforeCompile = shader => { shader.vertexShader = "/* wind */" + shader.vertexShader; };
+  draw(wind);
+  expect(submissions).toEqual([[0,count]]);
+  mesh.setMatrixAt(300, m.makeTranslation(480,0,-12));
+  matrix.needsUpdate = true; draw();
+  expect(submissions).toEqual([[288,304]]);
+});
+
+test("the Siegessäule panorama keeps every visible original courthouse window in source order", () => {
+  const scene = new Scene(), palace = createJusticePalaceV183();
+  scene.add(palace);
+  scene.updateMatrixWorld(true);
+  const camera = new PerspectiveCamera(31, 1100 / 760, .25, 60000);
+  camera.position.set(-1508.9724952335098, 74.47700159401424, 474.1885007970071);
+  camera.lookAt(-1459, 65.1, 456);
+  camera.updateMatrixWorld(true);
+  const mesh = palace.getObjectByName("Thin facade windows, pale frames and open tower members") as InstancedMesh;
+  const geometry = mesh.geometry, material = mesh.material;
+  if (Array.isArray(material)) throw Error("Unexpected material array for courthouse windows");
+  const submitted = new Uint8Array(mesh.count);
+  let draws = 0, lastEnd = 0;
+  const renderer = {renderBufferDirect() {
+    const view = geometry.getAttribute("instanceMatrix") as InterleavedBufferAttribute;
+    const start = view.offset / 16;
+    expect(start).toBeGreaterThanOrEqual(lastEnd);
+    lastEnd = start + mesh.count;
+    submitted.fill(1, start, lastEnd);
+    draws++;
+  }} as unknown as WebGLRenderer;
+  installGroundDrawCullingV383(renderer);
+  renderer.renderBufferDirect(camera, scene, geometry, material, mesh, null);
+  expect(draws).toBeLessThanOrEqual(3);
+  const retained = submitted.reduce((sum, selected) => sum + selected, 0);
+  expect(retained).toBeLessThan(mesh.count * .61);
+  const clip = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const frustum = new Frustum().setFromProjectionMatrix(clip), transform = new Matrix4(), box = new Box3();
+  geometry.computeBoundingBox();
+  let visible = 0, missing = 0;
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, transform);
+    transform.premultiply(mesh.matrixWorld);
+    box.copy(geometry.boundingBox!).applyMatrix4(transform).expandByScalar(.05);
+    if (!frustum.intersectsBox(box)) continue;
+    visible++;
+    if (!submitted[i]) missing++;
+  }
+  expect(visible).toBeGreaterThan(15000);
+  expect(missing).toBe(0);
 });

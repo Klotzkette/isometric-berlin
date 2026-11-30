@@ -2,6 +2,12 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { BufferGeometry, InterleavedBufferAttribute, Material, Mesh, LineSegments } from "three";
+import crossingOwners from "../src/data/crossingPavingOwnersV368.json";
+import { crossingPavingPart, type CrossingPavingBank } from "../src/crossingPavingV368";
+import kerbs from "../src/cityKerbCrossingSourceV365";
+import { crossingKerbPart } from "../src/cityKerbCrossingsV365";
+import { synchronousSurveyedPavingV368 } from "../src/synchronousSurveyedPavingV368";
+import { surveyedPavingPart } from "../src/surveyedPavingV368";
 import roofs from "../src/data/roofHouseV233.json";
 import doors from "../src/data/houseDoorsV233.json";
 import curbs from "../src/data/houseCurbsV233.json";
@@ -40,8 +46,10 @@ import { prepareHouseDoorsV233 } from "../src/houseDoorsV233";
 import { prepareHouseCurbsV233 } from "../src/houseCurbsV233";
 import { prepareBoulevardArchitectureV235 } from "../src/boulevardArchitectureV235";
 import { prepareWestShopfrontsV254 } from "../src/westShopfrontsV254";
+import { prepareWestShopfrontsV341 } from "../src/westShopfrontsV341";
+import { prepareTempelhoferFieldV345 } from "../src/TempelhoferFieldV345";
 import { prepareCitywestStreetsV235 } from "../src/CitywestStreetsV235";
-import { prepareCityStreetsV249 } from "../src/cityStreetsV249";
+import { prepareCityStreetsV249 } from "../src/CityStreetsV249";
 import { prepareMainStreetEdgesV254 } from "../src/MainStreetEdgesV254";
 import { prepareNamedSiteV238 } from "../src/namedSiteReplacementsV238";
 import { prepareEurefTransfersV262, applyEurefTransfersV262Triangles } from "../src/eurefTransfersV262";
@@ -64,7 +72,7 @@ function load(key: string): SurroundingCityChunk {
 const replayPreparers = [prepareNordMauerparkV266, prepareFriedrichshainV266, prepareScheunenV265,
     prepareAllotmentsV264, prepareRoofHouseV233, prepareOuterRoofsV262, prepareOuterFacadesV262, prepareGreyFacadesV263,
     prepareHouseDoorsV233, prepareHouseCurbsV233, prepareBoulevardArchitectureV235,
-    prepareWestShopfrontsV254, prepareCitywestStreetsV235, prepareCityStreetsV249,
+    prepareWestShopfrontsV254, prepareWestShopfrontsV341, prepareCitywestStreetsV235, prepareCityStreetsV249,
     prepareMainStreetEdgesV254, prepareNamedSiteV238, prepareSouthFidelityV294, prepareEurefTransfersV262,
     prepareKreuzbergStreetsV267, prepareFeuerwacheKreuzbergV267, prepareKoepenickerLandmarksV268,
     prepareKoepenickerStreetsV268, prepareKraftwerkBerlinV268, prepareMoabitHousesV269,
@@ -79,31 +87,49 @@ function prepare(chunk: SurroundingCityChunk, id: string, native: boolean): Surr
   const ticket=finish(captureStralauSisyphosV299(chunk,id,native));
   for(const prepare of replayPreparers)chunk=finish(prepare(chunk,id,native));
   chunk=finish(prepareStralauSisyphosV299(chunk,ticket));
-  return finish(prepareNeighbourhoodFidelityV300(chunk,neighbourhood));
+  chunk=finish(prepareNeighbourhoodFidelityV300(chunk,neighbourhood));
+  return finish(prepareTempelhoferFieldV345(chunk,id,native));
 }
 
 test("the historical fixture replays every production preparer in the exact source-admission order",()=>{
   const source=readFileSync(new URL("../src/SurroundingCityGeometry.ts",import.meta.url),"utf8");
-  const predecessorStart=source.indexOf("export function* prepareSurroundingQuarterFromSourcesV362(");
-  const buildStart=source.indexOf("export function* buildCityChunkWithPaletteV362(");
+  const predecessorStart=source.indexOf("function* prepareSurroundingQuarterFromSourcesV362(");
+  const buildStart=source.indexOf("function* buildCityChunkWithPaletteV362(");
   expect(predecessorStart).toBeGreaterThan(0);expect(predecessorStart).toBeLessThan(buildStart);
   const body=source.slice(predecessorStart,buildStart);
   const actual=[...body.matchAll(/chunk\s*=\s*yield\*\s*(prepare\w+)\(/g)].map(m=>m[1]);
-  expect(replayPreparers.length).toBe(34);
-  expect([...replayPreparers.map(f=>f.name),"prepareStralauSisyphosV299","prepareNeighbourhoodFidelityV300"]).toEqual(actual);
+  expect(replayPreparers.length).toBe(35);
+  expect([...replayPreparers.map(f=>f.name),"prepareStralauSisyphosV299","prepareNeighbourhoodFidelityV300","prepareTempelhoferFieldV345"]).toEqual(actual);
   expect(body.indexOf("captureStralauSisyphosV299(")).toBeLessThan(body.indexOf("prepareNordMauerparkV266("));
   expect(body.indexOf("captureNeighbourhoodFidelityV300(")).toBeLessThan(body.indexOf("captureStralauSisyphosV299("));
   // The decoder invokes that unchanged complete predecessor exactly once,
   // before its explicitly opted-in new quarter stage and all allocation.
-  const wrapper=source.slice(buildStart,source.indexOf('if (chunk.meshes.length > 16) throw',buildStart));
+  const wrapper=source.slice(buildStart,source.indexOf("const root = new Group()",buildStart));
   expect([...wrapper.matchAll(/chunk\s*=\s*yield\*\s*(prepare\w+)\(/g)].map(m=>m[1]))
-    .toEqual(["prepareSurroundingQuarterFromSourcesV362","prepareSourceQuarterPacketV303"]);
+    .toEqual(["prepareSurroundingQuarterFromSourcesV362","prepareSourceQuarterPacketV303",
+      "prepareNeighbourhoodPacketV300","prepareNeighbourhoodPacketV300","prepareNamedSiteV238",
+      "prepareNeukoellnBuildingsV342","prepareNeighbourhoodPacketV300"]);
   expect(wrapper.indexOf("captureSourceQuarterPacketV303(")).toBeLessThan(wrapper.indexOf("prepareSurroundingQuarterFromSourcesV362("));
   expect(wrapper).toContain("ownership.sourceQuartersV303===true");
 });
-function budget(packet: SurroundingCityChunk, native: boolean) {
-  const vertices = packet.meshes.reduce((n, p) => n + bytes(p.positions) / 6, 0);
-  const indices = packet.meshes.reduce((n, p) => n + bytes(p.indices) / 4, 0);
+function budget(packet: SurroundingCityChunk, native: boolean, original?: SurroundingCityChunk, id?: string) {
+  const meshes = [...packet.meshes];
+  if (original && id) {
+    const kerb = crossingKerbPart(original, kerbs[(native ? "minecraft:" : "drawn:") + id]);
+    if (kerb) meshes.push(kerb);
+    if (!native) {
+      const bank = (crossingOwners as Record<string, number>)[id];
+      if (bank !== undefined) {
+        const source: CrossingPavingBank = JSON.parse(readFileSync(new URL(`../src/data/crossingPavingV368_${bank}.json`, import.meta.url), "utf8"));
+        const paving = finish(crossingPavingPart(original, source[id]));
+        if (paving) meshes.push(paving);
+      }
+      const survey = finish(surveyedPavingPart(original, synchronousSurveyedPavingV368(id)));
+      if (survey) meshes.push(survey);
+    }
+  }
+  const vertices = meshes.reduce((n, p) => n + bytes(p.positions) / 6, 0);
+  const indices = meshes.reduce((n, p) => n + bytes(p.indices) / 4, 0);
   const lineVertices = !native && packet.lines?.positions
     ? bytes(packet.lines.positions) / 6 + streetCurveExtraLineVerticesV276(packet) : 0;
   return { vertices, indices, buffers: (vertices && indices ? 2 : 0) + (lineVertices ? 1 : 0),
@@ -143,8 +169,16 @@ test("every v233–v235 house and boulevard tile composes safely within unchange
 test("the integrated decoder accounts for every extra byte and buffer in all affected families", () => {
   for (const key of keys) {
     const [family, id] = key.split(":"), native = family === "minecraft";
-    const original = load(key), prepared = prepare(original, id, native), expected = budget(prepared, native);
+    const original = load(key), prepared = prepare(original, id, native), expected = budget(prepared, native, original, id);
     const built = createSurroundingCityChunk(original, id, native);
+    // Dense facade finishes carry one additional unsigned byte per source vertex.
+    const body = built.root.children.find(child => child instanceof Mesh) as Mesh;
+    const finishes = body?.geometry.getAttribute("architecturalFinishId");
+    if (finishes) {
+      expect(finishes.count, key).toBe(expected.vertices);
+      expected.geometryBytes += expected.vertices;
+      expected.buffers++;
+    }
     expect(built.geometryBytes, key).toBe(expected.geometryBytes);
     expect(built.bufferCount, key).toBe(expected.buffers);
     const transport = (cityWestTransport.packets as Record<string, typeof cityWestTransport.packets[keyof typeof cityWestTransport.packets]>)[key];

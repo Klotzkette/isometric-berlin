@@ -6,7 +6,7 @@ import {
 } from "three";
 import { WebGLPrograms } from "three/src/renderers/webgl/WebGLPrograms.js";
 import { WebGLProperties } from "three/src/renderers/webgl/WebGLProperties.js";
-import { retireSceneMaterialPrograms } from "../src/sceneMaterialPrograms";
+import { prepareDaylightProgramRetirement, retireSceneMaterialPrograms } from "../src/sceneMaterialPrograms";
 
 const rendererSource = await Bun.file(new URL(
   "../node_modules/three/src/renderers/WebGLRenderer.js", import.meta.url,
@@ -195,4 +195,31 @@ describe("drawn-mode material program retirement", () => {
     expect(host.backend.programs).toHaveLength(0);
     expect(host.deleted).toHaveLength(1);
   });
+});
+
+test("winter and flood share visible programs while retired and multi-variant materials release their GPU references", () => {
+  const host = programHost();
+  const solar = shader(), snow = shader(), changing = shader(), unused = shader();
+  const scene = new Scene(), geometry = new BoxGeometry();
+  const shared = new Mesh(geometry, solar), seasonal = new Mesh(geometry, snow);
+  scene.add(shared, seasonal, new Mesh(geometry, changing), new Mesh(geometry, unused));
+  const linked = host.compile(solar);
+  snow.defines.SEASON = 1;
+  host.compile(snow);
+  for (const variant of [1, 2]) {
+    changing.defines.SEASON = variant;
+    host.compile(changing);
+  }
+
+  const finish = prepareDaylightProgramRetirement(scene, host.properties);
+  scene.remove(seasonal);
+  finish();
+  expect(host.properties.has(unused)).toBeFalse();
+  expect(host.properties.has(snow)).toBeFalse();
+  expect(host.properties.has(changing)).toBeFalse();
+  expect(host.properties.get(solar).programs.size).toBe(1);
+  expect(host.backend.programs).toEqual([linked]);
+  expect(host.compile(solar)).toBe(linked);
+  geometry.dispose();
+  for (const material of [solar, snow, changing, unused]) material.dispose();
 });

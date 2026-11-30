@@ -1,6 +1,6 @@
 import source from "./data/staatsoperV240.json";
 import type { Group } from "three";
-import { buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
+import { buildAuthoredCityChunk as buildCityChunkWithPaletteV362, type SurroundingCityChunk } from "./SurroundingCityGeometry";
 
 /** Required source-bound recognition plus exact native shell restoration.
  * Source bodies/navigation remain in v169. Both modes retain full mobile detail.

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { LOSSLESS_PACKED_STRING_FIELDS, transformLosslessJsonData } from "../losslessJsonData";
 import { decodeLosslessGzipJson } from "../src/losslessGzipJson";
+import { decodeLosslessGzipJson as decodeBase85 } from "../src/losslessGzipBase85";
+import { decodeLosslessGzipJson as decodeSurvey } from "../src/losslessSurveyFieldV383";
 
 test("Werkhof source packing preserves every mesh byte and the retained navigation objects", () => {
   const path = fileURLToPath(new URL("../src/data/tiergartenWerkhofV275.json", import.meta.url));
@@ -17,6 +19,8 @@ test("Werkhof source packing preserves every mesh byte and the retained navigati
   let decodes = 0;
   const restored = new Function("__decodeLosslessGzip", code)((value: string) => {
     decodes++;
+    if (result.code.includes("losslessGzipBase85")) return decodeBase85(value);
+    if (result.code.includes("losslessSurveyFieldV383")) return decodeSurvey(value);
     return decodeLosslessGzipJson(value);
   });
   expect(restored).toEqual(original);

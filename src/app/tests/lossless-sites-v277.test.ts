@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { LOSSLESS_PACKED_STRING_FIELDS, transformLosslessJsonData } from "../losslessJsonData";
 import { decodeLosslessGzipJson } from "../src/losslessGzipJson";
+import { decodeLosslessGzipJson as decodeBase85 } from "../src/losslessGzipBase85";
+import { decodeLosslessGzipJson as decodeSurvey } from "../src/losslessSurveyFieldV383";
 
 for (const sourceName of ["bayerCampusV277.json", "bayerCampusV277Legacy.json", "lehrterV277.json", "rkiMoabitV277.json"]) test(`${sourceName} packing preserves every mesh byte and retained navigation object`, () => {
   const path = fileURLToPath(new URL(`../src/data/${sourceName}`, import.meta.url));
@@ -17,6 +19,8 @@ for (const sourceName of ["bayerCampusV277.json", "bayerCampusV277Legacy.json", 
   let decodes = 0;
   const restored = new Function("__decodeLosslessGzip", code)((value: string) => {
     decodes++;
+    if (result.code.includes("losslessGzipBase85")) return decodeBase85(value);
+    if (result.code.includes("losslessSurveyFieldV383")) return decodeSurvey(value);
     return decodeLosslessGzipJson(value);
   });
   expect(restored).toEqual(original);

@@ -10,6 +10,10 @@ test("Europacity opt-in retains every original complete row and full drawn touch
     const options={minecraft,voxels:minecraft?voxels:undefined,sourcePrisms:source.buildings};
     const before=planEuropacityArchitecture(options);
     const after=planEuropacityArchitecture({...options,fineReliefV341:true});
+    // Complete real-source plans, including row order, before caching the horizontal probes.
+    expect(digest(after)).toBe(minecraft
+      ? "a381147c3abc60a93346e722a597e1d5be7d737d8f40a37011e48ac8cdece0d0"
+      : "7a6d263159e8a0e81c0f33ddb3fa07afa3e9072d55418f5ad98bc4daba0ad860");
     expect(digest(after.slice(0,before.length))).toBe(digest(before));
     const added=after.slice(before.length);
     expect(added.length).toBeGreaterThan(1000);
@@ -19,6 +23,14 @@ test("Europacity opt-in retains every original complete row and full drawn touch
     expect(added.some(b=>b.role==="v341 glazed ceramic flute")).toBe(true);
     if(!minecraft)expect(digest(planEuropacityArchitecture({...options,mobileLike:true,fineReliefV341:true}))).toBe(digest(after));
   }
+});
+
+test("native mobile preserves every authored Europacity block in order", () => {
+  const blocks = planEuropacityArchitecture({
+    minecraft: true, mobileLike: true, voxels, sourcePrisms: source.buildings, fineReliefV341: true,
+  });
+  expect(blocks).toHaveLength(35658);
+  expect(digest(blocks)).toBe("ad22b10f213c4ac01df96b438b1b03a81f46cec6bc32817a4a73043859a9b7e2");
 });
 
 test("native relief has independently cardinal dimensions on actual exposed cells",()=>{

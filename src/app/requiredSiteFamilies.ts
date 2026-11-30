@@ -9,6 +9,10 @@ const sources = new Map([
   ["StaatsoperV240", "staatsoperV240"],
 ]);
 const packetNames = new Set(sources.values());
+export function isRequiredSitePacket(filename: string): boolean {
+  return filename.endsWith(".json") && packetNames.has(filename.slice(0, -5));
+}
+
 export type RequiredSiteFamily = "drawn" | "minecraft";
 
 export function resolveRequiredSiteImport(specifier: string, importer?: string): string | undefined {

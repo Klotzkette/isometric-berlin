@@ -1,3 +1,4 @@
+import { staticTriangleEdges } from "./staticTriangleEdges";
 import { gatePavementTopV374 } from "./BrandenburgGatehouseSourceV374";
 import { addBrandenburgGateWingsV374, gateDoricShaftV374 } from "./BrandenburgGateWingsV374";
 import {
@@ -10,7 +11,6 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
-  EdgesGeometry,
   Float32BufferAttribute,
   FrontSide,
   Group,
@@ -341,7 +341,7 @@ function addEdges(group: Group, mesh: Mesh, opacity = 0.78): LineSegments {
     opacity >= 0.76 ? "silhouette" : "detail",
   );
   const edges = new LineSegments(
-    new EdgesGeometry(mesh.geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
+    staticTriangleEdges(mesh.geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
     material,
   );
   edges.name = `${mesh.name} model edges`;
@@ -381,7 +381,7 @@ function addBoxOutline(
     );
   }
   const edges = new LineSegments(
-    new EdgesGeometry(source, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
+    staticTriangleEdges(source, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
     outlineMaterial,
   );
   source.dispose();

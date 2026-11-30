@@ -56,6 +56,14 @@ export function* captureStralauSisyphosV299(
   if (!enabled || original.schemaVersion !== 1) return undefined;
   const key = (native ? "minecraft:" : "drawn:") + id;
   if (evidence === source && !known.has(key)) return undefined;
+  return yield* captureStralauFromSourceV299(original, id, native, enabled, evidence);
+}
+
+export function* captureStralauFromSourceV299(
+  original: SurroundingCityChunk, id: string, native: boolean, enabled: boolean, evidence?: StralauPacketSourceV299,
+): Generator<void, StralauTicketV299 | undefined> {
+  if (!enabled || original.schemaVersion !== 1 || !evidence) return undefined;
+  const key = (native ? "minecraft:" : "drawn:") + id;
   if (evidence.schemaVersion !== 1 || !Object.prototype.hasOwnProperty.call(evidence.packets, key)) return undefined;
   const plan = evidence.packets[key];
   if (plan.origin.length !== 3 || original.origin.some((v, i) => v !== plan.origin[i]) ||

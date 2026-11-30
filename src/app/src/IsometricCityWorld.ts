@@ -1,3 +1,4 @@
+import { staticTriangleEdges } from "./staticTriangleEdges";
 import { isFritzArenaPrismV390 } from "./fritzArenaOwnershipV390";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
 import { CityWestFrontBatchV379 } from "./cityWestFrontsV379";
@@ -28,7 +29,7 @@ import { isBerlinHistoricDomOldCoreV288 } from "./BerlinHistoricCoreV288Ownershi
 import { isMoabitMitteV300OldCore } from "./MoabitMitteV300Ownership";
 import { isWestKiezV302OldCore } from "./WestKiezV302CoreOwnership";
 import { isPotsdamerCorridorOldCoreV288 } from "./PotsdamerCorridorV288Ownership";
-import { createOrdinaryWindowsV288, ordinaryWindowExposureV288, ORDINARY_WINDOWS_V288_LIMIT, type OrdinaryPaneV288 } from "./ordinaryWindowsV288";
+import { bindOrdinaryWindowFinish, createOrdinaryWindowsV288, ORDINARY_WINDOW_BATCH_NAME, ordinaryWindowExposureV288, ORDINARY_WINDOWS_V288_LIMIT, type OrdinaryPaneV288 } from "./ordinaryWindowsV288";
 import { cutUbahnGroundSlabsV281 } from "./UbahnSurfaceAperturesV281";
 import { isWeltkugelSourceV281 } from "./weltkugelV281Ownership";
 import { isBayerCampusSourceV277 } from "./bayerCampusV277Ownership";
@@ -221,7 +222,6 @@ import {
   BufferGeometry,
   Color,
   DoubleSide,
-  EdgesGeometry,
   ExtrudeGeometry,
   BufferAttribute,
   Float32BufferAttribute,
@@ -242,7 +242,6 @@ import {
   Shape,
   ShapeGeometry,
   ShapeUtils,
-  Uint16BufferAttribute,
   Uint8BufferAttribute,
   Vector2,
   Sphere,
@@ -527,63 +526,54 @@ export type IsometricCityBuildOptions = {
   smoothSurfaces?: SurfacePayload | null;
 };
 
-/** Typed growth buffer for the city's largest transient line accumulator. */
-class Float32Accumulator {
-  private values: Float32Array;
-  length = 0;
+/** Writes the two endpoints and their centimetre dash distances together. */
+class FacadeAxisBuffer {
+  private positions: Float32Array<ArrayBuffer>;
+  private distances: Uint16Array<ArrayBuffer>;
+  count = 0;
 
-  constructor(initialCapacity: number) {
-    this.values = new Float32Array(Math.max(1_024, initialCapacity));
+  constructor(initialLines: number) {
+    const capacity = Math.max(171, initialLines);
+    this.positions = new Float32Array(capacity * 6);
+    this.distances = new Uint16Array(capacity * 2);
   }
 
-  push(...next: number[]): number {
-    const required = this.length + next.length;
-    if (required > this.values.length) {
-      const grown = new Float32Array(
-        Math.max(required, Math.ceil(this.values.length * 1.5)),
-      );
-      grown.set(this.values);
-      this.values = grown;
+  append(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, dashLength = 0): void {
+    const p = this.count * 6, d = this.count * 2;
+    if (p === this.positions.length) {
+      const capacity = Math.ceil(this.count * 1.5);
+      const positions = new Float32Array(capacity * 6), distances = new Uint16Array(capacity * 2);
+      positions.set(this.positions);
+      distances.set(this.distances);
+      releaseScratchBuffer(this.positions.buffer);
+      releaseScratchBuffer(this.distances.buffer);
+      this.positions = positions;
+      this.distances = distances;
     }
-    this.values.set(next, this.length);
-    this.length = required;
-    return this.length;
+    this.positions[p] = x1;
+    this.positions[p + 1] = y1;
+    this.positions[p + 2] = z1;
+    this.positions[p + 3] = x2;
+    this.positions[p + 4] = y2;
+    this.positions[p + 5] = z2;
+    // The first endpoint stays zero, keeping a zero-length bay dash solid.
+    this.distances[d + 1] = Math.min(65_535, Math.max(0, Math.round(dashLength * 100)));
+    this.count++;
   }
 
-  toArray(): Float32Array {
-    return this.values.length === this.length
-      ? this.values
-      : this.values.slice(0, this.length);
-  }
-}
-
-/** Compact centimetre buffer for dashed facade-line distances. */
-class Uint16Accumulator {
-  private values: Uint16Array;
-  length = 0;
-
-  constructor(initialCapacity: number) {
-    this.values = new Uint16Array(Math.max(1_024, initialCapacity));
-  }
-
-  push(...next: number[]): number {
-    const required = this.length + next.length;
-    if (required > this.values.length) {
-      const grown = new Uint16Array(
-        Math.max(required, Math.ceil(this.values.length * 1.5)),
-      );
-      grown.set(this.values);
-      this.values = grown;
+  finish(): BufferGeometry {
+    const used = this.count * 6;
+    if (this.positions.length !== used) {
+      const positions = this.positions.slice(0, used), distances = this.distances.slice(0, this.count * 2);
+      releaseScratchBuffer(this.positions.buffer);
+      releaseScratchBuffer(this.distances.buffer);
+      this.positions = positions;
+      this.distances = distances;
     }
-    this.values.set(next, this.length);
-    this.length = required;
-    return this.length;
-  }
-
-  toArray(): Uint16Array {
-    return this.values.length === this.length
-      ? this.values
-      : this.values.slice(0, this.length);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(this.positions, 3));
+    geometry.setAttribute("lineDistance", new BufferAttribute(this.distances, 1));
+    return geometry;
   }
 }
 
@@ -2263,6 +2253,7 @@ export function setIsoNightPresentation(
           : nightMaterial
         : isometricDayMaterialForMode(object, dayMaterial, objectMode);
     object.material = groundOverlayPresentationV329(object, baseMaterial, objectMode);
+    if (object.name === ORDINARY_WINDOW_BATCH_NAME) bindOrdinaryWindowFinish(object, object.material);
   });
   // Three.js Object3D.clone() JSON-clones userData, so these two authored
   // facade layers can carry material JSON in legacy clones instead of live
@@ -4459,45 +4450,52 @@ export function bridgeClusters(ground: VoxelPayload): Array<Array<[number, numbe
   if (bridgeClass < 0) {
     return [];
   }
-  const grid = new Int16Array(cols * rows).fill(-1);
-  ground.ground_rows.forEach((row, zOffset) => {
-    for (const [xStart, run, classId] of row) {
-      for (let step = 0; step < run; step += 1) {
-        const x = xStart + step;
-        if (x >= 0 && x < cols && zOffset < rows) {
-          grid[zOffset * cols + x] = classId;
-        }
+  // Only rows and columns touched by a bridge can seed the flood fill.
+  // Replay later overlapping runs within each interval so their last class
+  // wins exactly as it did in the dense ground grid.
+  const spans: Array<{ start: number; cells: Uint8Array } | undefined> = [];
+  for (let z = 0; z < Math.min(rows, ground.ground_rows.length); z++) {
+    const row = ground.ground_rows[z];
+    if (!row) continue;
+    let start = cols, end = 0;
+    for (const [x, length, kind] of row) {
+      if (kind === bridgeClass && length > 0) {
+        start = Math.min(start, Math.max(0, x));
+        end = Math.max(end, Math.min(cols, x + length));
       }
     }
-  });
-  const seen = new Uint8Array(cols * rows);
-  const clusters: Array<Array<[number, number]>> = [];
-  for (let z = 0; z < rows; z += 1) {
-    for (let x = 0; x < cols; x += 1) {
-      const index = z * cols + x;
-      if (grid[index] !== bridgeClass || seen[index]) {
-        continue;
+    if (end <= start) continue;
+    const cells = new Uint8Array(end - start);
+    for (const [x, length, kind] of row) {
+      if (x < end && x + length > start) {
+        cells.fill(kind === bridgeClass ? 1 : 0, Math.max(0, x - start), Math.min(end, x + length) - start);
       }
-      const stack: Array<[number, number]> = [[x, z]];
-      seen[index] = 1;
+    }
+    spans[z] = { start, cells };
+  }
+
+  const clusters: Array<Array<[number, number]>> = [];
+  const stack: number[] = [];
+  for (let z = 0; z < spans.length; z++) {
+    const span = spans[z];
+    if (!span) continue;
+    for (let i = 0; i < span.cells.length; i++) {
+      if (!span.cells[i]) continue;
       const cluster: Array<[number, number]> = [];
-      while (stack.length > 0) {
-        const [cx, cz] = stack.pop() as [number, number];
+      span.cells[i] = 0;
+      stack.push(span.start + i, z);
+      while (stack.length) {
+        const cz = stack.pop()!, cx = stack.pop()!;
         cluster.push([cx, cz]);
-        // Radius 2: one carriageway interrupted by water cells must
-        // still form a SINGLE bridge, otherwise each fragment builds
-        // its own short deck and the span reads as zigzag steps.
-        for (let dz = -2; dz <= 2; dz += 1) {
-          for (let dx = -2; dx <= 2; dx += 1) {
-            const nx = cx + dx;
-            const nz = cz + dz;
-            if (nx < 0 || nz < 0 || nx >= cols || nz >= rows) {
-              continue;
-            }
-            const nIndex = nz * cols + nx;
-            if (grid[nIndex] === bridgeClass && !seen[nIndex]) {
-              seen[nIndex] = 1;
-              stack.push([nx, nz]);
+        // Preserve the original radius-two neighbourhood and DFS order.
+        for (let nz = cz - 2; nz <= cz + 2; nz++) {
+          const next = spans[nz];
+          if (!next) continue;
+          for (let nx = cx - 2; nx <= cx + 2; nx++) {
+            const j = nx - next.start;
+            if (next.cells[j] === 1) {
+              next.cells[j] = 0;
+              stack.push(nx, nz);
             }
           }
         }
@@ -4881,7 +4879,7 @@ export function createBridgeStructures(
     bakeBridgeColor(geometry, tone);
     (collectingSandkrug ? sandkrugBuilder.parts : parts).push(geometry);
     if (inked) {
-      (collectingSandkrug ? sandkrugBuilder.edges : edges).push(new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES));
+      (collectingSandkrug ? sandkrugBuilder.edges : edges).push(staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES));
     }
   };
   const addLamp = (triangles: Float32Array, tone: Color): void => {
@@ -4901,7 +4899,7 @@ export function createBridgeStructures(
     moltkeDetailParts.push(geometry);
     if (inked) {
       moltkeDetailEdges.push(
-        new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES),
       );
     }
   };
@@ -4920,7 +4918,7 @@ export function createBridgeStructures(
     moltkeDetailParts.push(geometry);
     if (inked) {
       moltkeDetailEdges.push(
-        new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES),
       );
     }
     source.dispose();
@@ -7412,7 +7410,7 @@ function createBridgeRailings(ground: VoxelPayload): Group | null {
     }
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     parts.push(geometry);
-    edges.push(new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES));
+    edges.push(staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES));
   };
   for (let z = 0; z < rows; z += 1) {
     for (let x = 0; x < cols; x += 1) {
@@ -7509,7 +7507,7 @@ export function createExtrapolatedMargin(): Group {
     bodyGeometries.push(geometry);
     if (inked) {
       edgeGeometries.push(
-        new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES),
       );
     }
   };
@@ -7640,7 +7638,7 @@ export function createSiegessaeule(): Group {
     bodyGeometries.push(geometry);
     if (inked) {
       edgeGeometries.push(
-        new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES),
       );
     }
   };
@@ -7664,7 +7662,7 @@ export function createSiegessaeule(): Group {
     goldelseGeometries.push(geometry);
     if (inked) {
       edgeGeometries.push(
-        new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES),
       );
     }
   };
@@ -7805,7 +7803,7 @@ export function createSiegessaeule(): Group {
       ),
       SIEGESSAEULE_BRONZE_TONES.field,
     );
-    edgeGeometries.push(new EdgesGeometry(field, ISO_EDGE_THRESHOLD_DEGREES));
+    edgeGeometries.push(staticTriangleEdges(field, ISO_EDGE_THRESHOLD_DEGREES));
     // A shallow procession of alternating bodies and standards reads as
     // relief without reproducing, texturing or celebrating the battle scenes.
     for (let figure = 0; figure < 9; figure += 1) {
@@ -8218,7 +8216,7 @@ function addAdlonGeometry(
   builder[bucket].push(mergeGeometry);
   if (inked) {
     builder.edges.push(
-      new EdgesGeometry(mergeGeometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
+      staticTriangleEdges(mergeGeometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
     );
   }
   if (mergeGeometry !== geometry) geometry.dispose();
@@ -9223,7 +9221,7 @@ export function createPaulLoebeCanopy(): Group {
     }
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     parts.push(geometry);
-    edges.push(new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES));
+    edges.push(staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES));
   };
 
   const outerX = PAUL_LOEBE_WEST_FACE_X - PAUL_LOEBE_CANOPY_REACH_M;
@@ -9570,7 +9568,7 @@ export function createGymnasiumTiergarten(): Group {
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     parts.push(geometry);
     if (inked) {
-      edges.push(new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES));
+      edges.push(staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES));
     }
   };
   const [cx, cz] = GYMNASIUM_TIERGARTEN_WORLD;
@@ -9824,7 +9822,7 @@ export function createLandmarkRefinements(): Group {
     }
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     parts.push(geometry);
-    edges.push(new EdgesGeometry(geometry, ISO_EDGE_THRESHOLD_DEGREES));
+    edges.push(staticTriangleEdges(geometry, ISO_EDGE_THRESHOLD_DEGREES));
   };
 
   // --- Haus der Kulturen der Welt: the saddle shell roof ------------------
@@ -12141,9 +12139,8 @@ export function* createIsometricCityCoreStepsV309(
   if (parisMoskauV354) group.add(parisMoskauV354.group);
   const cityWestFronts = new CityWestFrontBatchV379();
   const ordinaryPanesV288: OrdinaryPaneV288[] = [];
-  const exposedOrdinaryPaneV288 = ordinaryWindowExposureV288(prisms.buildings);
-  const facadeAxisPositions = new Float32Accumulator(buildings.length * 180);
-  const facadeAxisDistances = new Uint16Accumulator(buildings.length * 60);
+  let exposedOrdinaryPaneV288: ReturnType<typeof ordinaryWindowExposureV288> | undefined;
+  const facadeAxes = new FacadeAxisBuffer(buildings.length * 30);
   const buildingDetailCoverage = {
     sourceAttributeParts: 0,
     mappedStoreyParts: 0,
@@ -12158,24 +12155,6 @@ export function* createIsometricCityCoreStepsV309(
   const plazaFacadeDetailWallCounts = new Map(
     PLAZA_FACADE_DETAIL_ZONES.map((zone) => [zone.name, 0]),
   );
-  const pushFacadeAxis = (
-    x1: number,
-    y1: number,
-    z1: number,
-    x2: number,
-    y2: number,
-    z2: number,
-    dashLength = 0,
-  ): void => {
-    facadeAxisPositions.push(x1, y1, z1, x2, y2, z2);
-    // A constant zero keeps bay axes solid in LineDashedMaterial. Measured
-    // wall length on storey strokes adds a window-like dash rhythm without
-    // duplicating geometry for fabricated pane heads.
-    facadeAxisDistances.push(
-      0,
-      Math.min(65_535, Math.max(0, Math.round(dashLength * 100))),
-    );
-  };
   const kollhoffClinkerJointPositions: number[] = [];
   const kollhoffWindows: Array<{
     dirX: number;
@@ -12201,10 +12180,9 @@ export function* createIsometricCityCoreStepsV309(
     y: number;
     z: number;
   }> = [];
-  const windowAxes: Array<{
+  const litAxes: Array<{
     dirX: number;
     dirZ: number;
-    lit: boolean;
     litTone: number;
     nx: number;
     nz: number;
@@ -12241,7 +12219,7 @@ export function* createIsometricCityCoreStepsV309(
       colors[index * 3 + 1] = green;
       colors[index * 3 + 2] = blue;
     }
-    geometry.setAttribute("color", new Uint8BufferAttribute(colors, 3, true));
+    geometry.setAttribute("color", new BufferAttribute(colors, 3, true));
   };
   const bakeFacadeColor = (
     geometry: BufferGeometry,
@@ -12296,7 +12274,7 @@ export function* createIsometricCityCoreStepsV309(
       colors[offset + 1] = facadeShadeBytes[shadeOffset + 1];
       colors[offset + 2] = facadeShadeBytes[shadeOffset + 2];
     }
-    geometry.setAttribute("color", new Uint8BufferAttribute(colors, 3, true));
+    geometry.setAttribute("color", new BufferAttribute(colors, 3, true));
   };
   onProgress?.({ phase: "buildings", completed: 0, total: buildings.length });
   let inspectedBuildings = 0;
@@ -12431,7 +12409,7 @@ export function* createIsometricCityCoreStepsV309(
     const parliamentCuts = [...(options.nordbahnhofCuts?.[building.id] ?? []), ...parliamentRetainedOpeningsV295(building, options.parliamentInteriorsV295 === true), ...diningSourceOpeningsV296(building, options.parliamentaryDiningV296 === true),...waterfrontSourceOpeningsV296(sourceBuilding, options.waterfrontV296 === true)];
     if (hbfCuts.length) geometry = hbfCutRetainedGlassV291(building, geometry, hbfCuts);
     if (parliamentCuts.length) geometry = parliamentClipGeometryV295(geometry, parliamentCuts);
-    const originalEdges = new EdgesGeometry(originalGeometry, ISO_EDGE_THRESHOLD_DEGREES);
+    const originalEdges = staticTriangleEdges(originalGeometry, ISO_EDGE_THRESHOLD_DEGREES);
     let edges = hbfCutRetainedGlassInkV291(originalEdges, hbfCuts, hbfCuts.length ? geometry : undefined, ISO_EDGE_THRESHOLD_DEGREES);
     if (parliamentCuts.length) {
       const openedInk = parliamentClipInkV295(edges, parliamentCuts);
@@ -12593,7 +12571,7 @@ export function* createIsometricCityCoreStepsV309(
         );
         parapet.computeVertexNormals();
         edgeGeometries.push(
-          new EdgesGeometry(parapet, ISO_EDGE_THRESHOLD_DEGREES),
+          staticTriangleEdges(parapet, ISO_EDGE_THRESHOLD_DEGREES),
         );
         bakeColor(parapet, capTone.clone().multiplyScalar(0.94));
         bodyGeometries.push(parapet);
@@ -12612,7 +12590,7 @@ export function* createIsometricCityCoreStepsV309(
         const ox = wall.nx * WINDOW_FACE_OFFSET_M;
         const oz = wall.nz * WINDOW_FACE_OFFSET_M;
         const y = y0 + bodyHeight - 0.18;
-        pushFacadeAxis(
+        facadeAxes.append(
           wall.x1 + wall.dirX * inset + ox, y,
           wall.z1 + wall.dirZ * inset + oz,
           wall.x1 + wall.dirX * (wall.length - inset) + ox, y,
@@ -12696,7 +12674,7 @@ export function* createIsometricCityCoreStepsV309(
                 format.sillStart +
                 floor * profile.floorPitchM +
                 paneHeight / 2;
-              pushFacadeAxis(
+              facadeAxes.append(
                 wall.x1 + paneOx,
                 paneY - paneHeight / 2 - 0.28,
                 wall.z1 + paneOz,
@@ -12741,7 +12719,7 @@ export function* createIsometricCityCoreStepsV309(
               const first = (wall.length - axes * pitch) / 2;
               for (let axis = 0; axis <= axes; axis += 1) {
                 const along = first + axis * pitch;
-                pushFacadeAxis(
+                facadeAxes.append(
                   wall.x1 + wall.dirX * along + paneOx,
                   bottom,
                   wall.z1 + wall.dirZ * along + paneOz,
@@ -12780,7 +12758,7 @@ export function* createIsometricCityCoreStepsV309(
             const moabitHead = moabitCoreFacadeHeadV269(building, wall);
             for (let floor = 0; floor < grid.floors; floor += 1) {
               const bandY = sillOf(floor) - 0.28;
-              pushFacadeAxis(
+              facadeAxes.append(
                 wall.x1 + ox,
                 bandY,
                 wall.z1 + oz,
@@ -12799,7 +12777,7 @@ export function* createIsometricCityCoreStepsV309(
                   sillOf(floor) + format.height + 0.28,
                 );
                 if (headY > bandY + 0.4) {
-                  pushFacadeAxis(
+                  facadeAxes.append(
                     wall.x1 + ox,
                     headY,
                     wall.z1 + oz,
@@ -12822,6 +12800,7 @@ export function* createIsometricCityCoreStepsV309(
                 const along = grid.firstOffset + bay * format.bayPitch;
                 const px = wall.x1 + wall.dirX * along, pz = wall.z1 + wall.dirZ * along;
                 const py = sillOf(floor) + format.height / 2;
+                exposedOrdinaryPaneV288 ??= ordinaryWindowExposureV288(prisms.buildings);
                 if (!exposedOrdinaryPaneV288(building.id, px + wall.nx * .45, py, pz + wall.nz * .45)) continue;
                 ordinaryPanesV288.push({ x: px + ox * 2, y: py, z: pz + oz * 2, dx: wall.dirX, dz: wall.dirZ, nx: wall.nx, nz: wall.nz, width: Math.min(1.2, format.bayPitch * .38), height: Math.min(1.85, format.height) });
               }
@@ -12858,18 +12837,17 @@ export function* createIsometricCityCoreStepsV309(
             const x = wall.x1 + wall.dirX * along + ox;
             const z = wall.z1 + wall.dirZ * along + oz;
             // Slender glazing line as ink (the facade axis).
-            pushFacadeAxis(x, axisBottom, z, x, axisTop, z);
+            facadeAxes.append(x, axisBottom, z, x, axisTop, z);
             // The original axes remain. v288 adds explicitly estimated
             // glazing only on the mapped-storey ordinary faces above.
             // Exact entrance coordinates remain absent from this payload.
             // A warm-lit vertical strip on ~38% of axes at night.
             const roll =
               hash32(building.id, wall.index * 2801 + axis * 53) % 1000;
-            if (!KOLLHOFF_TOWER_PRISM_IDS.has(building.id)) {
-              windowAxes.push({
+            if (roll < litLimit && !KOLLHOFF_TOWER_PRISM_IDS.has(building.id)) {
+              litAxes.push({
                 dirX: wall.dirX,
                 dirZ: wall.dirZ,
-                lit: roll < litLimit,
                 litTone: nightStrip[roll % nightStrip.length],
                 nx: wall.nx,
                 nz: wall.nz,
@@ -12945,7 +12923,7 @@ export function* createIsometricCityCoreStepsV309(
           );
           cornice.computeVertexNormals();
           edgeGeometries.push(
-            new EdgesGeometry(cornice, ISO_EDGE_THRESHOLD_DEGREES),
+            staticTriangleEdges(cornice, ISO_EDGE_THRESHOLD_DEGREES),
           );
           bakeColor(cornice, corniceTone);
           bodyGeometries.push(cornice);
@@ -12981,7 +12959,7 @@ export function* createIsometricCityCoreStepsV309(
         );
         skylight.computeVertexNormals();
         edgeGeometries.push(
-          new EdgesGeometry(skylight, ISO_EDGE_THRESHOLD_DEGREES),
+          staticTriangleEdges(skylight, ISO_EDGE_THRESHOLD_DEGREES),
         );
         bakeColor(skylight, new Color(FACADE_SHADES.glass[0]));
         glassGeometries.push(skylight);
@@ -13024,7 +13002,7 @@ export function* createIsometricCityCoreStepsV309(
       );
       restaurant.computeVertexNormals();
       edgeGeometries.push(
-        new EdgesGeometry(restaurant, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(restaurant, ISO_EDGE_THRESHOLD_DEGREES),
       );
       bakeColor(restaurant, new Color(0xc8ccc6).multiplyScalar(0.96));
       bodyGeometries.push(restaurant);
@@ -13057,7 +13035,7 @@ export function* createIsometricCityCoreStepsV309(
       );
       roofGeometry.computeVertexNormals();
       edgeGeometries.push(
-        new EdgesGeometry(roofGeometry, ISO_EDGE_THRESHOLD_DEGREES),
+        staticTriangleEdges(roofGeometry, ISO_EDGE_THRESHOLD_DEGREES),
       );
       // Pinned heritage roofs keep their documented slate tone on slopes;
       // unpinned roofs retain the established darker-facade convention.
@@ -13120,7 +13098,7 @@ export function* createIsometricCityCoreStepsV309(
           );
           chimney.computeVertexNormals();
           edgeGeometries.push(
-            new EdgesGeometry(chimney, ISO_EDGE_THRESHOLD_DEGREES),
+            staticTriangleEdges(chimney, ISO_EDGE_THRESHOLD_DEGREES),
           );
           bakeColor(chimney, color.clone().multiplyScalar(0.66));
           bodyGeometries.push(chimney);
@@ -13158,6 +13136,7 @@ export function* createIsometricCityCoreStepsV309(
     for (const geometry of bodyGeometries) {
       disposeScratch(geometry);
     }
+    bodyGeometries.length = 0;
   }
   onProgress?.({ phase: "geometry", completed: 1, total: 11 });
   yield;
@@ -13190,6 +13169,7 @@ export function* createIsometricCityCoreStepsV309(
     for (const geometry of glassGeometries) {
       disposeScratch(geometry);
     }
+    glassGeometries.length = 0;
   }
   onProgress?.({ phase: "geometry", completed: 2, total: 11 });
   yield;
@@ -13214,6 +13194,7 @@ export function* createIsometricCityCoreStepsV309(
     mullions.renderOrder = 2;
     group.add(mullions);
   }
+  mullionPositions.length = 0;
   onProgress?.({ phase: "geometry", completed: 3, total: 11 });
   yield;
 
@@ -13234,23 +13215,14 @@ export function* createIsometricCityCoreStepsV309(
   onProgress?.({ phase: "geometry", completed: 4, total: 11 });
   yield;
   group.userData.ordinaryWindowsV288 = { count: ordinaryPanesV288.length, budget: ORDINARY_WINDOWS_V288_LIMIT, geometryStatus: "estimated glazing and frames on existing mapped-storey axes; covered party walls excluded", native: "independent native source-column windows retained" };
+  ordinaryPanesV288.length = 0;
 
   // Facade glazing axes: fine ink lines (day). A subtle grey so they
   // articulate without weighing the pale panels down.
-  if (facadeAxisPositions.length > 0) {
-    const positionArray = facadeAxisPositions.toArray();
-    const lineDistanceArray = facadeAxisDistances.toArray();
+  if (facadeAxes.count > 0) {
+    const geometry = facadeAxes.finish();
     plazaFacadeDetails.attributeBytes =
-      positionArray.byteLength + lineDistanceArray.byteLength;
-    const geometry = new BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new Float32BufferAttribute(positionArray, 3),
-    );
-    geometry.setAttribute(
-      "lineDistance",
-      new Uint16BufferAttribute(lineDistanceArray, 1),
-    );
+      geometry.getAttribute("position").array.byteLength + geometry.getAttribute("lineDistance").array.byteLength;
     const axes = new LineSegments(
       geometry,
       markArchitecturalAccentInk(
@@ -13310,6 +13282,7 @@ export function* createIsometricCityCoreStepsV309(
       "inferred close-view ceramic bond over exact LoD2 facade planes";
     group.add(joints);
   }
+  kollhoffClinkerJointPositions.length = 0;
   onProgress?.({ phase: "geometry", completed: 6, total: 11 });
   yield;
   if (kollhoffWindows.length > 0) {
@@ -13402,6 +13375,7 @@ export function* createIsometricCityCoreStepsV309(
       group.add(litPanes);
     }
   }
+  kollhoffWindows.length = 0;
   onProgress?.({ phase: "geometry", completed: 7, total: 11 });
   yield;
   if (chariteWindows.length > 0) {
@@ -13494,53 +13468,52 @@ export function* createIsometricCityCoreStepsV309(
       group.add(litPanes);
     }
   }
+  chariteWindows.length = 0;
   onProgress?.({ phase: "geometry", completed: 8, total: 11 });
   yield;
   // Night light strips: thin warm vertical bars on the lit axes only,
   // hidden by day. Instanced quads (0.28 m wide) facing outward.
-  if (windowAxes.length > 0) {
-    const lit = windowAxes.filter((axis) => axis.lit);
-    if (lit.length > 0) {
-      const strips = new InstancedMesh(
-        new PlaneGeometry(1, 1),
-        new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide }),
-        lit.length,
+  if (litAxes.length > 0) {
+    const strips = new InstancedMesh(
+      new PlaneGeometry(1, 1),
+      new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide }),
+      litAxes.length,
+    );
+    strips.name = "LoD2 facade night strips";
+    strips.visible = false;
+    const matrix = new Matrix4();
+    const tone = new Color();
+    litAxes.forEach((axis, index) => {
+      const height = axis.yTop - axis.yBottom;
+      matrix.set(
+        axis.dirX * 0.28,
+        0,
+        axis.nx,
+        axis.x,
+        0,
+        height,
+        0,
+        (axis.yTop + axis.yBottom) / 2,
+        axis.dirZ * 0.28,
+        0,
+        axis.nz,
+        axis.z,
+        0,
+        0,
+        0,
+        1,
       );
-      strips.name = "LoD2 facade night strips";
-      strips.visible = false;
-      const matrix = new Matrix4();
-      const tone = new Color();
-      lit.forEach((axis, index) => {
-        const height = axis.yTop - axis.yBottom;
-        matrix.set(
-          axis.dirX * 0.28,
-          0,
-          axis.nx,
-          axis.x,
-          0,
-          height,
-          0,
-          (axis.yTop + axis.yBottom) / 2,
-          axis.dirZ * 0.28,
-          0,
-          axis.nz,
-          axis.z,
-          0,
-          0,
-          0,
-          1,
-        );
-        strips.setMatrixAt(index, matrix);
-        strips.setColorAt(index, tone.setHex(axis.litTone));
-      });
-      strips.instanceMatrix.needsUpdate = true;
-      if (strips.instanceColor) {
-        strips.instanceColor.needsUpdate = true;
-      }
-      strips.frustumCulled = false;
-      group.add(strips);
+      strips.setMatrixAt(index, matrix);
+      strips.setColorAt(index, tone.setHex(axis.litTone));
+    });
+    strips.instanceMatrix.needsUpdate = true;
+    if (strips.instanceColor) {
+      strips.instanceColor.needsUpdate = true;
     }
+    strips.frustumCulled = false;
+    group.add(strips);
   }
+  litAxes.length = 0;
   onProgress?.({ phase: "geometry", completed: 9, total: 11 });
   yield;
 
@@ -13558,6 +13531,7 @@ export function* createIsometricCityCoreStepsV309(
     for (const geometry of edgeGeometries) {
       disposeScratch(geometry);
     }
+    edgeGeometries.length = 0;
   }
   onProgress?.({ phase: "geometry", completed: 10, total: 11 });
   yield;

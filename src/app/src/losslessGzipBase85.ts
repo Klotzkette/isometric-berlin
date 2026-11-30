@@ -1,4 +1,5 @@
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
+import { restoreSurveyField, type PackedSurveyField } from "./losslessSurveyFieldV383";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
 import { restoreStreetSurfaces, type PackedStreetSurface } from "./packedStreetSurfaces";
 
@@ -74,10 +75,14 @@ export function decodeLosslessBase85(encoded: string): Uint8Array<ArrayBuffer> {
 
 /** Same gzip, parser and temporary-buffer retirement as the existing decoder.
  * Only the source string alphabet differs; caller cache ownership is untouched. */
-export function decodeLosslessGzipJson(encoded: string | readonly PackedStreetSurface[], maxDecodedBytes?: number): unknown {
+export function decodeLosslessGzipJson(encoded: string | PackedSurveyField | readonly PackedStreetSurface[], maxDecodedBytes?: number): unknown {
   if (typeof encoded !== "string") {
     if (maxDecodedBytes !== undefined) throw new Error("Expected a bounded gzip string");
-    return restoreStreetSurfaces(encoded);
+    // Survey tuples begin with an encoded string. The older street packet
+    // is an array of source records and can also be empty.
+    return typeof encoded[0] === "string"
+      ? restoreSurveyField(encoded as PackedSurveyField)
+      : restoreStreetSurfaces(encoded as readonly PackedStreetSurface[]);
   }
   const bytes = decodeLosslessBase85(encoded);
   let decoded: Uint8Array<ArrayBuffer> | undefined;

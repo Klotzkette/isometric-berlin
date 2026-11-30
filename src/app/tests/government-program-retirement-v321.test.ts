@@ -7,7 +7,7 @@ import{expect,test}from"bun:test";
 import{readFileSync}from"node:fs";
 import ts from"typescript";
 import{BoxGeometry,Group,Mesh,MeshBasicMaterial,MeshStandardMaterial,LineSegments,LineBasicMaterial}from"three";
-import{retireSceneMaterialPrograms,isSceneMaterialProgramRetirementV321}from"../src/sceneMaterialPrograms";
+import{prepareDaylightProgramRetirement,retireSceneMaterialPrograms,isSceneMaterialProgramRetirementV321}from"../src/sceneMaterialPrograms";
 import{createGovernmentOfficesV321}from"../src/GovernmentOfficesV321";
 import{prepareFederalMinistryPressQuarterSourceV321}from"../src/FederalMinistryPressQuarterV321";
 import{federalMinistryPreviousPlanV321,federalMinistryPreviewPlanV321,createFederalMinistriesV321,hasCompleteFederalMinistriesV321}from"../src/FederalMinistriesV321";
@@ -29,7 +29,10 @@ const light=actual(["applyMaterialLighting","applyLightingToRoot"],{presentKerbS
 const relight=actual(["voxelModeActive","currentGovernmentOfficesV321","applyGovernmentLightingV321"],{applyLightingToRoot:light,wilhelmHousingModuleV324:undefined,wilhelmStreetModuleV325:undefined});
 const scene=node("setSceneLighting"),boundary=scene.body!.statements.filter(s=>ts.isIfStatement(s)&&s.getText(ast).includes("retireSceneMaterialPrograms(runtime.scene)"));expect(boundary).toHaveLength(1);
 const dayShare=scene.body!.statements.find(s=>ts.isVariableStatement(s)&&s.declarationList.declarations.some(d=>d.name.getText(ast)==="sharesDayMaterials"))!;
-const retireBoundary=new Function("retireSceneMaterialPrograms",ts.transpileModule(`function boundary(runtime,mode){${dayShare.getText(ast)}\n${boundary[0].getText(ast)}}`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+";return boundary;")(retireSceneMaterialPrograms);
+const winterShare=scene.body!.statements.find(s=>ts.isVariableStatement(s)&&s.declarationList.declarations.some(d=>d.name.getText(ast)==="winterDaylightSwitch"))!;
+const winterRetirement=scene.body!.statements.find(s=>ts.isVariableStatement(s)&&s.declarationList.declarations.some(d=>d.name.getText(ast)==="finishDaylightRetirement"))!;
+const finishWinter=scene.body!.statements.find(s=>s.getText(ast)==="finishDaylightRetirement?.();")!;
+const retireBoundary=new Function("retireSceneMaterialPrograms","prepareDaylightProgramRetirement",ts.transpileModule(`function boundary(runtime,mode){${dayShare.getText(ast)}\n${winterShare.getText(ast)}\n${winterRetirement.getText(ast)}\n${boundary[0].getText(ast)}\n${finishWinter.getText(ast)}}`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+";return boundary;")(retireSceneMaterialPrograms,prepareDaylightProgramRetirement);
 const p=JSON.parse(readFileSync(new URL("../public/mesh/regierungsviertel/lod2-prisms.json",import.meta.url),"utf8")),drain=(g:any)=>{for(;;){const n=g.next();if(n.done)return n.value;}};
 function dispose(root:Group){const resources=new Set<any>();root.traverse((o:any)=>{if(o.geometry)resources.add(o.geometry);if(o.isInstancedMesh)resources.add(o);for(const m of[o.material,o.userData.dayMaterial,o.userData.nightMaterial,o.userData.schwellenraumMaterial].flat())if(m?.dispose)resources.add(m);});for(const r of resources)r.dispose();root.clear();}
 

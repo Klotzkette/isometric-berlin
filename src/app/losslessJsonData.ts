@@ -3,6 +3,7 @@ import type { Plugin } from "vite";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeSurveyFieldV383, surveyLayoutsV383 } from "./losslessSurveyFieldsV383";
+import { packCityMeshField } from "./packCityMeshField";
 import { packStreetSurfaces } from "./packStreetSurfaces";
 import { encodeLosslessBase85 } from "./src/losslessGzipBase85";
 import { LOSSLESS_BASE85_SOURCES_V263 } from "./losslessBase85SourcesV263";
@@ -26,7 +27,7 @@ import civicFacilitiesIndexV350 from "./src/data/civicFacilitiesV350Index.json";
 // JSON imports. Geometry still expands weakly, only for the requested host.
 const CIVIC_COMPACT_SOURCES_V350 = new Set(civicFacilitiesIndexV350.sources.map(({ file }) => file));
 
-export const STREAMED_TILE_DATA_V362 = /\/(?:primaryColoursV273_\d{2}|ostHousingV301|mauerparkTerrainV298)\.json$/;
+export const STREAMED_TILE_DATA_V362 = /\/(?:primaryColoursV273_\d{2}|northElevatedV238Replacement|venuesV238Replacement|roofHouseV233|stralauSisyphosV299Packets|ostHousingV301|mauerparkTerrainV298)\.json$/;
 
 export const LOSSLESS_JSON_FIELD_BYTES = 64 * 1024;
 
@@ -571,11 +572,16 @@ export function transformLosslessJsonData(
       const read = `__read${index}`;
       let decode = `JSON.parse(${JSON.stringify(json)})`;
       const layout = surveyLayoutsV383[sourceName]?.[key];
-      const survey = layout && typeof value === "string" && !base85 ? encodeSurveyFieldV383(value, layout) : undefined;
-      if (survey) {
+      const survey = layout && typeof value === "string" ? encodeSurveyFieldV383(value, layout) : undefined;
+      const cityMesh = constructionObject && packCityMeshField(sourceName, key, value, exactJson, pack);
+      if (cityMesh) {
+        decode = cityMesh;
+        gzipUsed = true;
+        surveyUsed = !base85;
+      } else if (survey) {
         decode = `__decodeLosslessGzip(${JSON.stringify(survey)})`;
         gzipUsed = true;
-        surveyUsed = true;
+        surveyUsed = !base85;
       } else {
         const { encoded: packed, admissionLength } = pack(json);
         // Avoid decode work for poorly compressible data. No values change.
