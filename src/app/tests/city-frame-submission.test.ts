@@ -53,19 +53,24 @@ test("loss, hidden tabs and disposal release queued work once; a restored contex
   expect(d.totals()).toEqual([2, 2]);
 });
 
-test("an unusually slow frame admits one new view and keeps subsequent work bounded", () => {
+test("a real camera change may use one reserve while the original slow fence stays owned", () => {
   const d = driver();
   d.gate.submitted();
-  d.advance(15_999);
-  expect(d.gate.deferPresentation()).toBe(true);
+  d.advance(249);
+  expect(d.gate.deferPresentation(true)).toBe(true);
   d.advance(1);
-  expect(d.gate.deferPresentation()).toBe(false);
-  expect(d.deleted).toHaveLength(1);
+  expect(d.gate.deferPresentation(true)).toBe(false);
+  d.gate.submitted();
   d.gate.submitted();
   expect(d.totals()).toEqual([2, 2]);
-  expect(d.gate.deferPresentation()).toBe(true);
+  d.advance(16_000);
+  expect(d.gate.deferWarmup()).toBe(true);
+  expect(d.gate.deferPresentation(true)).toBe(true);
+  expect(d.gate.deferPresentation(false)).toBe(true);
+  expect(d.deleted).toHaveLength(0);
   d.setResult(d.gl.CONDITION_SATISFIED);
-  expect(d.gate.deferPresentation()).toBe(false);
+  expect(d.gate.deferPresentation(true)).toBe(false);
+  expect(d.deleted).toHaveLength(2);
 });
 
 test("unavailable fences and driver errors allow ordinary rendering", () => {
@@ -87,4 +92,69 @@ test("unavailable fences and driver errors allow ordinary rendering", () => {
     expect(d.gate.deferWarmup()).toBe(false);
     d.gate.reset(); expect(d.deleted).toHaveLength(released);
   }
+});
+
+test("a 45-second GPU coalesces passive changes and presents the newest pending detail", () => {
+  const d = driver();
+  const shown: number[][] = [];
+  let nextCompletion = 45_000;
+  for (let t = 0; t <= 120_000; t += 100) {
+    if (t) d.advance(100);
+    d.setResult(t === nextCompletion ? d.gl.CONDITION_SATISFIED : d.gl.TIMEOUT_EXPIRED);
+    if (d.gate.deferPresentation()) continue;
+    shown.push([t, Math.floor(t / 12_000)]);
+    d.gate.submitted();
+    nextCompletion = t + 45_000;
+  }
+  expect(shown).toEqual([[0, 0], [45_000, 3], [90_000, 7]]);
+  expect(d.deleted).toHaveLength(2);
+});
+
+test("after overlapping navigation, an acknowledged oldest fence lets the newest requested pose through", () => {
+  const d = driver();
+  d.gate.submitted();
+  d.advance(300);
+  expect(d.gate.deferPresentation(true)).toBe(false);
+  d.gate.submitted();
+  const shownPoses = [1, 2];
+  function request(pose: number) {
+    if (!d.gate.deferPresentation(true)) {
+      shownPoses.push(pose);
+      d.gate.submitted();
+    }
+  }
+  for (let t = 400; t < 45_000; t += 100) {
+    d.advance(100);
+    request(t);
+  }
+  const original = d.gl.clientWaitSync;
+  d.gl.clientWaitSync = (fence, flags, timeout) =>
+    (fence as unknown as {id: number}).id === 1
+      ? d.gl.CONDITION_SATISFIED : original(fence, flags, timeout);
+  d.advance(100);
+  request(45_000);
+  expect(shownPoses).toEqual([1, 2, 45_000]);
+  expect(d.totals()).toEqual([3, 3]);
+  expect(d.deleted).toHaveLength(1);
+  expect(d.gate.deferWarmup()).toBe(true);
+  d.gate.reset();
+  expect(d.deleted).toHaveLength(3);
+});
+
+test("drivers that report timeout indefinitely permit progressively spaced presentation attempts", () => {
+  const d = driver();
+  const shown: number[] = [];
+  for (let t = 0; t <= 400_000; t += 1000) {
+    if (t) d.advance(1000);
+    if (!d.gate.deferPresentation()) {
+      shown.push(t);
+      d.gate.submitted();
+    }
+    if (!d.gate.deferWarmup()) throw Error("Speculation overtook a pending presentation");
+  }
+  expect(shown).toEqual([0, 120_000, 360_000]);
+  expect(d.totals()).toEqual([3, 3]);
+  d.gate.reset();
+  expect(d.deleted).toHaveLength(3);
+  expect(d.gate.deferPresentation(true)).toBe(false);
 });

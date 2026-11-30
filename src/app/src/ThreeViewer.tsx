@@ -8532,6 +8532,12 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       }
       const cityContext = renderer.getContext();
       const cityFrames = "fenceSync" in cityContext ? createCityFrameSubmission(cityContext) : undefined;
+      // Only a different view may use the second GPU slot. A deferred frame
+      // retains its invalidation, including at a still camera as details arrive.
+      const submittedPosition = camera.position.clone();
+      const submittedRotation = camera.quaternion.clone();
+      const submittedProjection = camera.projectionMatrix.clone();
+      let submittedMode: typeof runtime.lightingMode | undefined;
       let gpuWarmupTimer: number | null = null;
       let gpuWarmupInteractionUntil = 0;
       runtime.scheduleGpuWarmup = () => {
@@ -10557,7 +10563,12 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         }
         // Input has already updated the camera. Retain its dirty frame, the
         // pending resize and shadow state until the previous GPU work completes.
-        if (cityFrames?.deferPresentation()) {
+        if (cityFrames?.deferPresentation(
+          pendingViewport !== null || runtime.lightingMode !== submittedMode ||
+          camera.position.distanceToSquared(submittedPosition) > 1e-6 ||
+          1 - Math.abs(camera.quaternion.dot(submittedRotation)) > 1e-10 ||
+          !camera.projectionMatrix.equals(submittedProjection),
+        )) {
           runtime.renderInvalidated = true;
           return;
         }
@@ -10721,7 +10732,13 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           queueOpeningShaderProgramsV383(renderer, camera, scene, scene, composer.readBuffer, true);
         }
         composer.render();
-        cityFrames?.submitted();
+        if (cityFrames) {
+          cityFrames.submitted();
+          submittedPosition.copy(camera.position);
+          submittedRotation.copy(camera.quaternion);
+          submittedProjection.copy(camera.projectionMatrix);
+          submittedMode = runtime.lightingMode;
+        }
         if (runtime.presentationReady && !runtime.firstCityFrameRendered) {
           runtime.firstCityFrameRendered = true;
           // The nearby city gets its first paint before the ordinary outer

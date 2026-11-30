@@ -20,6 +20,12 @@ At the Olympiastadion, the old colour bank alone occupied about 162 KB under gzi
 
 In the desktop panorama at the Siegessäule, measured tree, traffic-signal and courthouse batches send 267,808 fewer triangles and seven fewer draw calls per pass. All 11,295 potentially visible tree and signal instances and all 15,649 potentially visible courthouse window instances remained in the submitted ranges. OpenGL comparisons of the tree and signal batches produced identical colour and depth-tested output at four original camera positions. Visible glass and water retain the transmission pass.
 
+## Rendering a busy panorama
+
+The renderer now holds onto the GPU's completion fence while an expensive frame is drawing. If the camera position, orientation, lens, viewport or lighting mode changes, a single additional slot can show the newest view. Repeated updates at the same position wait for the existing work. Pending detail and shadow updates remain scheduled. Context loss, suspension and renderer teardown release pending fences.
+
+This addresses an observed case at the Siegessäule after zooming. The previous scheduler abandoned two fences after 22.3 and 18.6 seconds while the driver still reported outstanding work. In a same-build comparison changing only scheduling, the first GPU confirmation after submitting the stressed panorama went from 41.12 to 26.05 seconds. The new scheduler submitted no redundant city frame before that confirmation. Both views contained about 29.8 million triangles, including the transmission pass. These stress-test timings use Chromium with a software GPU.
+
 ## Mode changes
 
 On touch devices, winter, daylight and flood can reuse a material's single linked program as long as the material is still assigned to a visible object. Hidden materials and old variants release their program references. The flood extension streams into its bounded output buffer, and leaving a flood view cancels an unfinished request. Returning to flood loads the complete extension again if necessary.
@@ -28,7 +34,7 @@ The first .275 candidate crashed in a long-lived WebKit session after simulated 
 
 ## Browser measurements
 
-The mobile runs use WebKit on Linux with the iPhone 16 device profile. Desktop runs use Chromium with a software GPU. Times include scene construction and the first real render. The network test used a fresh browser cache, actual gzip responses, 12 Mbit/s shared across requests and 40 ms additional delay per request.
+The mobile runs use WebKit on Linux with the iPhone 16 device profile. Desktop runs use Chromium with a software GPU. Times include scene construction and the first real render. The network test used a fresh browser cache, actual gzip responses, 12 Mbit/s shared across requests and 40 ms additional delay per request. The following browser comparisons were recorded on the build immediately before the final GPU scheduling change. They measure the same source data, geometry and materials. Site size refers to the final published files.
 
 | Measurement | 1.0.274 | 1.0.275 |
 | --- | ---: | ---: |
@@ -43,8 +49,16 @@ The mobile runs use WebKit on Linux with the iPhone 16 device profile. Desktop r
 | Seven district changes, median to first submitted frame with destination geometry | 4.116 s | 3.315 s |
 | Peak summed browser process RSS on this route | 3,865,396 KiB | 3,543,020 KiB |
 | Graphics-context restoration of the current scene on this route | 1.686 s | 1.064 s |
-| Uncompressed published site | 957,704,722 bytes | 946,171,175 bytes |
+| Uncompressed published site | 957,704,722 bytes | 946,171,820 bytes |
 
 Five of the seven local district changes reached a submitted destination frame earlier. In another three-stop run, GPU confirmation for the west, east and return views took 5.153, 6.906 and 2.641 seconds, compared with 3.727, 6.656 and 2.230 seconds previously. A submitted frame and a GPU-confirmed frame are different measurements. The two complete block-mode captures were pixel-identical across all 471,170 pixels, with 157 draws and 3,851,644 triangles in the measured city frame.
 
 The desktop panorama submitted 28,780,828 triangles in its first measured frame in both versions. Replacing only the ground or window shader in alternating runs of the same scene preserved the draw and triangle counts. The median GPU-confirmed render of the isolated ground went from 953 to 929 ms over eight pairs. For the glass it went from 83 to 82 ms. The mobile and desktop wall times reflect the software test hosts. Physical iPhone 16, Mac and Windows hardware were not available in this test.
+
+## Final build verification
+
+The final mobile Day build reached controls in 42.930 seconds in the paired cold test, compared with 48.481 seconds on the earlier release. Summed browser process RSS through the first usable frame fell from 4,048,532 to 2,931,688 KiB. The west, east and return frames contained the complete expected visible target geometry (12,622, 16,359 and 12,622 triangles). GPU confirmation took 4.328, 7.909 and 2.880 seconds. The corresponding earlier times were 3.727, 6.656 and 2.230 seconds. Recovery from an induced loss of the graphics context completed.
+
+On the final compiled desktop viewer, the stressed Siegessäule test submitted exactly 29,796,247 triangles in 5,497 draw calls in both scheduling versions. GPU confirmation after this submission improved from 41.123 to 25.498 seconds. The updated renderer kept the original pending fence and submitted no repeated frame at the same camera before confirmation.
+
+After a real wheel gesture in the same desktop panorama, selecting the Olympiastadion east gate reached its authored camera and target. The main colour pass drew the 26,496 triangles expected for the desktop viewport. GPU confirmation after composition arrived 5.738 seconds after selection. The browser reported no error or lost context.

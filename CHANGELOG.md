@@ -6,6 +6,7 @@
 - Build facade lines in their final numeric format, index the eight gallery collision polygons directly and process bridge terrain by its occupied rows. Preserve the stored coordinates and drawing order.
 - Load each district's facade colours and specialized models in a single cancellable request. Pack surveyed ground, bridge and landmark data losslessly for faster startup.
 - Limit offscreen tree, traffic-signal and courthouse submissions in their original draw order. Reuse active daylight programs across snow and flood transitions on touch devices.
+- Preserve GPU completion tracking in expensive panoramas. Allow the latest changed camera to use one additional slot while retaining pending detail updates.
 - [Appearance, cold starts and distant districts](docs/viewer-v395.md)
 
 ## 1.0.274
