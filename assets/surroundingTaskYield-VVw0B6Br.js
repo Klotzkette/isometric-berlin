@@ -1,0 +1,1 @@
+var e,t=[];function n(){let n=globalThis.scheduler;if(typeof n?.yield==`function`)return n.yield();if(typeof window>`u`||typeof window.MessageChannel!=`function`)return new Promise(e=>setTimeout(e,0));e||(e=new window.MessageChannel,e.port1.onmessage=()=>t.shift()?.());let r=e.port2;return new Promise(e=>{t.push(e),r.postMessage(null)})}export{n as t};
