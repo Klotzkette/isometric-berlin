@@ -1,0 +1,1 @@
+import{a as e}from"./index-aiEP0s4N.js";import{t}from"./platzModelGroupV383-DFe7KY5R.js";async function n(n){let r=n?await e(()=>import(`./native-DejCN_5_.js`),[],import.meta.url):await e(()=>import(`./drawn-BGIcESsn.js`),[],import.meta.url);return()=>t(`Wohnringe am Mehringplatz und Hochbahnhof Hallesches Tor`,n,r.default)}export{n as prepareMehringplatzV383};
