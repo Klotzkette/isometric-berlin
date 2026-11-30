@@ -1,5 +1,6 @@
 import { correctGardenPrismsV358 } from "../src/LehrterGardenPayloadV358";
 import { admitsSimsonGroundV375 } from "../src/simsonGroundGuardV375";
+import { packSurfaceTerrain, type SurfaceTerrain } from "../src/surfaceTerrain";
 import { applySimsonCutsV375 } from "../src/simsonSurfaceCutsV375";
 import { applyMittePathLawnV375, loadMittePathLawnsV375 } from "../src/MittePathLawnV375";
 import { describe, expect, test } from "bun:test";
@@ -12,6 +13,7 @@ import {
   type ProgressiveWorldWorkerOutput,
 } from "../src/progressiveWorld";
 import { BuildingDetailWorker } from "../src/buildingDetailWorker";
+import { ProgressiveRoadFrameWorker } from "../src/progressiveRoadFrameWorker";
 import { PackedBuildingDistrictStore } from "../src/packedBuildingDistrictStore";
 import {
   buildingDetailProfile, buildingDetailDistricts, selectBuildingDetailDistricts,
@@ -95,10 +97,10 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
     splitProgressiveBuildings, splitParkSurfaceFamily, surfaceFamilyPayload,
     serializeObject3DForTransfer, compactStaticGeometry, attachedBatchResolvers, attachedBatchPromises,
     WATER_TOP_Y: 0,
-    mobileDetailWorker: undefined, latestMobileView: undefined,
+    mobileDetailWorker: undefined, latestMobileView: undefined, activeRoadFrames: undefined,
+    ProgressiveRoadFrameWorker, binaryRestoredRoadUrl: () => "/exact-roads.bin",
     smoothGroundTopSampler: groundSource ? smoothGroundTopSampler : () => () => 0,
-    createIsometricCityCore: (_prisms: unknown, _ground: unknown, _tunnel: unknown,
-      _surfaces: unknown, options: { buildings: PrismBuilding[]; architectureV241?: boolean; potsdamerStationPhoto?: boolean }) => {
+    createProgressiveCityBuildings: (_prisms: unknown, options: { buildings: PrismBuilding[]; architectureV241?: boolean; potsdamerStationPhoto?: boolean }) => {
       // Later district loads must honor the same exact AEG proxy replacement
       // as the initial core; otherwise traveling back creates duplicate shells.
       expect(options.architectureV241).toBeTrue();
@@ -170,13 +172,14 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
     });
   }
   async function start(completedBatchIds: string[] = [], surfacesComplete = false, mobileSource?: MobileBuildingSource,
-    requestedBatchIds?: string[]): Promise<void> {
+    requestedBatchIds?: string[], retainedTerrain?: SurfaceTerrain,
+    roadMode?: { externalRoadFrames?: boolean; surfacePreludeComplete?: boolean }): Promise<void> {
     const common = {
       type: "build" as const, initialBuildingCount: 1, prismUrl: "prisms",
       potsdamerStationPhoto: stationPhotoAdmitted,
       groundUrl: "ground", surfacesUrl: "surfaces", completedBatchIds, surfacesComplete, requestedBatchIds,
     };
-    await build(profile === "mobile" ? { ...common, detailProfile: profile, mobileSource } : {
+    await build(profile === "mobile" ? { ...common, detailProfile: profile, mobileSource, surfaceTerrain: retainedTerrain, ...roadMode } : {
       ...common, detailProfile: profile, tunnel: null,
     });
     await waitFor(() => messages.some(message => message.type === "settled"));
@@ -189,6 +192,7 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
   return {
     messages, buildingSources, surfaceSources, surfaceTerrain, surfaces, roadIds, roadBuilds, fetchedSources, attachedBatchPromises, attachedBatchResolvers,
     districts, defaultWanted, start, view, batches, buildingBatches, waitFor, maxPendingByKind,
+    roadEnd: () => workerScope.onmessage!({ data: { type: "road-end" } }),
     ack: (id: string) => workerScope.onmessage!({ data: { type: "batch-attached", id } }),
     holdBuildingAcknowledgements: () => { autoAckBuildings = false; },
     resumeBuildingAcknowledgements: () => { autoAckBuildings = true; },
@@ -479,4 +483,47 @@ test("a fresh mobile worker rebuilds just the newly requested district from its 
   expect(resumed.buildingBatches().map(message => message.id)).toEqual([freshId]);
   expect(resumed.buildingSources[0]).toEqual(JSON.parse(source.packets.get(freshId)!).map((b: PrismBuilding) => b.id));
   expect(resumed.messages.at(-1)).toEqual({ type: "settled", viewRevision: 0 });
+});
+
+test("mobile transfers the exact height grid once and rebuilds the same surfaces without loading raster rows", async () => {
+  const ground: VoxelPayload = await Bun.file(new URL("../public/mesh/regierungsviertel/ground-context.json", import.meta.url)).json();
+  const packed = packSurfaceTerrain(ground)!;
+  expect(packed.ground_height.y_dm).toBeInstanceOf(Int16Array);
+  expect(Array.from(packed.ground_height.y_dm)).toEqual(ground.ground_height.y_dm);
+  expect(admitsSimsonGroundV375(packed)).toBe(admitsSimsonGroundV375(ground));
+  const retained = workerHost("mobile", ground), fetched = workerHost("mobile", ground);
+  await retained.start([], false, undefined, undefined, structuredClone(packed));
+  await fetched.start();
+  expect(retained.fetchedSources).toEqual(["prisms", "surfaces"]);
+  expect(retained.surfaceTerrain).toEqual(fetched.surfaceTerrain);
+  expect(retained.surfaceSources).toEqual(fetched.surfaceSources);
+  expect(retained.roadBuilds).toEqual(fetched.roadBuilds);
+  expect(retained.batches().map(b => b.id).sort()).toEqual(fetched.batches().map(b => b.id).sort());
+  expect(retained.roadGround).not.toHaveProperty("ground_rows");
+  for (const value of [-0, 0.5, 32768, NaN]) {
+    expect(packSurfaceTerrain({ ...ground, ground_height: { cols: 1, rows: 1, stride_cells: 4, y_dm: [value] } })).toBeUndefined();
+  }
+});
+
+test("the mobile building lane hands off its exact source before a parked street tail is complete", async () => {
+  const ground = await Bun.file(new URL("../public/mesh/regierungsviertel/ground-context.json", import.meta.url)).json();
+  const terrain = packSurfaceTerrain(ground)!;
+  const host = workerHost("mobile", ground);
+  const started = host.start([], false, undefined, undefined, terrain, { externalRoadFrames: true });
+  await host.waitFor(() => host.messages.some(m => m.type === "road-ready") &&
+    host.messages.some(m => m.type === "buildings-settled"));
+  const milestone = host.messages.find(m => m.type === "buildings-settled")!;
+  expect(milestone.mobileSource?.packets.size).toBeGreaterThan(0);
+  expect(host.messages.some(m => m.type === "settled")).toBeFalse();
+  expect(host.roadBuilds).toHaveLength(0);
+  host.roadEnd();
+  await started;
+  expect(host.messages.at(-1)).toEqual({ type: "settled", viewRevision: 0 });
+
+  const resumed = workerHost("mobile", ground);
+  await resumed.start([host.roadIds[0]], false, milestone.mobileSource, host.defaultWanted, terrain,
+    { externalRoadFrames: false, surfacePreludeComplete: true });
+  expect(resumed.fetchedSources).toEqual([]);
+  expect(resumed.surfaceBuilds).toBe(0);
+  expect(resumed.roadBuilds).toEqual(resumed.roadIds.slice(1));
 });

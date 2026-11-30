@@ -8,7 +8,8 @@ export function createCityFrameSubmission(gl: WebGL2RenderingContext, now = () =
   const supported = typeof gl.fenceSync === "function" && typeof gl.clientWaitSync === "function" &&
     typeof gl.deleteSync === "function" && typeof gl.flush === "function";
   let enabled = supported, queued = false, reserved = false, recoveryDelay = firstRecoveryMs;
-  const pending: {sync: WebGLSync; at: number}[] = [];
+  let submittedFrame = 0, completedFrame = 0;
+  const pending: {sync: WebGLSync; at: number; frame: number}[] = [];
 
   function releaseFirst() {
     const prior = pending.shift();
@@ -35,12 +36,19 @@ export function createCityFrameSubmission(gl: WebGL2RenderingContext, now = () =
         disable();
         return;
       }
+      completedFrame = pending[0].frame;
       releaseFirst();
       recoveryDelay = firstRecoveryMs;
     }
   }
 
   return {
+    get nextFrame() { return submittedFrame + 1; },
+    frameComplete(frame: number): boolean {
+      if (!enabled || completedFrame >= frame) return true;
+      if (submittedFrame >= frame) poll();
+      return !enabled || completedFrame >= frame;
+    },
     deferPresentation(changedView = false): boolean {
       reserved = false;
       poll();
@@ -75,7 +83,7 @@ export function createCityFrameSubmission(gl: WebGL2RenderingContext, now = () =
           disable();
           return;
         }
-        pending.push({sync, at: now()});
+        pending.push({sync, at: now(), frame: ++submittedFrame});
         gl.flush();
       } catch {
         disable();

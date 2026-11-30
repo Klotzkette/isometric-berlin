@@ -206,7 +206,7 @@ export type SurroundingPlaceFocusV383 = { x: number; z: number; required: readon
 export type SurroundingCity = {
   root: Group;
   ready: Promise<void>;
-  refresh: (now?: number, focus?: { x: number; z: number }) => void;
+  refresh: (now?: number, focus?: { x: number; z: number }, phase?: "idle") => void;
   setPlaceFocusV383: (place: SurroundingPlaceFocusV383) => void;
   /** Changes native/drawn family only; caller applies its normal lighting pass. */
   setMode: (mode: VisualMode) => void;
@@ -932,7 +932,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     } finally { processing = false; }
   };
 
-  const refresh = (timestamp = now(), nextFocus?: { x: number; z: number }): void => {
+  const refresh = (timestamp = now(), nextFocus?: { x: number; z: number }, phase?: "idle"): void => {
     if (nextFocus) focus = nextFocus;
     if (disposed) return;
     if (!activeView()) {
@@ -940,6 +940,13 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       queue = []; lastScan = -Infinity; return;
     }
     notifyActivity();
+    // The viewer has decided to return without drawing or moving the camera.
+    // A repeated idle tick can use the same deadline as district selection.
+    // Actual frames, explicit ownership changes, visibility and packet
+    // publication still check their live source gates synchronously.
+    if (phase === "idle" && manifest && timestamp - lastScan < SURROUNDING_CITY_SCAN_MS &&
+        focus?.x === lastFocusX && focus.z === lastFocusZ &&
+        (!earlyCamera || options.earlyMobileCamera?.())) return;
     // A native world can finish after this controller has already loaded its
     // closed source tile. Re-admit only the immutable affected receipts on the
     // existing refresh; no timer, global family reset or unbounded retry loop.

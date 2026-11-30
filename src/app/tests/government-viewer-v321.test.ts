@@ -25,10 +25,12 @@ function attachment(government?:any,yieldTask:()=>Promise<void>=async()=>{}){
     governmentOfficesV321:{drawn:government},gpuResidency:{enqueue:()=>trace.push("gpu")},geometryResidency:{enqueue:()=>{}},
     gpuWarmup:{enqueue:()=>{}},scheduleGpuWarmup:()=>{},inkLineObjects:[],berlinerEnsembleRoofSignTargets:[]};
   const noop=()=>{};
+  const workerOps={tryProgressiveWorkerOperation:(action:()=>void)=>{action();return{ok:true};},failProgressiveWorld:()=>failed.push(true)};
+  const acknowledgeParkedBatch=actual("acknowledgeParkedBatch",workerOps);
   const attach=actual("attachProgressiveWorldMessage",{takeMittePathPreviewV375,Group,Mesh,Line,Points,bindGroundFinishV348,bindHbfForecourtFinishV354,
     releaseBuiltWorldPayloads:noop,invalidateScenePresentation:()=>trace.push("invalidate"),
     progressiveWorldStopPolicy:()=>({nextState:"complete"}),collectFarZoomAntiFlickerTargets:noop,
-    tryProgressiveWorkerOperation:(action:()=>void)=>{action();return{ok:true};},failProgressiveWorld:()=>failed.push(true),
+    ...workerOps,acknowledgeParkedBatch,
     deserializeTransferredObject3D:(object:any)=>object,disposeObject3D:(_runtime:any,object:any)=>{disposed.push(object);object.removeFromParent();},
     cutRosenthalerPresentationV228:noop,cutUbahnPresentationV261:noop,cutUbahnPresentationV281:noop,
     setIsoNightPresentation:(_object:any,_night:any,_lights:any,mode:string)=>trace.push(`lighting:${mode}`),interleaveStaticGeometry:noop,

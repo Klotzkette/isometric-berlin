@@ -134,6 +134,42 @@ test("unmount cancels the outstanding arrival and releases its unowned geometry"
   expect(f.removed.size).toBe(8);
 });
 
+test("expanded post-presentation reads keep an in-flight opening and retire obsolete roads on an orbit around the same target", async () => {
+  const near = arrivalRoadIdsV376(0, 0), ahead = "restored-kerbs-0-1", behind = "restored-kerbs-0--1";
+  let selection: readonly string[] = [...near, ahead], open!: () => void;
+  const opening = new Promise<void>(resolve => { open = resolve; });
+  const resident = new Map<string, Group>(), signals: AbortSignal[] = [];
+  const view = createArrivalRoadViewV376({
+    signal: new AbortController().signal, active: () => true,
+    attached: () => new Set(resident.keys()), visibleIds: () => selection,
+    async *load(_x, _z, completed, signal, ids) {
+      signals.push(signal);
+      if (signals.length === 1) await opening;
+      for (const id of ids) if (!completed.has(id)) yield { id, root: new Group() };
+    },
+    async attach({ id, root }) { root.name = id; resident.set(id, root); },
+    remove(root) { if (resident.get(root.name) === root) resident.delete(root.name); },
+    adopt() {},
+  });
+  try {
+    view.update(0, 0, 100);
+    view.activate();
+    view.update(0, 0, 300);
+    expect(signals[0].aborted).toBeFalse();
+    open();
+    await view.opening(); await view.opening();
+    expect([...resident.keys()]).toEqual([...near, ahead]);
+    selection = [...near, behind];
+    view.update(0, 0, 500);
+    await view.opening();
+    expect([...resident.keys()]).toEqual([...near, behind]);
+    expect(signals.length).toBe(3);
+    selection = selection.toReversed();
+    view.update(0, 0, 700);
+    expect(signals.length).toBe(3);
+  } finally { view.stop(); }
+});
+
 test("jumps immediately free unadopted roads even when the new view yields no geometry", async () => {
   for (const destination of ["outside", "already attached", "empty source"] as const) {
     const world = new Group(), disposed = new Set<Group>();

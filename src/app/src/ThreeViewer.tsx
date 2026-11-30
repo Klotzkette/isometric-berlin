@@ -123,7 +123,8 @@ import { arenaStationV225GroundAt, arenaStationV225SolidAt } from "./arenaStatio
 import { districtTownhallV227GroundAt, districtTownhallV227SolidAt, districtTownhallV227TerrainAt } from "./districtTownhallV227Navigation";
 import { steglitzMotorwayV226GroundAt, steglitzMotorwayV226SolidAt } from "./steglitzMotorwayV226Navigation";
 import { DATA_WEST_M, DATA_EAST_M, DATA_NORTH_M, DATA_SOUTH_M } from "./worldEnvelope";
-import { createArrivalRoadViewV376, type ArrivalRoadV376 } from "./arrivalRoadViewV376";
+import { claimAttachedArrivalRoads, createArrivalRoadViewV376, type ArrivalRoadV376 } from "./arrivalRoadViewV376";
+import { createVisibleArrivalRoads } from "./visibleArrivalRoads";
 import { compactStaticGeometry, compactStaticGeometrySteps } from "./compactStaticGeometry";
 import { queueOpeningShaderProgramsV383, queueOpeningSmaaProgramsV383 } from "./openingShaderProgramsV383";
 import { installGroundDrawCullingV383, prepareGroundDrawRangesV383 } from "./groundDrawRangesV383";
@@ -138,6 +139,7 @@ import { gateGardenLawnV374, gateGroundInkV374, gateSurveyAdmitsV374 } from "./G
 import { cutSimsonWoodGroundV375 } from "./SimsonWoodGroundV375";
 import { applySimsonCutsV375 } from "./simsonSurfaceCutsV375";
 import { admitsSimsonGroundV375 } from "./simsonGroundGuardV375";
+import { packSurfaceTerrain } from "./surfaceTerrain";
 import { createDistrictStreets, districtStreetTerrainSampler, districtPathMayFollowTerrain } from "./DistrictStreets";
 import { simulationStartCamera } from "./simulationStartViews";
 import { StartupPresentation } from "./StartupPresentation";
@@ -151,6 +153,11 @@ import { setSovietMemorialSmoothVisibility } from "./MinecraftSovietMemorial";
 import { setComposerMemorialSmoothVisibility } from "./MusicComposerMemorial";
 import { completeCooperatively } from "./cooperativeWork";
 import { createCityFrameSubmission } from "./cityFrameSubmission";
+import { createMobileRoadDemand } from "./mobileRoadDemand";
+import { createMobileProgressiveWorker, type CityWorker, type CityWorkerOutput, type MobileRoadSnapshot } from "./mobileProgressiveWorker";
+import { ProgressiveRoadFrameSource } from "./progressiveRoadFrameSource";
+import { outsideRestoredAsphalt } from "./offscreenRestoredRoad";
+import { createProgressiveUploadPacer } from "./progressiveUploadPacer";
 import { matchesMitteTreeSceneV375 } from "./MitteTreesV375";
 import { createTiergartenTreeArrivalV379 } from "./TiergartenTreeArrivalV379";
 import {
@@ -498,7 +505,6 @@ import {
   tryProgressiveWorkerOperation,
   type ProgressiveWorldState,
   type ProgressiveWorldWorkerInput,
-  type ProgressiveWorldWorkerOutput,
 } from "./progressiveWorld";
 import {
   deserializeTransferredObject3D,
@@ -824,7 +830,7 @@ const HBF_LIFT_LEVEL_SHORT = {
 };
 
 type ProgressiveWorldAttachMessage = Exclude<
-  ProgressiveWorldWorkerOutput,
+  CityWorkerOutput,
   { type: "error" }
 >;
 
@@ -978,7 +984,10 @@ type Runtime = {
   progressiveWorldState: ProgressiveWorldState;
   progressiveWorldStartCancel?: () => void;
   progressiveWorkerIdleTimer?: ReturnType<typeof setTimeout>;
-  progressiveWorldWorker?: Worker;
+  progressiveWorldWorker?: CityWorker;
+  mobileRoadSnapshot?: MobileRoadSnapshot;
+  progressiveUploadPacer?: ReturnType<typeof createProgressiveUploadPacer>;
+  outsideCurrentRoadView?: (root: Group, id: string) => boolean;
   loadSignal: AbortSignal;
   reportWorldFailure: () => void;
   ensurePedestrianWater: () => void;
@@ -2328,6 +2337,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
   if (runtime.disposed || runtime.loadSignal.aborted || (reason === "ready" && runtime.firstUploadParkingV323?.pending) || runtime.surroundingCity || runtime.surroundingCityPendingV323) return;
   const manifestUrl = new URL("../surrounding-berlin-v159/manifest.json", runtime.sceneRootUrl);
   const manifestPreload = preloadSurroundingManifest(manifestUrl, runtime.loadSignal);
+  const yieldConstruction = runtime.mobileConstruction?.yieldTask ?? yieldStartupWork;
   const pending = loadStartupModuleV323(()=>import("./SurroundingCity"),yieldStartupWork,()=>runtime.disposed||runtime.loadSignal.aborted).then(({ createSurroundingCity }) => {
   if (runtime.disposed || runtime.loadSignal.aborted) return;
   const city = createSurroundingCity({
@@ -2427,12 +2437,14 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     runtime.resumeSurroundingOutlinesV379 = undefined;
     if(runtime.disposed || runtime.loadSignal.aborted)return;
     return import("./OuterThinOutlines").then(async ({ createOuterThinOutlinesSteps }) => {
+    if (runtime.mobileConstruction?.suspended) await yieldConstruction();
     if (runtime.disposed || runtime.loadSignal.aborted) return;
     // Prepare only finite author-source proofs; old park cell graphs stay weak.
     for(const native of [false,true])await prepareMemorialPreviousV322(native,{keys:["schoenholz","treptow"]});
     await prepareMemorialPreviousV322(true,{keys:["berlin","pyramide","cadillacs","french","british"]});
     const {prepareYouthTheatresRuntimeV322}=await import("./YouthTheatresRuntimeV322");
     for(const native of [false,true])await prepareYouthTheatresRuntimeV322(native,true);
+    if (runtime.mobileConstruction?.suspended) await yieldConstruction();
     if(runtime.disposed||runtime.loadSignal.aborted)return;
     const outlines = await completeCooperatively(createOuterThinOutlinesSteps(runtime.lightingMode, previous => {
       runtime.gpuWarmup?.release(previous);
@@ -2443,7 +2455,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
       // WeakRef constructor inputs cannot be collected within the same job.
       // One family per real task bounds that temporary source retention.
       budgetMs: 0,
-      yieldTask: yieldStartupWork,
+      yieldTask: yieldConstruction,
       isCancelled: () => runtime.disposed || runtime.loadSignal.aborted,
     });
     if (runtime.disposed || runtime.loadSignal.aborted) {
@@ -2508,10 +2520,11 @@ function parkCompletedGeometry(runtime: Runtime, root: Object3D, instances = fal
   const done = new Promise<void>(resolve => queue.roots.push({ root, instances, resolve }));
   if (queue.running) return done;
   queue.running = true;
+  const yieldConstruction = runtime.mobileConstruction?.yieldTask ?? yieldStartupWork;
   void (async () => {
     try {
       // onAttach registers a chunk immediately before its parent adds it.
-      await yieldStartupWork();
+      await yieldConstruction();
       while (queue.roots.length && !runtime.disposed && !runtime.loadSignal.aborted) {
         const task = queue.roots.shift()!;
         const isCancelled = () => !task.root.parent || runtime.disposed || runtime.loadSignal.aborted;
@@ -2519,7 +2532,7 @@ function parkCompletedGeometry(runtime: Runtime, root: Object3D, instances = fal
           // A camera turn may have already retired this complete chunk.
           if (!isCancelled()) await parkAttachedWorldBuffers(task.root,
             task.root.userData.progressiveWorldBatch === true, task.instances,
-            isCancelled, yieldStartupWork);
+            isCancelled, yieldConstruction);
         } catch (error) {
           if (!(isCancelled() && error instanceof DOMException && error.name === "AbortError")) throw error;
         } finally { task.resolve(); }
@@ -3674,7 +3687,8 @@ type ProgressiveWorldSnapshot = {
   batches: Group[];
   input: ProgressiveWorldWorkerInput | undefined;
   state: ProgressiveWorldState;
-  worker: Worker | undefined;
+  worker: CityWorker | undefined;
+  roads?: MobileRoadSnapshot;
 };
 
 function captureMutableRootSnapshots(roots: Group[]): MutableRootSnapshot[] {
@@ -3774,6 +3788,7 @@ function captureProgressiveWorld(runtime: Runtime): ProgressiveWorldSnapshot {
     input: runtime.progressiveWorldInput,
     state: runtime.progressiveWorldState,
     worker: runtime.progressiveWorldWorker,
+    roads: runtime.mobileRoadSnapshot,
   };
 }
 
@@ -3797,6 +3812,8 @@ function restoreProgressiveWorld(
     }
   }
   runtime.progressiveWorldBatches = [...snapshot.batches];
+  if (runtime.mobileRoadSnapshot !== snapshot.roads) runtime.mobileRoadSnapshot?.reader?.close();
+  runtime.mobileRoadSnapshot = snapshot.roads;
   runtime.progressiveWorldWorker = snapshot.worker;
   runtime.progressiveWorldState = snapshot.state;
   if (snapshot.input) {
@@ -4014,9 +4031,14 @@ function cancelScheduledProgressiveAttachment(runtime: Runtime): void {
   runtime.progressiveWorldAttachCancel = undefined;
 }
 
-function clearProgressiveAttachmentQueue(runtime: Runtime): void {
+function clearProgressiveAttachmentQueue(runtime: Runtime, releaseRoadSource = false): void {
   cancelIdleWorkerRetirement(runtime);
   cancelScheduledProgressiveAttachment(runtime);
+  runtime.progressiveUploadPacer?.clear();
+  if (releaseRoadSource) {
+    runtime.mobileRoadSnapshot?.reader?.close();
+    runtime.mobileRoadSnapshot = undefined;
+  }
   runtime.progressiveWorldMessages.length = 0;
 }
 
@@ -4128,7 +4150,7 @@ function updateMobileBuildingDetails(
   const posted = tryProgressiveWorkerOperation(() => worker.postMessage({
     type: "detail-view", requestedBatchIds: wanted,
     retainedBatchIds: runtime.progressiveWorldBatches.map((batch) => batch.userData.progressiveWorldBatchId),
-    viewRevision: runtime.mobileBuildingViewRevision,
+    viewRevision: runtime.mobileBuildingViewRevision!,
   }));
   if (!posted.ok) failProgressiveWorld(runtime, worker, warn);
 }
@@ -4147,11 +4169,11 @@ function progressiveVisibilityBatch(
 
 function failProgressiveWorld(
   runtime: Runtime,
-  worker: Worker,
+  worker: CityWorker,
   warn: (message: string) => void,
 ): void {
   if (worker !== runtime.progressiveWorldWorker) return;
-  clearProgressiveAttachmentQueue(runtime);
+  clearProgressiveAttachmentQueue(runtime, true);
   worker.terminate();
   runtime.progressiveWorldWorker = undefined;
   runtime.progressiveWorldState = progressiveWorldStopPolicy("error").nextState;
@@ -4169,7 +4191,7 @@ function markProgressiveWorldUnavailable(
   runtime: Runtime,
   warn: (message: string) => void,
 ): void {
-  clearProgressiveAttachmentQueue(runtime);
+  clearProgressiveAttachmentQueue(runtime, true);
   runtime.progressiveWorldWorker = undefined;
   runtime.progressiveWorldState = progressiveWorldStopPolicy("error").nextState;
   delete runtime.progressiveWorldInput;
@@ -4198,7 +4220,7 @@ function stopProgressiveWorld(runtime: Runtime): void {
 
 async function attachProgressiveWorldMessage(
   runtime: Runtime,
-  worker: Worker | undefined,
+  worker: CityWorker | undefined,
   message: ProgressiveWorldAttachMessage | (ArrivalRoadV376 & { type: "arrival"; kind: "surfaces"; replaces?: undefined }),
   warn: (message: string) => void,
 ): Promise<void> {
@@ -4212,7 +4234,10 @@ async function attachProgressiveWorldMessage(
     runtime.arrivalRoadViewV376 = undefined;
     // This receipt follows every surface ACK. Keep that ownership fact with
     // this drawn world so a resumed worker need not reload its finished terrain.
-    if (runtime.progressiveWorldInput) runtime.progressiveWorldInput.surfacesComplete = true;
+    if (input) {
+      input.surfacesComplete = true;
+      if (input.detailProfile === "mobile") delete input.surfaceTerrain;
+    }
     runtime.progressiveWorldState = "complete";
     if (input?.detailProfile === "mobile" && input.mobileSource) {
       cancelIdleWorkerRetirement(runtime);
@@ -4335,11 +4360,15 @@ async function attachProgressiveWorldMessage(
   object.userData.progressiveWorldBatchId = message.id;
   runtime.progressiveWorldBatches.push(object);
   runtime.isoWorld.add(object);
+  let removedPathPreview = false;
   if (message.type === "arrival") {
     showArrivalPavingPreviewV376(runtime.isoWorld, message.id, false);
   } else {
     const pathPreview = takeMittePathPreviewV375(runtime.isoWorld, message.id);
-    if (pathPreview) disposeObject3D(runtime, pathPreview);
+    if (pathPreview) {
+      removedPathPreview = true;
+      disposeObject3D(runtime, pathPreview);
+    }
   }
   if(governmentForBatchV321&&!governmentForBatchV321.activateFamily(object))governmentForBatchV321.releaseFamily(object);
   const backingReady = parkCompletedGeometry(runtime, object);
@@ -4348,34 +4377,67 @@ async function attachProgressiveWorldMessage(
   runtime.geometryResidency?.enqueue(object);
   runtime.gpuWarmup?.enqueue(object);
   runtime.scheduleGpuWarmup?.();
-  appendFarZoomAntiFlickerTargets(runtime, object);
-  assignStableInkRenderOrder(runtime.inkLineObjects);
-  updateBerlinerEnsembleRoofSign(
-    runtime.berlinerEnsembleRoofSignTargets,
-    runtime.berlinerEnsembleRoofSignElapsedSeconds,
-  );
+  const offscreen = worker && message.type === "batch" && message.kind === "surfaces" && !message.replaces && !removedPathPreview &&
+    runtime.outsideCurrentRoadView?.(object, message.id);
+  if (!offscreen) {
+    appendFarZoomAntiFlickerTargets(runtime, object);
+    assignStableInkRenderOrder(runtime.inkLineObjects);
+    updateBerlinerEnsembleRoofSign(
+      runtime.berlinerEnsembleRoofSignTargets,
+      runtime.berlinerEnsembleRoofSignElapsedSeconds,
+    );
+  }
   // Water is commonly the first exact progressive surface batch. Install the
   // light-only Schwellenraum veil in this task, before a frame exposes an
   // uninitialised or day-bright overlay.
   if (message.id === "surface-water") {
     setEnvironmentalPresentation(runtime);
   }
-  invalidateScenePresentation(runtime);
+  if (!offscreen) invalidateScenePresentation(runtime);
   // Keep the existing two worker lanes bounded through CPU compaction too.
   // The complete batch is already visible; ACK permits the next allocation.
   if (!worker) return backingReady;
-  void backingReady.then(() => {
+  acknowledgeParkedBatch(runtime, worker, warn, message.id,
+    message.type === "batch" ? message.transferBytes : undefined, backingReady, offscreen ? object : undefined);
+}
+
+// Isolate the delayed receipt from the attachment's async activation. WebKit
+// can otherwise retain the entire received packet, including the original
+// arrays superseded by interleaving or parking, through a sibling closure.
+function acknowledgeParkedBatch(
+  runtime: Runtime, worker: CityWorker, warn: (message: string) => void,
+  id: string, transferBytes: number | undefined, backingReady: Promise<void>, offscreenRoad?: Group,
+): void {
+  // Capture the next real city frame here, while the newly attached batch is
+  // dirty. CPU parking may finish before or after that frame reaches the GPU.
+  const pacer = runtime.firstCityFrameRendered && runtime.presentationReady ? runtime.progressiveUploadPacer : undefined;
+  const frame = pacer?.nextFrame;
+  const acknowledge = () => {
     if (runtime.disposed || worker !== runtime.progressiveWorldWorker) return;
     const acknowledged = tryProgressiveWorkerOperation(() =>
-      worker.postMessage({ id: message.id, type: "batch-attached" }),
+      worker.postMessage({ id, type: "batch-attached" }),
     );
     if (!acknowledged.ok) failProgressiveWorld(runtime, worker, warn);
+  };
+  void backingReady.then(() => {
+    if (runtime.disposed || worker !== runtime.progressiveWorldWorker) return;
+    if (pacer && offscreenRoad) {
+      pacer.afterOffscreenParking(() => {
+        if (runtime.disposed || worker !== runtime.progressiveWorldWorker) return;
+        if (runtime.outsideCurrentRoadView?.(offscreenRoad, id)) return acknowledge();
+        // The camera or mode changed during parking. The road is already in
+        // the scene; preserve normal visible upload pacing for this new view.
+        invalidateScenePresentation(runtime);
+        pacer.afterParking(pacer.nextFrame, transferBytes, acknowledge);
+      });
+    } else if (pacer && frame !== undefined) pacer.afterParking(frame, transferBytes, acknowledge);
+    else acknowledge();
   });
 }
 
 function scheduleProgressiveAttachment(
   runtime: Runtime,
-  worker: Worker,
+  worker: CityWorker,
   warn: (message: string) => void,
 ): void {
   if (
@@ -4491,13 +4553,43 @@ function startProgressiveWorld(
   ) {
     return;
   }
-  const construction = tryProgressiveWorkerOperation(
-    () =>
-      new Worker(new URL("./progressiveWorld.worker.ts", import.meta.url), {
-        name: "isometric-progressive-world",
-        type: "module",
-      }),
-  );
+  const retained = () => runtime.progressiveWorldBatches
+    .filter(batch => batch.parent === runtime.isoWorld)
+    .map(batch => batch.userData.progressiveWorldBatchId as string);
+  const fullWorker = () => new Worker(new URL("./progressiveWorld.worker.ts", import.meta.url), {
+    name: "isometric-progressive-world", type: "module",
+  });
+  const construction = tryProgressiveWorkerOperation(() => {
+    if (input.detailProfile !== "mobile" || !input.surfaceTerrain || input.surfacesComplete) return fullWorker();
+    if (runtime.mobileRoadSnapshot?.owner !== input) {
+      runtime.mobileRoadSnapshot?.reader?.close();
+      runtime.mobileRoadSnapshot = {owner: input};
+    }
+    const demand = createMobileRoadDemand(input.surfaceTerrain);
+    const identity = new Matrix4();
+    const untransformed = (part: Object3D) => part.matrixWorldAutoUpdate && (part.matrixAutoUpdate
+      ? part.position.lengthSq() === 0 && part.quaternion.x === 0 && part.quaternion.y === 0 &&
+        part.quaternion.z === 0 && Math.abs(part.quaternion.w) === 1 &&
+        part.scale.x === 1 && part.scale.y === 1 && part.scale.z === 1
+      : part.matrix.equals(identity));
+    const wantedRoads = () => {
+      if (!runtime.isoWorld || !runtime.presentationReady || !runtime.firstCityFrameRendered || runtime.underside ||
+          runtime.lightingMode !== "day" || runtime.columbiahalleV257?.entered || runtime.renderer.xr.isPresenting ||
+          runtime.renderer.shadowMap.enabled || runtime.scene.overrideMaterial || runtime.scene.parent ||
+          runtime.isoWorld.parent !== runtime.scene || runtime.camera.parent ||
+          !untransformed(runtime.scene) || !untransformed(runtime.isoWorld)) return undefined;
+      const focus = runtime.pedestrian.enabled ? runtime.camera.position : runtime.controls.target;
+      return demand(runtime.camera, focus.x, focus.z);
+    };
+    return createMobileProgressiveWorker(runtime.mobileRoadSnapshot, fullWorker,
+      () => new Worker(new URL("./restoredRoads.worker.ts", import.meta.url), {
+        name: "isometric-restored-roads", type: "module",
+      }), url => new ProgressiveRoadFrameSource(url), retained,
+      // A producer discards the original for each completed road. The arrival
+      // view must release ownership before a camera move can remove that road.
+      () => claimAttachedArrivalRoads(retained(), runtime.arrivalRoadViewV376), wantedRoads,
+      () => runtime.startDeferredDetails());
+  });
   if (!construction.ok) {
     markProgressiveWorldUnavailable(runtime, warn);
     return;
@@ -4506,7 +4598,7 @@ function startProgressiveWorld(
   runtime.progressiveWorldWorker = worker;
   runtime.progressiveWorldState = "loading";
   worker.onmessage = (
-    event: MessageEvent<ProgressiveWorldWorkerOutput>,
+    event: MessageEvent<CityWorkerOutput>,
   ): void => {
     if (runtime.disposed || worker !== runtime.progressiveWorldWorker) return;
     if (document.hidden) {
@@ -4527,9 +4619,7 @@ function startProgressiveWorld(
   worker.onerror = (): void => {
     failProgressiveWorld(runtime, worker, warn);
   };
-  const completedBatchIds = runtime.progressiveWorldBatches
-    .filter((batch) => batch.parent === runtime.isoWorld)
-    .map((batch) => batch.userData.progressiveWorldBatchId as string);
+  const completedBatchIds = retained();
   const posted = tryProgressiveWorkerOperation(() =>
     worker.postMessage({ ...input, completedBatchIds,
         requestedBatchIds: runtime.mobileBuildingWanted,
@@ -4537,9 +4627,7 @@ function startProgressiveWorld(
     }),
   );
   if (!posted.ok) failProgressiveWorld(runtime, worker, warn);
-  else if (runtime.arrivalRoadViewV376) {
-    for (const id of completedBatchIds) runtime.arrivalRoadViewV376.adopt(id);
-  }
+  else claimAttachedArrivalRoads(completedBatchIds, runtime.arrivalRoadViewV376);
 }
 
 /**
@@ -4967,6 +5055,7 @@ function prepareArrivalRoadViewV376(
     schema_version: source.schema_version, cell_m: source.cell_m, classes: source.classes,
     grid: source.grid, ground_height: source.ground_height, ground_rows: [], water_top_y_m: source.water_top_y_m,
   };
+  const visibleRoads = runtime.coarsePointer ? createVisibleArrivalRoads() : undefined;
   return createArrivalRoadViewV376({
     signal: runtime.loadSignal,
     active: () => !runtime.disposed && !runtime.contextLost && !document.hidden && isoWorldIntentActive(runtime),
@@ -4974,9 +5063,11 @@ function prepareArrivalRoadViewV376(
       const id = child.userData.progressiveWorldBatchId;
       return typeof id === "string" ? [id] : [];
     })),
-    async *load(x, z, completed, signal) {
+    visibleIds: (x, z) => runtime.presentationReady && runtime.firstCityFrameRendered
+      ? visibleRoads?.(runtime.camera, x, z) : undefined,
+    async *load(x, z, completed, signal, ids) {
       const { loadArrivalRoadBatchesV376 } = await import("./restoredRoadSurfaces");
-      if (!signal.aborted) yield* loadArrivalRoadBatchesV376(ground, x, z, completed, signal, invalidenGround);
+      if (!signal.aborted) yield* loadArrivalRoadBatchesV376(ground, x, z, completed, signal, invalidenGround, ids);
     },
     attach: road => attachProgressiveWorldMessage(runtime, undefined, { ...road, type: "arrival", kind: "surfaces" }, warn),
     adopt: id => {
@@ -5230,6 +5321,7 @@ function ensureIsoWorld(
             buildingPartition.omitted.length > 0
             ? {
                 detailProfile: "mobile",
+                surfaceTerrain: ground ? packSurfaceTerrain(ground) : undefined,
                 nordbahnhofCuts: nordbahnhof?.cuts,
                 potsdamerNorthPavilion,
                 moabitMitteV300:fidelityV288.moabitMitte, westKiezV302:fidelityV288.westKiez, hbfCirculationV291, parliamentInteriorsV295, parliamentaryDiningV296:fidelityV288.parliamentaryDining, waterfrontV296:fidelityV288.waterfront, potsdamerStationPhoto: stationPhotoAdmitted, historicDomV288: fidelityV288.historicDom, potsdamerCorridorV288: fidelityV288.potsdamerCorridor, chancelleryCanopySourceV289: fidelityV288.chancelleryCanopy,
@@ -7557,7 +7649,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       if (
         runtime.coarsePointer &&
         isoWorldIntentActive(runtime) &&
-        (runtime.progressiveWorldState === "complete" ||
+        (runtime.progressiveWorldState === "complete" || runtime.mobileRoadSnapshot?.viewReady ||
           runtime.progressiveWorldState === "failed" ||
           !runtime.progressiveWorldInput)
       ) {
@@ -8532,11 +8624,13 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       }
       const cityContext = renderer.getContext();
       const cityFrames = "fenceSync" in cityContext ? createCityFrameSubmission(cityContext) : undefined;
+      if (coarsePointer && cityFrames) runtime.progressiveUploadPacer = createProgressiveUploadPacer(cityFrames);
       // Only a different view may use the second GPU slot. A deferred frame
       // retains its invalidation, including at a still camera as details arrive.
       const submittedPosition = camera.position.clone();
       const submittedRotation = camera.quaternion.clone();
       const submittedProjection = camera.projectionMatrix.clone();
+      const submittedRoadClip = runtime.progressiveUploadPacer ? new Matrix4() : undefined;
       let submittedMode: typeof runtime.lightingMode | undefined;
       let gpuWarmupTimer: number | null = null;
       let gpuWarmupInteractionUntil = 0;
@@ -8697,6 +8791,17 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       let appliedHeight = 0;
       let appliedPixelRatio = 0;
       let pendingViewport: { width: number; height: number; pixelRatio: number } | null = null;
+      if (runtime.progressiveUploadPacer) runtime.outsideCurrentRoadView = (root, id) => {
+        if (!runtime.firstCityFrameRendered || !runtime.presentationReady || runtime.contextLost || document.hidden ||
+            runtime.lightingMode !== "day" || submittedMode !== "day" || runtime.underside || runtime.columbiahalleV257?.entered ||
+            pendingViewport || renderer.xr.isPresenting || renderer.shadowMap.enabled || scene.overrideMaterial ||
+            root.parent !== runtime.isoWorld || runtime.isoWorld?.parent !== scene ||
+            !submittedRoadClip || !outsideRestoredAsphalt(root, id, camera, submittedRoadClip)) return false;
+        // No line-order, distance-fade, rotating sign or preview ownership
+        // changes are implied by a plain road. Preserve unrelated dirty work.
+        return [root, root.children[0]].every(part => !FINE_DETAIL_LAYER_NAMES.includes(part.name) &&
+          !MICRO_DETAIL_LAYER_NAMES.includes(part.name) && !isBerlinerEnsembleRoofSignTarget(part) && !isEuropaCenterStarTarget(part));
+      };
       const resize = (force = false) => {
         const bounds = host.getBoundingClientRect();
         if (bounds.width < 1 || bounds.height < 1) {
@@ -9586,7 +9691,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           if (
             runtime.coarsePointer &&
             isoWorldIntentActive(runtime) &&
-            (runtime.progressiveWorldState === "complete" ||
+            (runtime.progressiveWorldState === "complete" || runtime.mobileRoadSnapshot?.viewReady ||
               runtime.progressiveWorldState === "failed" ||
               !runtime.progressiveWorldInput)
           ) {
@@ -10115,6 +10220,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           lastAnimateAt = timestamp;
           return;
         }
+        runtime.progressiveWorldWorker?.roadViewChanged?.();
+        runtime.progressiveUploadPacer?.advance();
         updateEarlyCityWestV379(runtime,timestamp);
         if (runtime.columbiahalleV257?.entered) applyPendingViewport();
         if (runtime.columbiahalleV257?.update(timestamp)) {
@@ -10313,7 +10420,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           refreshNorthernV309(runtime, timestamp);
           // A final pan or jump can settle before its coalesced phone check is due.
           if (runtime.coarsePointer) checkEarlySurroundings(timestamp, false);
-          runtime.surroundingCity?.refresh(timestamp, runtime.controls.target);
+          runtime.surroundingCity?.refresh(timestamp, runtime.controls.target, "idle");
           updatePublicAmenities(timestamp);
           return;
         }
@@ -10737,6 +10844,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           submittedPosition.copy(camera.position);
           submittedRotation.copy(camera.quaternion);
           submittedProjection.copy(camera.projectionMatrix);
+          submittedRoadClip?.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
           submittedMode = runtime.lightingMode;
         }
         if (runtime.presentationReady && !runtime.firstCityFrameRendered) {
@@ -11287,7 +11395,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
             // Finish the required city before optional smooth park construction.
             if(!runtime.isoWorld)return;
             if (
-              runtime.coarsePointer &&
+              runtime.coarsePointer && !runtime.mobileRoadSnapshot?.viewReady &&
               (runtime.progressiveWorldState === "loading" ||
                 runtime.progressiveWorldStartCancel !== undefined ||
                 (runtime.progressiveWorldInput !== undefined &&
@@ -11603,7 +11711,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         runtime.scheduleGpuWarmup = undefined;
         loadController.abort();
         cancelScheduledProgressiveWorld(runtime);
-        clearProgressiveAttachmentQueue(runtime);
+        clearProgressiveAttachmentQueue(runtime, true);
         runtime.progressiveWorldWorker?.terminate();
         runtime.progressiveWorldWorker = undefined;
         runtime.progressiveWorldState = "idle";

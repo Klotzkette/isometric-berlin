@@ -55,8 +55,8 @@ const workerBytes = read("../src/progressiveWorld.worker.ts");
 const worker = ts.createSourceFile("progressiveWorld.worker.ts", workerBytes.toString(), ts.ScriptTarget.Latest, true);
 const factoryOptions: ts.ObjectLiteralExpression[] = [];
 function visit(node: ts.Node): void {
-  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "createIsometricCityCore") {
-    const options = node.arguments[4];
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "createProgressiveCityBuildings") {
+    const options = node.arguments[1];
     if (!options || !ts.isObjectLiteralExpression(options)) throw Error("Unrecognized worker constructor options");
     factoryOptions.push(options);
   }

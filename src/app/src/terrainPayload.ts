@@ -1,3 +1,4 @@
+import type { SurfaceTerrain } from "./surfaceTerrain";
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
 import { freezeStaticSceneTransforms } from "./staticSceneTransforms";
 import { GroundRunBuffer, type GroundRun } from "./groundRunBuffer";
@@ -297,7 +298,7 @@ export function groundTopSampler(
  * for the isometric plates, kerbs and quay coping.
  */
 export function smoothGroundTopSampler(
-  payload: VoxelPayload,
+  payload: SurfaceTerrain,
 ): (xOffset: number, zOffset: number) => number {
   const heights = payload.ground_height;
   const valueAt = (col: number, row: number): number =>

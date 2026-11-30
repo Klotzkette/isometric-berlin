@@ -158,3 +158,26 @@ test("drivers that report timeout indefinitely permit progressively spaced prese
   expect(d.deleted).toHaveLength(3);
   expect(d.gate.deferPresentation(true)).toBe(false);
 });
+
+test("progressive upload credit follows the city frame containing the new batch", () => {
+  const d = driver(), first = d.gate.nextFrame;
+  expect(d.gate.frameComplete(first)).toBeFalse();
+  d.gate.submitted();
+  const second = d.gate.nextFrame;
+  expect(second).toBe(first + 1);
+  d.setResult(d.gl.CONDITION_SATISFIED);
+  expect(d.gate.frameComplete(second)).toBeFalse();
+  expect(d.gate.frameComplete(first)).toBeTrue();
+  expect(d.gate.frameComplete(second)).toBeFalse();
+  d.gate.submitted();
+  expect(d.gate.frameComplete(second)).toBeTrue();
+  expect(d.totals()).toEqual([2, 2]);
+  expect(d.deleted).toHaveLength(2);
+});
+
+test("a driver that cannot acknowledge a frame immediately returns control to the ordinary worker", () => {
+  const d = driver(), frame = d.gate.nextFrame;
+  d.gl.fenceSync = () => null;
+  d.gate.submitted();
+  expect(d.gate.frameComplete(frame)).toBeTrue();
+});

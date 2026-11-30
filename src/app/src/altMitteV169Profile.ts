@@ -17,7 +17,7 @@ export { ALT_MITTE_V169_PRISM_IDS } from "./altMitteV169Ownership";
 type NativeNavigation = Pick<
   AltMitteV169Navigation,
   "legacyPrisms" | "nativeRoofCells" | "nativeRoofSpans"
->;
+> & { nativeRoofAt?: (x: number, z: number) => number | null };
 let nativeData: NativeNavigation | undefined;
 let nativeLoading: Promise<void> | undefined;
 const preparedNativeData = (): NativeNavigation => {
@@ -53,7 +53,7 @@ export function prepareAltMitteV169Navigation(): void {
 /** The existing native-world preload is the only production caller. */
 export function preloadAltMitteV169NativeNavigation(): Promise<void> {
   if (!nativeLoading) {
-    nativeLoading = import("./data/altMitteV169NativeNavigationData")
+    nativeLoading = import("./data/liveAltMitteNativeNavigation")
       .then((module) => {
         const data = module.default as NativeNavigation;
         if (
@@ -92,7 +92,8 @@ export function altMitteV169RoofAt(
   native = false,
 ): number | null {
   if (hasOldStelenfeldFloor(x, z, native)) return null;
-  const roof = preparedNavigation().roofAt(x, z, native);
+  const nativeRoofAt = native ? nativeData?.nativeRoofAt : undefined;
+  const roof = nativeRoofAt ? nativeRoofAt(x, z) : preparedNavigation().roofAt(x, z, native);
   return correctedSpringerRoofAtV215(x, z, native,
     correctedHospitalRoofAtV215(x, z, native, native ? retainedMallNativeRoofV385(x, z, roof) : roof));
 }

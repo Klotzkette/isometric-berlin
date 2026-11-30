@@ -1,3 +1,6 @@
+import type { RoadEntry } from "./binaryRoadBatchesV376";
+export type { RoadEntry } from "./binaryRoadBatchesV376";
+import type { SurfaceTerrain } from "./surfaceTerrain";
 import type { NordbahnhofDrawnCuts } from "./NordbahnhofPublicAccess";
 import {
   PLAZA_FACADE_DETAIL_ZONES,
@@ -162,6 +165,9 @@ export type ProgressiveWorldWorkerInput =
   | (ProgressiveWorldWorkerInputBase & {
       /** Mobile fetches source in-worker; no large decoded graph is cloned. */
       detailProfile: "mobile";
+      surfaceTerrain?: SurfaceTerrain;
+      externalRoadFrames?: boolean;
+      surfacePreludeComplete?: boolean;
       mobileSource?: MobileBuildingSource;
       prismUrl: string;
       requestedBatchIds?: readonly string[];
@@ -178,9 +184,16 @@ export type ProgressiveWorldWorkerControl = {
   viewRevision: number;
 };
 
+export type ProgressiveRoadFrameControl =
+  | { type: "road-frame"; entry: RoadEntry; bytes: Uint8Array<ArrayBuffer> }
+  | { type: "road-end" };
+
+export type ProgressiveRoadStart = { type: "road-start"; terrain: SurfaceTerrain; invalidenGroundV371?: boolean };
+
 export type ProgressiveWorldWorkerMessage =
   | ProgressiveWorldWorkerInput
-  | ProgressiveWorldWorkerControl;
+  | ProgressiveWorldWorkerControl
+  | ProgressiveRoadFrameControl;
 
 export type ProgressiveWorldBatchKind = "buildings" | "surfaces";
 export type ProgressiveWorldState = "complete" | "failed" | "idle" | "loading";
@@ -202,6 +215,7 @@ export type ProgressiveWorldWorkerOutput =
       build_ms: number;
       id: string;
       kind: ProgressiveWorldBatchKind;
+      transferBytes?: number;
       object: TransferObject3D;
       replaces?: string;
       type: "batch";
@@ -212,6 +226,9 @@ export type ProgressiveWorldWorkerOutput =
       pretriangulated: boolean;
       type: "complete";
     }
+  | { type: "road-ready"; url: string }
+  | { type: "roads-complete" }
+  | { type: "buildings-settled"; viewRevision: number; mobileSource?: MobileBuildingSource }
   | { type: "settled"; viewRevision: number; mobileSource?: MobileBuildingSource }
   | { message: string; type: "error" };
 

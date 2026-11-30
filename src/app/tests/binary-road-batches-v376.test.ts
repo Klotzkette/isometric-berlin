@@ -166,6 +166,52 @@ test("a misdirected partial HTTP response is rejected before its bytes reach the
   await expect(iterator.next()).rejects.toThrow("Content-Range");
 });
 
+test("range-ignoring hosts serve only the near arrival and do not reread the full city for optional roads", async () => {
+  const { fetchArrivalRoadsV376 } = await import("../src/arrivalRoadRangesV376");
+  const ids = records.map(row => row.id);
+  let requests = 0;
+  const fetcher: typeof fetch = async () => { requests++; return new Response(bytes); };
+  const url = "https://example.com/optional-roads-no-range.bin";
+  const load = async (completed: string[]) => {
+    const result: string[] = [];
+    for await (const row of fetchArrivalRoadsV376(url, ids, new Set(completed), new AbortController().signal, fetcher, [ids[0]])) result.push(row.id);
+    return result;
+  };
+  expect(await load([])).toEqual([ids[0]]);
+  expect(await load([ids[0]])).toEqual([]);
+  expect(requests).toBe(1);
+});
+
+test("wide-view priority and retries bound optional geometry, and the complete stream retains every road", async () => {
+  const { fetchArrivalRoadsV376 } = await import("../src/arrivalRoadRangesV376");
+  const rows = Array.from({ length: 9 }, (_, i) => ({
+    id: `restored-kerbs-${i}-0`, kind: "kerbs",
+    xz: Buffer.alloc(65536 + (i === 1 ? 16 : 0), i).toString("base64"),
+  }));
+  const { bytes: packed } = await packBinaryRoads([{ ...header, batch_count: rows.length }, ...rows].map(r => JSON.stringify(r)).join("\n"));
+  const ids = rows.map(r => r.id);
+  const fetcher: typeof fetch = async (_url, init) => {
+    const [, start, last] = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init?.headers).get("Range")!)!;
+    const first = Number(start), end = Math.min(Number(last), packed.length - 1);
+    return new Response(packed.subarray(first, end + 1), { status: 206,
+      headers: { "Content-Range": `bytes ${first}-${end}/${packed.length}` } });
+  };
+  const priority = async (resident: string[]) => {
+    const loaded: string[] = [];
+    for await (const batch of fetchArrivalRoadsV376("https://example.com/capped-kerbs.bin", ids, new Set(resident),
+      new AbortController().signal, fetcher, [ids[0]])) {
+      expect(Buffer.from(batch.xz).toString("base64")).toBe(rows.find(r => r.id === batch.id)!.xz);
+      loaded.push(batch.id);
+    }
+    return loaded;
+  };
+  const first = await priority([]);
+  expect(first).toEqual([ids[0], ...ids.slice(2, 7)]);
+  expect(await priority(first.slice(0, 3))).toEqual(first.slice(3));
+  const remaining = await collect(stream(packed), new Set(first));
+  expect([...first, ...remaining.map(row => row.id)].sort()).toEqual(ids.slice().sort());
+});
+
 test("a ready road frame arrives independently, with retry and cancellation scoped to its peer", async () => {
   const { fetchArrivalRoadsV376 } = await import("../src/arrivalRoadRangesV376");
   const first = 4 + bytes.readUInt32LE();

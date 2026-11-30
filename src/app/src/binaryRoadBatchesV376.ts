@@ -73,12 +73,17 @@ export async function decodeRoadFrame(row: RoadEntry, frame: Uint8Array): Promis
 
 /** A cached response can arrive in one chunk. Borrow whole frames in place and
  * copy only when a network boundary falls inside a frame. */
-export async function* binaryRoadBatches(
+export async function* encodedRoadFrames(
   body: ReadableStream<Uint8Array>,
   completed: ReadonlySet<string>,
   select?: (entries: readonly RoadEntry[], dataStart: number) => ReadonlySet<string>,
-): AsyncGenerator<RoadWordBatch> {
+  signal?: AbortSignal,
+  directory?: (entries: RoadEntry[], header: Uint8Array) => Promise<void> | void,
+): AsyncGenerator<{ entry: RoadEntry; bytes: Uint8Array }> {
   const reader = body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => {}); };
+  signal?.addEventListener("abort", cancel, { once: true });
+  if (signal?.aborted) cancel();
   let pending: Uint8Array = new Uint8Array();
   async function refill(): Promise<boolean> {
     while (!pending.length) {
@@ -110,19 +115,32 @@ export async function* binaryRoadBatches(
     const prefix = await take(4);
     const length = new DataView(prefix.buffer, prefix.byteOffset, 4).getUint32(0, true);
     if (!length || length > MAX_DIRECTORY_BYTES) throw new Error("Invalid road directory length");
-    const entries = readRoadDirectory(await take(length));
+    const header = await take(length);
+    const entries = readRoadDirectory(header);
+    if (directory) await directory(entries, header);
     const selected = select?.(entries, 4 + length);
     let remaining = selected?.size;
     if (remaining === 0) return;
     for (const entry of entries) {
       const frame = await take(entry[4]);
       if (selected && !selected.has(entry[0])) continue;
-      if (!completed.has(entry[0])) yield await decodeRoadFrame(entry, frame);
+      if (!completed.has(entry[0])) yield { entry, bytes: frame };
       if (remaining !== undefined && --remaining === 0) return;
     }
     if (await refill()) throw new Error("Trailing road data");
   } finally {
+    signal?.removeEventListener("abort", cancel);
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();
+  }
+}
+
+export async function* binaryRoadBatches(
+  body: ReadableStream<Uint8Array>,
+  completed: ReadonlySet<string>,
+  select?: (entries: readonly RoadEntry[], dataStart: number) => ReadonlySet<string>,
+): AsyncGenerator<RoadWordBatch> {
+  for await (const { entry, bytes } of encodedRoadFrames(body, completed, select)) {
+    yield await decodeRoadFrame(entry, bytes);
   }
 }

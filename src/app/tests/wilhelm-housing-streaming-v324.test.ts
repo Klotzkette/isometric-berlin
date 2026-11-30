@@ -2,7 +2,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { BufferGeometry, Group, Mesh, OrthographicCamera } from "three";
 import {
-  createSurroundingCity, disposeSurroundingCityRoot,
+  createSurroundingCity, disposeSurroundingCityRoot, SURROUNDING_CITY_SCAN_MS,
   type SurroundingCity, type SurroundingCityManifest, type SurroundingCityOptions,
 } from "../src/SurroundingCity";
 import {
@@ -188,6 +188,42 @@ test("an unrelated resident never polls the complete Wilhelm gate", async () => 
     await city.ready; await until(() => !city.pending && city.residentChunkCount === 1);
     for (clock = 1000; clock < 4000; clock += 1000) city.refresh(clock);
     expect(samples).toBe(0); expect(indices(resident(city))).toEqual([0, 1, 2, 3, 4, 5]);
+  } finally { city.dispose(); }
+});
+
+test("idle ticks share the district deadline while a real frame checks the live Wilhelm front immediately", async () => {
+  const f = fixture(), focus = { x: 256, z: 256 };
+  let clock = 0, samples = 0, ready = true;
+  const city = createSurroundingCity({ ...f.options, now: () => clock,
+    wilhelmHousingV324: () => { samples++; return ready; } });
+  try {
+    await city.ready; await until(() => !city.pending && city.residentChunkCount === 1);
+    clock = 1000;
+    city.refresh(clock, focus);
+    const admitted = [0, 0, 0, 3, 4, 5];
+    expect(indices(resident(city))).toEqual(admitted);
+    samples = 0;
+    for (let i = 0; i < 60; i++) city.refresh(++clock, focus);
+    expect(samples).toBe(60);
+    samples = 0;
+    for (let i = 0; i < 60; i++) city.refresh(++clock, focus, "idle");
+    expect(samples).toBe(0);
+    city.refresh(++clock, { x: 260, z: 256 }, "idle");
+    expect(samples).toBe(1);
+    ready = false;
+    city.refresh(++clock, focus);
+    expect(city.residentChunkCount).toBe(0);
+    await until(() => !city.pending && city.residentChunkCount === 1);
+    expect(indices(resident(city))).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(city.navigationTiles[0].nav).toEqual(f.packets.get(ids[0])!.nav);
+    ready = true;
+    city.refresh(clock + SURROUNDING_CITY_SCAN_MS - 1, focus, "idle");
+    expect(city.residentChunkCount).toBe(1);
+    clock += SURROUNDING_CITY_SCAN_MS;
+    city.refresh(clock, focus, "idle");
+    expect(city.residentChunkCount).toBe(0);
+    await until(() => !city.pending && city.residentChunkCount === 1);
+    expect(indices(resident(city))).toEqual(admitted);
   } finally { city.dispose(); }
 });
 

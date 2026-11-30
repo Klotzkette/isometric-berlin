@@ -97,15 +97,23 @@ async function directoryFor(url: string, signal: AbortSignal, fetcher: typeof fe
 
 /** On Pages and in the offline packages each request reads just one gzip frame.
  * A plain HTTP server may return 200: use one stream for the selected interval. */
-export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[], completed: ReadonlySet<string>, signal: AbortSignal, fetcher: typeof fetch = fetch): AsyncGenerator<RoadWordBatch> {
+export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[], completed: ReadonlySet<string>, signal: AbortSignal, fetcher: typeof fetch = fetch, nearIds: readonly string[] = ids): AsyncGenerator<RoadWordBatch> {
   const pending = ids.filter(id => !completed.has(id));
   if (!pending.length) return;
   const dir = await directoryFor(url, signal, fetcher);
   if ("body" in dir || !dir.supportsRanges) {
+    // A server returning the full file has one ordinary background stream.
+    // Its arrival reader may still fetch the original near paving, but never
+    // start another full-body transfer for speculative camera-frustum roads.
+    const near = nearIds.filter(id => !completed.has(id));
+    if (!near.length) {
+      if ("body" in dir) await dir.body.cancel();
+      return;
+    }
     let body: ReadableStream<Uint8Array>;
     if ("body" in dir) body = dir.body;
     else {
-      if (!pending.some(id => dir.frames.has(id) && !completed.has(id))) return;
+      if (!near.some(id => dir.frames.has(id) && !completed.has(id))) return;
       const response = await fetcher(url, { signal });
       if (!response.ok || !response.body) {
         void response.body?.cancel().catch(() => undefined);
@@ -116,7 +124,7 @@ export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[]
     const select = (entries: readonly RoadEntry[], offset: number) => {
       signal.throwIfAborted();
       const { frames } = cacheDirectory(url, entries, offset, false);
-      return new Set(pending.filter(id => frames.has(id) && !completed.has(id)));
+      return new Set(near.filter(id => frames.has(id) && !completed.has(id)));
     };
     for await (const batch of binaryRoadBatches(body, completed, select)) {
       signal.throwIfAborted();
@@ -126,7 +134,20 @@ export async function* fetchArrivalRoadsV376(url: string, ids: readonly string[]
   }
   // Overlap two network reads and decode in arrival order, one at a time.
   // The exact pavement can be shown while its neighbouring frame retries.
-  const frames = pending.flatMap(id => dir.frames.get(id) ?? []);
+  let optionalBytes = 2 * 1024 * 1024;
+  const frames = ids.flatMap(id => {
+    const frame = dir.frames.get(id);
+    if (!frame) return [];
+    if (!nearIds.includes(id)) {
+      const [, kind, coordinates, indices] = frame.entry;
+      const bytes = kind === "kerbs" ? 6 * coordinates : 1.5 * coordinates + indices;
+      if (bytes > optionalBytes || bytes > 384 * 1024) return [];
+      optionalBytes -= bytes;
+    }
+    // Account for completed optional frames before admission too, so retrying
+    // exactly the same view cannot widen the byte budget.
+    return completed.has(id) ? [] : [frame];
+  });
   for (let i = 0; i < frames.length; i += 2) {
     signal.throwIfAborted();
     const pair = frames.slice(i, i + 2).filter(({ entry }) => !completed.has(entry[0]));

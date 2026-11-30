@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import type { Plugin } from "vite";
 import { encodeLosslessBase85 } from "./src/losslessGzipBase85";
@@ -126,6 +127,13 @@ export function losslessRestoredRoadSurfacesV346(): Plugin {
     enforce: "pre",
     apply: "build",
     async load(id) {
+      if (id.replaceAll("\\", "/").endsWith("/src/mobileRoadDemandSource.ts")) {
+        const source = await readFile(join(dirname(id), "data/restoredRoadSurfaces.ndjson.txt"));
+        // mobile-road-demand.test.ts checks the spatial envelope over every
+        // original coordinate. A different survey keeps ordinary scheduling.
+        const surveyed = sha(source) === "75427309f0b7b80485be7ec2df5dcdc097911c44096634e7c776054de559fd8a";
+        return `export const mobileRoadDemandSource = ${surveyed};`;
+      }
       if (!id.replaceAll("\\", "/").endsWith("/src/data/restoredRoadSurfaces.ndjson.txt?url")) return;
       const { bytes, receipt } = await packBinaryRoads(await readFile(id.slice(0, -4), "utf8"));
       const reference = this.emitFile({ type: "asset", name: "restoredRoadSurfaces-v376.bin", source: bytes });

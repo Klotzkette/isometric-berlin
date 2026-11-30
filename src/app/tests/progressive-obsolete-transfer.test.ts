@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import type { ProgressiveWorldWorkerOutput } from "../src/progressiveWorld";
 import { serializeObject3DForTransfer } from "../src/transferableObject3D";
+import { createProgressiveUploadPacer } from "../src/progressiveUploadPacer";
 import { progressiveCoverageHost } from "./helpers/progressiveCoverageHost";
 
 type Batch = Extract<ProgressiveWorldWorkerOutput, { type: "batch" }>;
@@ -124,4 +125,84 @@ test("wanted building and new surface transfers still decode and wait for backin
       expect(f.disposals).toEqual([]);
     } finally { f.host.dispose(); }
   }
+});
+
+
+test("the attached touch mesh is visible immediately and only the current worker receives its GPU-paced ACK", () => {
+  for (const replaceWorker of [false, true]) {
+    const f = fixture(true);
+    try {
+      let completed = 3;
+      const pacer = createProgressiveUploadPacer({
+        get nextFrame() { return completed + 1; },
+        frameComplete: frame => frame <= completed,
+      }, () => 0);
+      Object.assign(f.host.runtime, {
+        firstCityFrameRendered: true, presentationReady: true, progressiveUploadPacer: pacer,
+      });
+      const message = packet("buildings-1");
+      message.transferBytes = 2_000_000;
+      f.host.attach(message);
+      expect(f.host.runtime.progressiveWorldBatches[0].parent).toBe(f.world);
+      expect(f.previews[0].visible).toBeFalse();
+      f.host.finishBacking();
+      expect(f.host.acknowledged).toEqual([]);
+      if (replaceWorker) Object.assign(f.host.runtime, {progressiveWorldWorker: {}});
+      completed = 4;
+      pacer.advance();
+      expect(f.host.acknowledged).toEqual(replaceWorker ? [] : ["buildings-1"]);
+    } finally { f.host.dispose(); }
+  }
+});
+
+test("a parked batch awaiting GPU credit releases its transferred packet", async () => {
+  const f = fixture(true);
+  try {
+    const pacer = createProgressiveUploadPacer({nextFrame: 1, frameComplete: () => false}, () => 0);
+    Object.assign(f.host.runtime, {coarsePointer: true, firstCityFrameRendered: true, presentationReady: true, progressiveUploadPacer: pacer});
+    function transfer() {
+      const message = packet("buildings-1");
+      message.transferBytes = 2_000_000;
+      const geometry = message.object.children[0].geometry!;
+      geometry.userData.exactIndexPending = false;
+      const packetRef = new WeakRef(message);
+      const transferredPositions = new WeakRef(geometry.attributes.position.array);
+      f.host.attach(message);
+      return {packetRef, transferredPositions};
+    }
+    const {packetRef, transferredPositions} = transfer();
+    f.host.finishBacking();
+    // Weak references created during this JS job stay live until it ends.
+    await Bun.sleep(0);
+    Bun.gc(true);
+    expect(packetRef.deref()).toBeUndefined();
+    expect(transferredPositions.deref()).toBeUndefined();
+    const mesh = f.host.runtime.progressiveWorldBatches[0].children[0] as Mesh;
+    expect(mesh.geometry.getAttribute("position").count).toBe(24);
+    expect(f.host.acknowledged).toEqual([]);
+    expect(f.host.runtime.progressiveWorldBatches[0].parent).toBe(f.world);
+  } finally { f.host.dispose(); }
+});
+
+test("normal mobile startup retains the verified district input across a hidden-tab pause and resumes the exact source", () => {
+  const world = new Group(), host = progressiveCoverageHost(viewerSource, world, true);
+  try {
+    host.pause();
+    const input = host.runtime.progressiveWorldInput;
+    if (!input || input.detailProfile !== "mobile") throw Error("missing mobile fixture");
+    input.surfaceTerrain = {cell_m:1, grid:{min_x_idx:0,min_z_idx:0}, ground_height:{cols:1,rows:1,stride_cells:1,y_dm:new Int16Array([0])}} as any;
+    host.restart();
+    expect(host.builds[0]).toMatchObject({externalRoadFrames:true,surfacePreludeComplete:false});
+    const receipt={prisms:{buildings:[]},packets:new Map(),defaultWanted:[]} as any;
+    (host.worker as any).onmessage({data:{type:"buildings-settled",mobileSource:receipt,viewRevision:0}});
+    expect(input.mobileSource).toBe(receipt);
+    const before = (host.runtime as any).mobileRoadSnapshot;
+    host.pause();
+    expect(host.runtime.progressiveWorldState).toBe("idle");
+    expect(host.runtime.progressiveWorldWorker).toBeUndefined();
+    host.restart();
+    expect(host.builds[1]).toMatchObject({externalRoadFrames:true,mobileSource:receipt});
+    expect((host.runtime as any).mobileRoadSnapshot).toBe(before);
+    expect(host.warnings).toEqual([]);
+  } finally { host.pause(); host.dispose(); }
 });

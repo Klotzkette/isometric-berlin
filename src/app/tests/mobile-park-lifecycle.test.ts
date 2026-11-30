@@ -23,6 +23,18 @@ if (!dispose) throw new Error("Missing production park disposal");
 const attach = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === "attachProgressiveWorldMessage") as ts.FunctionDeclaration | undefined;
 const settled = attach?.body?.statements.find(node => ts.isIfStatement(node) && node.expression.getText(parsed) === 'message.type === "settled"');
 if (!settled) throw new Error("Missing production progressive settled handler");
+const resumeParkGuards: ts.IfStatement[] = [];
+function findResumeParkGuards(node: ts.Node): void {
+  if (ts.isIfStatement(node) && ts.isBlock(node.thenStatement) &&
+      node.thenStatement.statements.length === 1 &&
+      node.thenStatement.statements[0].getText(parsed) === "runtime.startDeferredDetails();" &&
+      node.expression.getText(parsed).includes("isoWorldIntentActive(runtime)")) {
+    resumeParkGuards.push(node);
+  }
+  ts.forEachChild(node, findResumeParkGuards);
+}
+findResumeParkGuards(parsed);
+if (resumeParkGuards.length !== 2) throw new Error("Missing mode or visibility park resumption guard");
 const beginning = source.indexOf("let deferredDetailsStarted = false;");
 const ending = source.indexOf("runtime.tunnel = createTunnel", beginning);
 if (beginning < 0 || ending < 0) throw new Error("Missing production deferred park lifecycle");
@@ -37,6 +49,8 @@ const compiled = ts.transpileModule(`
     ${settled.getText(parsed)}
   }
   function completeSecondarySetup() { ${source.slice(terminalBeginning, terminalEnding)} }
+  function resumeMode() { ${resumeParkGuards[0].getText(parsed)} }
+  function resumeVisibility() { ${resumeParkGuards[1].getText(parsed)} }
 `, {
   compilerOptions: { target: ts.ScriptTarget.ES2022 },
 }).outputText;
@@ -81,7 +95,8 @@ function host(options: {
   const runtime = {
     coarsePointer: options.mobile !== false, disposed: false, contextLost: false,
     isoWorld: new Group(), lightingMode: "day",
-    progressiveWorldState: options.deferStarterInstallation ? "loading" : "complete", progressiveWorldInput: undefined,
+    progressiveWorldState: options.deferStarterInstallation ? "loading" : "complete", progressiveWorldInput: undefined as object | undefined,
+    mobileRoadSnapshot: { viewReady: false },
     mobileBuildingViewRevision: 0, isoWorldState: "ready",
     progressiveWorldStartCancel: undefined, districtPathTerrainAt: undefined,
     sceneRootUrl: new URL("https://test.invalid/mesh/"), parkDetails: previous,
@@ -177,7 +192,7 @@ function host(options: {
     objectMaterialsIncludingTransferredAlternates, releaseMinecraftMaterialBindings, unpaintedCanvas,
   };
   const lifecycle = new Function(...Object.keys(bindings), `${compiled}; return {
-    installStarter, deliverSettled, completeSecondarySetup,
+    installStarter, deliverSettled, completeSecondarySetup, resumeMode, resumeVisibility,
     dispose: () => disposeObject3D(runtime, scene),
   };`)(...Object.values(bindings));
   if (!options.deferStarterInstallation) lifecycle.installStarter();
@@ -195,6 +210,8 @@ function host(options: {
     installStarter: () => lifecycle.installStarter(),
     async settle() { lifecycle.deliverSettled(); await flushTasks(); },
     async completeSecondarySetup() { lifecycle.completeSecondarySetup(); await flushTasks(); },
+    async resumeMode() { lifecycle.resumeMode(); await flushTasks(); },
+    async resumeVisibility() { lifecycle.resumeVisibility(); await flushTasks(); },
     async start() { runtime.startDeferredDetails(); await flushTasks(); },
     dispose: () => { watch(); lifecycle.dispose(); },
   };
@@ -330,6 +347,44 @@ test("terminal secondary setup still waits while progressive mobile construction
   expect(h.warnings).toHaveLength(0);
   h.dispose();
 });
+
+for (const interrupt of ["background", "family"] as const) {
+  test(`a dormant road stream preserves park trees and paths on real ${interrupt} resumption`, async () => {
+    const h = host({ deferStarterInstallation: true, interrupt });
+    // The camera has all of its requested roads before secondary setup starts.
+    // Certified roads outside this view still leave the global stream open.
+    h.runtime.mobileRoadSnapshot.viewReady = true;
+    h.runtime.progressiveWorldInput = {};
+    h.installStarter();
+    await h.completeSecondarySetup();
+    expect(h.runtime.progressiveWorldState).toBe("loading");
+    expect(h.fetches).toBe(1);
+    expect(h.staged).toHaveLength(1);
+    expect(h.staged[0].children).toHaveLength(0);
+    expect(h.runtime.parkDetails).toBe(h.previous);
+    await h.resumeMode();
+    await h.resumeVisibility();
+    expect(h.fetches).toBe(1);
+    if (interrupt === "background") {
+      h.document.hidden = false;
+      await h.resumeVisibility();
+    } else {
+      h.runtime.lightingMode = "day";
+      await h.resumeMode();
+    }
+    expect(h.runtime.progressiveWorldState).toBe("loading");
+    expect(h.runtime.parkDetails).toBe(h.staged[1]);
+    expect(h.scene.children).toEqual([h.staged[1]]);
+    expect(h.runtime.parkDetails.userData.treeCount).toBe(1);
+    expect(h.runtime.parkDetails.userData.pathCount).toBe(1);
+    await h.resumeVisibility();
+    await h.resumeMode();
+    expect(h.fetches).toBe(2);
+    expect(h.obstacleWrites).toBe(1);
+    expect(h.warnings).toHaveLength(0);
+    h.dispose();
+  });
+}
 
 test("terminal secondary setup does not allocate a drawn park for native Minecraft", async () => {
   const h = host({ deferStarterInstallation: true });

@@ -278,7 +278,7 @@ function collectTransfers(
 /** Serialize only compact metadata; every large typed array is zero-copy. */
 export function serializeObject3DForTransfer(root: Object3D): {
   object: TransferObject3D;
-  transfers: Transferable[];
+  transfers: ArrayBuffer[];
 } {
   // Structured clone preserves repeated descriptor references, so shared unit
   // shapes and day/night materials remain shared on the receiving GPU too.

@@ -12101,7 +12101,15 @@ export function createIsometricCityCore(
   surfaces?: SurfacePayload | null,
   options: IsometricCityBuildOptions = {},
 ): Group {
-  const steps = createIsometricCityCoreStepsV309(prisms, ground, tunnel, surfaces, options);
+  return finishCityCore(createIsometricCityCoreStepsV309(prisms, ground, tunnel, surfaces, options));
+}
+
+/** A progressive geometry worker builds prism packets without the city's terrain sources. */
+export function createProgressiveCityBuildings(prisms: PrismPayload, options: IsometricCityBuildOptions): Group {
+  return finishCityCore(buildCityPrisms(prisms, options));
+}
+
+function finishCityCore(steps: Generator<void, Group>): Group {
   for (;;) {
     const next = steps.next();
     if (next.done) return next.value;
@@ -12116,6 +12124,17 @@ export function* createIsometricCityCoreStepsV309(
   options: IsometricCityBuildOptions = {},
   onCreate?: (root: Group) => void,
   onProgress?: (progress: CityBuildProgressV309) => void,
+): Generator<void, Group> {
+  return yield* buildCityPrisms(prisms, options, onCreate, onProgress,
+    group => addCoreGround(group, ground, tunnel, surfaces, options));
+}
+
+function* buildCityPrisms(
+  prisms: PrismPayload,
+  options: IsometricCityBuildOptions,
+  onCreate?: (root: Group) => void,
+  onProgress?: (progress: CityBuildProgressV309) => void,
+  addGround?: (group: Group) => Generator<void>,
 ): Generator<void, Group> {
   const group = new Group();
   group.name = "Drawn isometric city (LoD2 prisms + ink lines)";
@@ -13536,6 +13555,58 @@ export function* createIsometricCityCoreStepsV309(
   onProgress?.({ phase: "geometry", completed: 10, total: 11 });
   yield;
 
+  if (addGround) yield* addGround(group);
+  onProgress?.({ phase: "geometry", completed: 11, total: 11 });
+  yield;
+  // These exact retained Lehrter bodies keep their original source roofs;
+  // only the proved obsolete street fittings yield after their complete owner.
+  if (options.moabitMitteV300) {
+    const plan = prepareMoabitMitteV300CoreFittingRetirement(group, { sourceBodiesFiltered: true, buildings: options.buildings ?? prisms.buildings });
+    if (!plan || !plan.apply()) {
+      const materials = new Set<import("three").Material>();
+      group.traverse(object => {
+        const mesh = object as Mesh;
+        if (mesh instanceof InstancedMesh) mesh.dispose();
+        if (mesh.geometry) mesh.geometry.dispose();
+        for (const value of [mesh.material, object.userData.dayMaterial, object.userData.nightMaterial])
+          for (const material of Array.isArray(value) ? value : [value]) if (material?.isMaterial) materials.add(material);
+      });
+      group.clear(); for (const material of materials) material.dispose();
+      throw new Error("Incomplete exact Moabit street fitting transaction");
+    }
+    group.userData.moabitFittingSegmentsV300=plan.lineSegments;
+    group.userData.moabitFittingInstancesV300=plan.instances;
+  }
+  // Core terrain and building batches never change local poses. Append the
+  // authored context afterwards: it also contains the rotating Ensemble sign.
+  // Direct core meshes also have immutable attributes. Mark them for exact
+  // indexing at publication, after source-to-Minecraft conversions are done.
+  // Do not opt arbitrary landmark descendants or animated flags into this.
+  for (const object of group.children) {
+    if (object instanceof Mesh || object instanceof LineSegments) {
+      object.geometry.userData.exactIndexPending = true;
+    }
+  }
+  freezeStaticSceneTransforms(group);
+
+  completed = true;
+  return group;
+  } finally {
+    if (!completed) {
+      for (const geometry of new Set([...bodyGeometries, ...glassGeometries, ...edgeGeometries])) disposeScratch(geometry);
+    }
+  }
+}
+
+export { createIsometricCity, createIsometricCityStepsV309 } from "./standaloneIsometricCity";
+
+function* addCoreGround(
+  group: Group,
+  ground: VoxelPayload | null,
+  tunnel: TunnelPortalCourseInput | null | undefined,
+  surfaces: SurfacePayload | null | undefined,
+  options: IsometricCityBuildOptions,
+): Generator<void> {
   if (ground) {
     const insideTunnelApproach = tunnel
       ? createTunnelPortalApproachTester(tunnel, ground.cell_m / Math.SQRT2)
@@ -13736,49 +13807,7 @@ export function* createIsometricCityCoreStepsV309(
       group.add(createNorthernHumboldthafenRefinements(ground));
     }
   }
-  onProgress?.({ phase: "geometry", completed: 11, total: 11 });
-  yield;
-  // These exact retained Lehrter bodies keep their original source roofs;
-  // only the proved obsolete street fittings yield after their complete owner.
-  if (options.moabitMitteV300) {
-    const plan = prepareMoabitMitteV300CoreFittingRetirement(group, { sourceBodiesFiltered: true, buildings: options.buildings ?? prisms.buildings });
-    if (!plan || !plan.apply()) {
-      const materials = new Set<import("three").Material>();
-      group.traverse(object => {
-        const mesh = object as Mesh;
-        if (mesh instanceof InstancedMesh) mesh.dispose();
-        if (mesh.geometry) mesh.geometry.dispose();
-        for (const value of [mesh.material, object.userData.dayMaterial, object.userData.nightMaterial])
-          for (const material of Array.isArray(value) ? value : [value]) if (material?.isMaterial) materials.add(material);
-      });
-      group.clear(); for (const material of materials) material.dispose();
-      throw new Error("Incomplete exact Moabit street fitting transaction");
-    }
-    group.userData.moabitFittingSegmentsV300=plan.lineSegments;
-    group.userData.moabitFittingInstancesV300=plan.instances;
-  }
-  // Core terrain and building batches never change local poses. Append the
-  // authored context afterwards: it also contains the rotating Ensemble sign.
-  // Direct core meshes also have immutable attributes. Mark them for exact
-  // indexing at publication, after source-to-Minecraft conversions are done.
-  // Do not opt arbitrary landmark descendants or animated flags into this.
-  for (const object of group.children) {
-    if (object instanceof Mesh || object instanceof LineSegments) {
-      object.geometry.userData.exactIndexPending = true;
-    }
-  }
-  freezeStaticSceneTransforms(group);
-
-  completed = true;
-  return group;
-  } finally {
-    if (!completed) {
-      for (const geometry of new Set([...bodyGeometries, ...glassGeometries, ...edgeGeometries])) disposeScratch(geometry);
-    }
-  }
 }
-
-export { createIsometricCity, createIsometricCityStepsV309 } from "./standaloneIsometricCity";
 
 /** The browser loads the complete Alt-Mitte packet in its separate detail stage. */
 export function* createIsometricCityRuntimeStepsV359(

@@ -9,10 +9,11 @@ import { admitsPotsdamerCorridorCoreV288 } from "./PotsdamerCorridorV288Ownershi
 import { Group } from "three";
 import { canReplacePotsdamerSouthStationPhoto } from "./potsdamerStationPhotoOwnership";
 import { compactStaticGeometry } from "./compactStaticGeometry";
-import { createRestoredRoadSurfaceBatches } from "./restoredRoadSurfaces";
+import { ProgressiveRoadFrameWorker } from "./progressiveRoadFrameWorker";
+import { binaryRestoredRoadUrl, createRestoredRoadSurfaceBatches } from "./restoredRoadSurfaces";
 
 import {
-  createIsometricCityCore,
+  createProgressiveCityBuildings,
   createSmoothSurfaces,
   isInvalidenParkBasinV371,
   type PrismPayload,
@@ -20,6 +21,7 @@ import {
 } from "./IsometricCityWorld";
 import { smoothGroundTopSampler, WATER_TOP_Y } from "./terrainPayload";
 import type { VoxelPayload } from "./MinecraftVoxelWorld";
+import type { SurfaceTerrain } from "./surfaceTerrain";
 import {
   splitProgressiveBuildings,
   splitParkSurfaceFamily,
@@ -45,6 +47,7 @@ const workerScope = self as unknown as WorkerScope;
 const attachedBatchResolvers = new Map<string, () => void>();
 const attachedBatchPromises = new Map<string, Promise<void>>();
 let mobileDetailWorker: BuildingDetailWorker | undefined;
+let activeRoadFrames: ProgressiveRoadFrameWorker | undefined;
 let latestMobileView: Extract<ProgressiveWorldWorkerMessage, { type: "detail-view" }> | undefined;
 
 function removeEmptyGroups(root: Group): void {
@@ -56,7 +59,7 @@ function removeEmptyGroups(root: Group): void {
   }
 }
 
-async function postBatch(
+function postBatch(
   root: Group,
   kind: "buildings" | "surfaces",
   id: string,
@@ -79,6 +82,7 @@ async function postBatch(
       id,
       kind,
       object,
+      transferBytes: transfers.reduce((size, buffer) => size + buffer.byteLength, 0),
       replaces,
       type: "batch",
     },
@@ -91,7 +95,9 @@ async function postBatch(
   // Each of the two serial producers waits only for its own attachment. A
   // delayed surface ACK must not stall the building lane (or vice versa).
   // This bounds transfers to one packet per lane and two packets in total.
-  await attached;
+  // Return the receipt directly. The serialized descriptor graph and detached
+  // views leave this stack even when a slow GPU keeps the producer paused.
+  return attached;
 }
 
 async function waitForAttachedBatches(): Promise<void> {
@@ -127,28 +133,22 @@ async function loadJsonResponse(url: string, label: string): Promise<Response> {
   return response;
 }
 
-/** This scope ends after attachment; persistent building callbacks retain no terrain graph. */
-async function buildSurfaceFamilies(
-  input: ProgressiveWorldWorkerInput,
-  completedBatchIds: ReadonlySet<string>,
+async function loadSurfaceTerrain(url: string): Promise<SurfaceTerrain> {
+  const response = await loadJsonResponse(url, "Ground context");
+  const source = await response.json() as VoxelPayload;
+  source.ground_rows = [];
+  const { cell_m, grid, ground_height, water_top_y_m } = source;
+  return { cell_m, grid, ground_height, water_top_y_m };
+}
+
+function externalRoadUrl(input: ProgressiveWorldWorkerInput): string | undefined {
+  return input.detailProfile === "mobile" && input.surfaceTerrain && input.externalRoadFrames ? binaryRestoredRoadUrl() : undefined;
+}
+
+async function buildSurfacePrelude(
+  input: ProgressiveWorldWorkerInput, completedBatchIds: ReadonlySet<string>,
+  ground: SurfaceTerrain, surfacesResponse: Response, simson: boolean,
 ): Promise<void> {
-  const groundPromise = loadJsonResponse(
-    input.groundUrl,
-    "Ground context",
-  );
-  const surfacesPromise = loadJsonResponse(
-    input.surfacesUrl,
-    "Surface polygon",
-  );
-  const [groundResponse, surfacesResponse] = await Promise.all([
-    groundPromise,
-    surfacesPromise,
-  ]);
-  const ground = (await groundResponse.json()) as VoxelPayload;
-  // Smooth surfaces and restored roads need only the height grid. Retire this
-  // worker-owned raster graph before parsing surfaces or waiting for uploads.
-  const simson = admitsSimsonGroundV375(ground);
-  ground.ground_rows = [];
   const surfaces = (await surfacesResponse.json()) as SurfacePayload;
   const terrainSample = smoothGroundTopSampler(ground);
   const terrainAt = (x: number, z: number): number =>
@@ -230,6 +230,34 @@ async function buildSurfaceFamilies(
   await postSurfacePayload(markingPayload, "surface-lane-markings");
   surfaces.lane_markings = [];
   await yieldWorker();
+}
+
+/** The heavyweight worker can resume past completed parks and markings, or fall
+ * back to its direct street reader without repeating any attached geometry. */
+async function buildSurfaceFamilies(
+  input: ProgressiveWorldWorkerInput,
+  completedBatchIds: ReadonlySet<string>,
+): Promise<void> {
+  const mobile = input.detailProfile === "mobile" ? input : undefined;
+  const [ground, surfacesResponse] = await Promise.all([
+    mobile?.surfaceTerrain ?? loadSurfaceTerrain(input.groundUrl),
+    mobile?.surfacePreludeComplete ? undefined : loadJsonResponse(input.surfacesUrl, "Surface polygon"),
+  ]);
+  const simson = admitsSimsonGroundV375(ground);
+  if (surfacesResponse) await buildSurfacePrelude(input, completedBatchIds, ground, surfacesResponse, simson);
+  const url = externalRoadUrl(input);
+  if (url) {
+    activeRoadFrames = new ProgressiveRoadFrameWorker();
+    try {
+      await activeRoadFrames.run(ground, input.invalidenGroundV371,
+        () => workerScope.postMessage({ type: "road-ready", url }),
+        (root, id, started) => postBatch(root, "surfaces", id, started));
+    } finally {
+      activeRoadFrames = undefined;
+    }
+    await waitForAttachedBatches();
+    return;
+  }
   let roadStartedAt = performance.now();
   for await (const { id, root } of createRestoredRoadSurfaceBatches(ground, completedBatchIds, input.invalidenGroundV371)) {
     if (simson) applySimsonCutsV375(root,id);
@@ -282,6 +310,7 @@ async function build(input: ProgressiveWorldWorkerInput): Promise<void> {
   const { prisms, packets, defaultWanted, chancelleryCanopySourceV289, moabitMitteV300, westKiezV302,
     historicDomV288, potsdamerCorridorV288, stationPhotoAdmitted, northPavilionAdmitted } = source;
   let sendSource = input.detailProfile === "mobile" && !restored;
+  const reportsBuildingLane = !input.surfacesComplete && !!externalRoadUrl(input);
   await yieldWorker();
   let surfacesReady = false;
   let failed = false;
@@ -301,7 +330,7 @@ async function build(input: ProgressiveWorldWorkerInput): Promise<void> {
     build: async (id) => {
       const startedAt = performance.now();
       const buildings = PackedBuildingDistrictStore.read(packets, id);
-      const root = createIsometricCityCore(prisms, null, null, null, {
+      const root = createProgressiveCityBuildings(prisms, {
         buildings, includeContext: false, smoothSurfaces: null,
         // Never retire this source when its main-thread replacement was rejected.
         hbfCirculationV291: input.hbfCirculationV291 === true,
@@ -325,7 +354,16 @@ async function build(input: ProgressiveWorldWorkerInput): Promise<void> {
         id.replace("buildings-", "buildings-preview-"));
       await yieldWorker();
     },
-    settled: (viewRevision) => { settledRevision = viewRevision; publishSettled(); },
+    settled: (viewRevision) => {
+      settledRevision = viewRevision;
+      if (reportsBuildingLane && viewRevision === latestMobileView?.viewRevision) {
+        workerScope.postMessage(sendSource
+          ? { type: "buildings-settled", viewRevision, mobileSource: source }
+          : { type: "buildings-settled", viewRevision });
+        sendSource = false;
+      }
+      publishSettled();
+    },
     failed: (error) => {
       failed = true;
       workerScope.postMessage({ type: "error", message: error instanceof Error ? error.message : String(error) });
@@ -350,6 +388,10 @@ async function build(input: ProgressiveWorldWorkerInput): Promise<void> {
 }
 
 workerScope.onmessage = (event): void => {
+  if (event.data.type === "road-frame" || event.data.type === "road-end") {
+    activeRoadFrames?.accept(event.data);
+    return;
+  }
   if (event.data.type === "detail-view") {
     if (latestMobileView && event.data.viewRevision < latestMobileView.viewRevision) return;
     latestMobileView = event.data;

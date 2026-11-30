@@ -1,9 +1,14 @@
+import { claimAttachedArrivalRoads } from "../../src/arrivalRoadViewV376";
 import { bindHbfForecourtFinishV354 } from "../../src/HbfForecourtFinishV354";
 import { bindGroundFinishV348 } from "../../src/GroundFinishV348";
 import { createWaterRipplesV348 } from "../../src/WaterRipplesV348";
 import { showArrivalPavingPreviewV376, takeMittePathPreviewV375 } from "../../src/mittePathArrivalV375";
 import { compactStaticGeometry } from "../../src/compactStaticGeometry";
 import type { ArrivalRoadV376, createArrivalRoadViewV376 } from "../../src/arrivalRoadViewV376";
+import { createMobileProgressiveWorker } from "../../src/mobileProgressiveWorker";
+import { createMobileRoadDemand } from "../../src/mobileRoadDemand";
+import { ProgressiveRoadFrameSource } from "../../src/progressiveRoadFrameSource";
+import { createVisibleArrivalRoads } from "../../src/visibleArrivalRoads";
 import { interleaveStaticGeometry } from "../../src/interleaveStaticGeometry";
 import { retainedBuildingDetailIds } from "../../src/buildingDetailResidency";
 import { cutRosenthalerPresentationV228 } from "../../src/RosenthalerSurfaceAperturesV228";
@@ -11,7 +16,7 @@ import { cutUbahnPresentationV261 } from "../../src/UbahnSurfaceAperturesV261";
 import { cutUbahnPresentationV281 } from "../../src/UbahnSurfaceAperturesV281";
 import ts from "typescript";
 import {
-  Group, InstancedMesh, Line, LineSegments, Material, Mesh, Points, Texture,
+  Group, InstancedMesh, Line, LineSegments, Material, Matrix4, Mesh, Points, Texture,
   type Object3D,
 } from "three";
 import { setIsoNightPresentation } from "../../src/IsometricCityWorld";
@@ -54,7 +59,7 @@ export function progressiveCoverageHost(
     "cancelScheduledProgressiveWorld", "cancelIdleWorkerRetirement", "retireSettledMobileWorker", "failProgressiveWorld",
     "markProgressiveWorldUnavailable", "stopProgressiveWorld",
     "startProgressiveWorld", "prepareArrivalRoadViewV376",
-    "attachProgressiveWorldMessage", "releaseBuiltWorldPayloads",
+    "attachProgressiveWorldMessage", "acknowledgeParkedBatch", "releaseBuiltWorldPayloads",
     "disposeObject3D", "updateMobileBuildingDetails", "invalidateScenePresentation",
   ];
   const parsed = ts.createSourceFile("ThreeViewer.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -89,7 +94,8 @@ export function progressiveCoverageHost(
   const document = { hidden: false };
   const pendingBacking: Array<() => void> = [];
   const bindings = {
-    createArrivalRoadViewV376: (hooks: ArrivalHooks) => hooks,
+    claimAttachedArrivalRoads, createMobileProgressiveWorker, createMobileRoadDemand, ProgressiveRoadFrameSource, Matrix4,
+    createArrivalRoadViewV376: (hooks: ArrivalHooks) => hooks, createVisibleArrivalRoads,
     parkCompletedGeometry: () => ({ then: (ready: () => void) => { if (deferBacking) pendingBacking.push(ready); else ready(); } }),
     interleaveStaticGeometry, compactStaticGeometry, takeMittePathPreviewV375, showArrivalPavingPreviewV376,
     bindHbfForecourtFinishV354, bindGroundFinishV348, createWaterRipplesV348,

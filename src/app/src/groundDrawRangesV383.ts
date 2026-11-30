@@ -4,6 +4,7 @@ import {
   Vector3, type BufferAttribute, type WebGLRenderer,
 } from "three";
 
+import { buildGroundSlabEnvelope, restrictGroundSlabRanges } from "./groundSlabDrawRange";
 import { staticStorageInfo } from "./losslessStaticStorage";
 import { groundRangeShaderSafeV383 } from "./groundRangeShaderProvenanceV383";
 
@@ -70,7 +71,7 @@ type Batch = {start: number; end: number; box: Box3};
 type Range = {start: number; end: number};
 type Layout = {batches: Batch[]; batchSize: number; sparse: boolean; matrix: InstancedBufferAttribute; version: number; count: number;
   positions: BufferAttribute | InterleavedBufferAttribute; positionVersion: number; offset: number; stride: number; matrixId: object; positionId: object;
-  projection?: Matrix4; ranges?: Range[]; reversed?: boolean; coordinateSystem?: number};
+  slabs?: Float64Array; projection?: Matrix4; ranges?: Range[]; reversed?: boolean; coordinateSystem?: number};
 const layouts = new WeakMap<InstancedMesh, Layout>();
 const installed = new WeakSet<WebGLRenderer>();
 
@@ -102,8 +103,9 @@ function prepare(mesh: InstancedMesh, sparse = false): Layout | undefined {
   for (let i=0; i<positions.count; i++) base.expandByPoint(point.fromBufferAttribute(positions,i));
   const c = base.getCenter(new Vector3()), h = base.getSize(new Vector3()).multiplyScalar(0.5);
   const values = matrix.array;
-  const batches: Batch[] = [];
-  for (let start = 0; start < mesh.count; start += batchSize) {
+  const ground = mesh.name === "Drawn ground slabs" ? buildGroundSlabEnvelope(values, mesh.count, c, h, batchSize) : undefined;
+  const batches: Batch[] = ground?.batches ?? [];
+  if (!ground) for (let start = 0; start < mesh.count; start += batchSize) {
     const box = new Box3();
     const end = Math.min(start + batchSize, mesh.count);
     for (let o = start * 16; o < end * 16; o += 16) {
@@ -127,7 +129,7 @@ function prepare(mesh: InstancedMesh, sparse = false): Layout | undefined {
     // The CPU bounds use doubles while the GPU transforms use floats.
     batches.push({start, end, box: box.expandByScalar(0.05)});
   }
-  const layout = {batches, batchSize, sparse, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
+  const layout = {slabs: ground?.records, batches, batchSize, sparse, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
   layouts.set(mesh, layout);
   return layout;
 }
@@ -188,6 +190,14 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
     if (last && batch.start - last.end <= 3 * layout.batchSize) last.end = batch.end;
     else ranges.push({start:batch.start, end:batch.end});
   }
+  if (layout.slabs) {
+    const narrowed = restrictGroundSlabRanges(ranges, layout.slabs, frustum);
+    // The untightened draw may itself have fallen back to a single full draw.
+    // In that case preserve its draw-call budget, including on wide views.
+    if (narrowed.length > 1 && requiresFullDraw(ranges, mesh.count))
+      return layout.ranges = [{start: narrowed[0].start, end: narrowed[narrowed.length - 1].end}];
+    return layout.ranges = narrowed;
+  }
   layout.ranges = mesh.name === "Voxel building columns" ? boundedColumnRanges(ranges) : ranges;
   return layout.ranges;
 }
@@ -226,6 +236,10 @@ function canBind(storage: InstancedBufferAttribute) {
   return Object.isExtensible(storage) && !("stride" in storage) && !("isInstancedInterleavedBuffer" in storage);
 }
 
+function requiresFullDraw(ranges: Range[], count: number): boolean {
+  return ranges.length > 48 || ranges.reduce((n, r) => n + r.end - r.start, 0) > count * 0.75;
+}
+
 export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
   if (installed.has(renderer)) return;
   installed.add(renderer);
@@ -249,7 +263,7 @@ export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
     if (!layout) return draw(camera, scene, geometry, material, mesh, group);
     const ranges = visibleRanges(layout, camera, mesh);
     const count = mesh.count;
-    if (ranges.length > 48 || ranges.reduce((n,r) => n + r.end - r.start, 0) > count * 0.75)
+    if (requiresFullDraw(ranges, count))
       return draw(camera, scene, geometry, material, mesh, group);
     if (!ranges.length) return;
     const matrix = mesh.instanceMatrix, color = mesh.instanceColor;

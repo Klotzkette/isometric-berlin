@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.276
+
+- Pace large background building and street uploads on touch devices against completion of the city frame. Smaller packets can share a frame. A queued acknowledgement releases its transferred source arrays.
+- Use the city's measured height grid for mobile surface construction. Keep the complete raster fallback for other inputs. The building worker loads only the constructors needed for its geometry.
+- Store the surveyed Alt-Mitte block-mode roof heights in compact rows. Heights and collision boundaries match the original spans. Pause mobile outline construction and buffer compression when the viewer is suspended.
+- Load visible streets and curbs earlier after the first touch presentation. Attaching ordinary asphalt outside both the current and last drawn view can skip a city redraw. Turning towards it draws the original mesh.
+- Keep distant surveyed roads compressed until the daytime mobile camera needs them. A parked street stream can release the construction worker while waiting. Reuse exact building sources on later district changes.
+- Narrow the existing terrain draw to an original-order range containing every visible slab. Check district ownership at the established idle interval between rendered frames.
+- [Mobile streaming and WebKit measurements](docs/mobile-stability-v396.md)
+
 ## 1.0.275
 
 - Refine ordinary facade glass and filter fine paving and grass grain by the size of a screen pixel. Keep all original window locations, ground shapes and viewing distances.

@@ -1,0 +1,96 @@
+{
+  "additions": {
+    "src/app/nativeRoofRows.ts": "481da6c53d82a1ab744571d666a0835b9ffa5a8cfd0a76f1c11c1f19c04b4477",
+    "src/app/src/data/liveAltMitteNativeNavigation.ts": "e4d41bdb04779984fbed3c7d47e5c602c6820ce2bc189cdf76ecea75cbf4d9c8",
+    "src/app/src/groundSlabDrawRange.ts": "afbc8118cb0caa79c068ab2aa1a8906130642f65041d1a3c574d07fbadb822e4",
+    "src/app/src/mobileProgressiveWorker.ts": "378f3e0ee675561900bea1d2eb29c3cecdfc655d21a65c3c6debff2206fb7574",
+    "src/app/src/mobileRoadDemand.ts": "bf2e3798c6f6594eabd6b352ce5a9adb1ddd8c730df5d99bc5a74a786c347183",
+    "src/app/src/mobileRoadDemandSource.ts": "79123e5dd4e3df27ecf6ddf1b49eef8d072249a6c15cbce492fec7e5fbc57961",
+    "src/app/src/offscreenRestoredRoad.ts": "d971cbcaa4269929fcdc83a3c9178811effae4bedf8466fb95156fc83ca19b3f",
+    "src/app/src/progressiveRoadFrameSource.ts": "a8bb3efa8b6e74a6136d4fed02ddf32ae8a82e36110d6cc41af3786c6e938c1b",
+    "src/app/src/progressiveRoadFrameWorker.ts": "2b305754c6b1900140fa5d6aa0bae5b10dc8ce6b1de9445900f5bf638765f517",
+    "src/app/src/progressiveUploadPacer.ts": "ce485bf071278e447c48a5b31f20bccdf9fc43673ce7f9bab88b179ed80c63ff",
+    "src/app/src/readNativeRoofRows.ts": "9c2d3ff26bbbd3d69b8618da19fddcbdf75589bc9f87b24046fa6637e0759f4e",
+    "src/app/src/restoredRoads.worker.ts": "aa0b02cfb6c1974630a732a5aa4219d4617b01e8fef626fd0ef8fe27863a0619",
+    "src/app/src/surfaceTerrain.ts": "13ba61aa19a2ffd5cf1a2be1b574f333eaeb0523f8f5d5bda0c039d3429c2f6e",
+    "src/app/src/visibleArrivalRoads.ts": "3123b979a9f2280bc4d1ef493fe21bb7e18343d8238d3c19e98e883b910d4e2c"
+  },
+  "changes": {
+    "src/app/losslessRestoredRoadSurfacesV346.ts": {
+      "after": "2d61d5df17ec3c5a33b230bc9d41d3928e2884d7073844150375449ceb8e7746",
+      "before": "1fca2380bee421527c927dd52ff4f1c8dba74741cf7a8a49d3ebd8ece0f94884"
+    },
+    "src/app/package.json": {
+      "after": "cac2c81adfb65720fe024984fe6275dd6fd6a31bf99ca0c6be9f15dbb04bb401",
+      "before": "a5f66c10da9086b9aafb3509eba479f6c904e2c06e0505c3e023989a61c44fce"
+    },
+    "src/app/scripts/audit-large-core-facades-v377.ts": {
+      "after": "3753e8fa76e2f187d8e10430eb8e5ac70e0dbad13a204f200bb2baf3ba13bbfe",
+      "before": "2b7337b862351d174e85b1c96e58fd1f4606dfe972dc2266a8ec0baa5c8a73f8"
+    },
+    "src/app/src/IsometricCityWorld.ts": {
+      "after": "e58b054740ca334aeb69bccda402db305f19c741936520d4d9dd71072d510371",
+      "before": "3fde05bb0d09691313210d09ae4f03ecfdf02d5fb132e30d253c131a7d7c7c9e"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "eff8f5165c6c09fec76e594be6a2df97f7f0c33a07c024d328a0a147c11641f0",
+      "before": "fd8c8f3f47607aa841f5f63918fe26b6defaaa1d2b040b4eb4f37868f9bf033a"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "b8d7764d7ad06d6281e3ad65249e0178677246442eed92613a2f6cab0cf6b5c6",
+      "before": "05f6686c407f767256c343796f8b6b70592e57167bcaa16b6406a8c4c3d48a8f"
+    },
+    "src/app/src/altMitteV169Profile.ts": {
+      "after": "0bb773b73f3f280751322ec9ea1426d967e7730832f396c930c2ee1b9213366e",
+      "before": "1d4cd772ef14d3b3d4e24c49756aa700bec7511a977ea1845b2538c590f905b8"
+    },
+    "src/app/src/arrivalRoadRangesV376.ts": {
+      "after": "a3388eadddc748b80a92f0ac9d1485d66241e2fcfb955c6902e4a499d324800b",
+      "before": "d29d53cbdd7c5703b5545f3eadbf8ef9e864cb2dc6a7ab17f6d54ab49ccfe727"
+    },
+    "src/app/src/arrivalRoadViewV376.ts": {
+      "after": "91b7da0e44cbf7ec925742f49a104ebb7ed3c708440dc17773cec1bed322a60b",
+      "before": "7efdb9c57decc58862e8a8c5c68f4dc2a09897a23d591194ceac7bff293b016d"
+    },
+    "src/app/src/binaryRoadBatchesV376.ts": {
+      "after": "92c1a5113e29ecb25e554e4478d01d9e9562195082753e834ab3ee860fd13b48",
+      "before": "b286f18ccb52eea70a45bd34422fa96b7de1f72e153c5c2bb1c5c04815dd46ad"
+    },
+    "src/app/src/cityFrameSubmission.ts": {
+      "after": "ef6f65037daa7e0df8c3cbb3aed07c6ecf9f8de00de6e704f6387676b92acdfa",
+      "before": "c7398736929a1e378089075be3f3058c33f0a34f4b64385ffc85f28cbbe039a2"
+    },
+    "src/app/src/groundDrawRangesV383.ts": {
+      "after": "efeed7e1a2dbaa5daf310464a6b3a21f1ba401085bd98ed1e130e357cdc404db",
+      "before": "7e27157210fe00e526812ebf095a35e7faa76b7be276eff121aeffff5030eb6a"
+    },
+    "src/app/src/progressiveWorld.ts": {
+      "after": "172e04531753569ec0fefae02ae5bbf04b0684723882f6f0a1af2f98f1bcdced",
+      "before": "409162634f6bb3804138c7df8fe7c9e1892f0947ae17a28d1c7b5480652d96a1"
+    },
+    "src/app/src/progressiveWorld.worker.ts": {
+      "after": "3ef6dcdd9fe7e137e9d6da79da6f50c12f3aab7091af07e74a7418debfe785ae",
+      "before": "0e99fa672a19dfa8c12ace7da059eddf392ece333da8c04fc5d0b7d819438db2"
+    },
+    "src/app/src/restoredRoadSurfaces.ts": {
+      "after": "99f037762ddd7a04b62d7622ef273f01b5f5283cd018452e0d7e25907d614989",
+      "before": "dc045706fd64fa0488db52a5e288c495246b7cdfffc6fad78e6141664e186362"
+    },
+    "src/app/src/simsonGroundGuardV375.ts": {
+      "after": "c2dd1124321b8acbb575367f9cc2abf5072dc7680d4352e9ce9dcae9a18a9e38",
+      "before": "9797b1b23aa599e5c849cd7489c2ef0560815dae61045d65dbaa40d0a15e5eba"
+    },
+    "src/app/src/terrainPayload.ts": {
+      "after": "74974d7f014f3e99f108386bc2d341ddc519ca3dab7914b4f2f6d8d3b542700d",
+      "before": "61cd6e9120c3bb331a9934d5c8f9699f65fda52d3c10c05fed12ff17bdf99dd0"
+    },
+    "src/app/src/transferableObject3D.ts": {
+      "after": "fc63ea8f9ae164eddb6afd03764090badb45b34ddb4e40d15bfd00c9d91a5fbf",
+      "before": "de7fa6312f84258252649f4ddc284c4e1b813daf89a7b9f89779323265f205dd"
+    },
+    "src/app/vite.config.ts": {
+      "after": "fef61185bd047b772f5731b7659fff14d7742f87bdb445b86d540762575eb322",
+      "before": "fd9fa25c04d76cac851ce8517afde9793d2bccb57fd04f1ea7553e7e4547b9fb"
+    }
+  }
+}

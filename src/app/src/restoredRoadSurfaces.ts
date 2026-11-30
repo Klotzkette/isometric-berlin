@@ -1,3 +1,4 @@
+import type { SurfaceTerrain } from "./surfaceTerrain";
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial } from "three";
 import { trimInvalidenSurfaceV371 } from "./invalidenGroundOwnershipV371";
 import { arrivalRoadIdsV376, fetchArrivalRoadsV376 } from "./arrivalRoadRangesV376";
@@ -14,6 +15,12 @@ import { cutStelenfeldPavingV385 } from "./stelenfeldPavingV385";
 import { decodeLosslessGzipJson } from "./losslessGzipBase85";
 
 import { readRoadWordRecord, readRoadWordBatch, ROAD_PLANES_ENCODING, type RoadWordBatch } from "./roadWordPlanesV362";
+
+/** The ordered binary transport is optional for development/legacy road sources. */
+export function binaryRestoredRoadUrl(): string | undefined {
+  const url: string = roadDataUrl;
+  return url.split(/[?#]/, 1)[0].endsWith(".bin") ? url : undefined;
+}
 
 export type RestoredRoadBatch = { id: string; kind: "asphalt" | "paving" | "kerbs"; xz: string; indices?: string };
 export type RestoredRoadManifest = { format: string; version: number; encoding: string; source_sha256: string; batch_count: number };
@@ -158,6 +165,7 @@ async function* roadLines(body: ReadableStream<Uint8Array>): AsyncGenerator<stri
 /** Vite dev serves the original NDJSON. Build only the selected source rows
  * and stop reading as soon as they have all been received. */
 async function* developmentArrivalRoads(ids: readonly string[], signal: AbortSignal): AsyncGenerator<RestoredRoadBatch> {
+  if (!ids.length) return;
   const wanted = new Set(ids);
   const response = await fetch(roadDataUrl, { signal });
   if (!response.ok || !response.body) throw new Error(`Exact street data failed with HTTP ${response.status}`);
@@ -172,7 +180,7 @@ async function* developmentArrivalRoads(ids: readonly string[], signal: AbortSig
   }
 }
 
-function roadTerrainAt(ground: VoxelPayload): (x: number, z: number) => number {
+export function roadTerrainAt(ground: SurfaceTerrain): (x: number, z: number) => number {
   const sample = smoothGroundTopSampler(ground);
   const { cell_m: cell, grid: { min_x_idx: minX, min_z_idx: minZ } } = ground;
   return (x, z) => spreebogenTerrainYAt(x, z, sample(x / cell - minX, z / cell - minZ));
@@ -180,14 +188,16 @@ function roadTerrainAt(ground: VoxelPayload): (x: number, z: number) => number {
 
 export async function* loadArrivalRoadBatchesV376(
   ground: VoxelPayload, targetX: number, targetZ: number, completed: ReadonlySet<string>,
-  signal: AbortSignal, invalidenGroundV371: boolean,
+  signal: AbortSignal, invalidenGroundV371: boolean, viewIds?: readonly string[],
 ): AsyncGenerator<{ id: string; root: Group }> {
-  const ids = arrivalRoadIdsV376(targetX, targetZ).filter(id => !completed.has(id));
-  if (!ids.length) return;
+  const near = arrivalRoadIdsV376(targetX, targetZ);
+  const ids = viewIds ?? near;
+  if (ids.every(id => completed.has(id))) return;
   const terrainAt = roadTerrainAt(ground);
   const simson = admitsSimsonGroundV375(ground);
   const batches = roadDataUrl.endsWith(".bin")
-    ? fetchArrivalRoadsV376(roadDataUrl, ids, completed, signal) : developmentArrivalRoads(ids, signal);
+    ? fetchArrivalRoadsV376(roadDataUrl, ids, completed, signal, fetch, near)
+    : developmentArrivalRoads(near.filter(id => !completed.has(id)), signal);
   for await (const batch of batches) {
     if (signal.aborted || completed.has(batch.id)) continue;
     const root = createRestoredRoadBatch(batch, terrainAt, invalidenGroundV371);
@@ -198,7 +208,7 @@ export async function* loadArrivalRoadBatchesV376(
 
 /** Read the next batch only after the caller acknowledges the previous geometry. */
 export async function* createRestoredRoadSurfaceBatches(
-  ground: VoxelPayload, completed: ReadonlySet<string> = new Set(), invalidenGroundV371 = false,
+  ground: SurfaceTerrain, completed: ReadonlySet<string> = new Set(), invalidenGroundV371 = false,
 ): AsyncGenerator<{ id: string; root: Group }> {
   const response = await fetch(roadDataUrl);
   if (!response.ok) throw new Error(`Exact street data failed with HTTP ${response.status}`);
