@@ -18,3 +18,14 @@ export function decodeBase64Bytes(encoded: string): Uint8Array<ArrayBuffer> {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
+
+export function encodeBase64Bytes(raw: Uint8Array): string {
+  const current = raw as Uint8Array & { toBase64?: () => string };
+  if (typeof current.toBase64 === "function") return current.toBase64();
+  const pieces: string[] = [];
+  // Whole 3-byte groups keep inner chunks unpadded. Spread stays below engine argument limits.
+  for (let start = 0; start < raw.length; start += 12288) {
+    pieces.push(btoa(String.fromCharCode(...raw.subarray(start, start + 12288))));
+  }
+  return pieces.join("");
+}

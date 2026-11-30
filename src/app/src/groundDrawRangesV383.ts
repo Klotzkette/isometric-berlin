@@ -23,10 +23,37 @@ const layers = new Set([
   "Wall concrete seams, coping, fence and source-edge fittings",
   "Schloss and Naturkunde source-bound facade recognition box",
 ]);
-const batchSize = 64;
+// These immutable batches also include cylinders and indexed window frames.
+// All their vertices use the ordinary instanced transform. Prepare them only
+// when their city block first enters a rendering pass.
+const architecture = new Set([
+  "Rotes Rathaus and St. Marien source-bound architecture round",
+  "Rotes Rathaus and St. Marien source-bound architecture blocks",
+  "Charite individual historic campus facades masonry windows and portals",
+  "Alexander north: complete Park Inn, Pressehaus, Tor and street sources",
+  "Wilhelm source-supported joinery and French rails",
+  "Zionskirche paired belfry arches clocks galleries tracery ribs and cross",
+  "Open paired fluted stone columns", "Luisen corridor masonry and metal details",
+  "Hackescher Markt and Hackesche Hoefe source architecture",
+  "Parliament source-bound architecture facade and roof details",
+  "Friedrichstrasse masonry and metal", "Moabit — individual historic street fronts stone",
+  "Independent cardinal Moabit/Mitte source body roofs and full facade members",
+  "Independent cardinal walls, artwork mosaics and public-space fittings",
+  "Independent orthogonal Opera theatre surface cells and recognition",
+  "Schloss and Naturkunde source-bound wall and roof blocks", "Independent cardinal parliament interiors",
+  "Voxel extrapolated ground", "Voxel tree crowns", "Voxel tree trunks",
+]);
+
+function supportsInstanceRanges(mesh: InstancedMesh): boolean {
+  if (layers.has(mesh.name)) return mesh.geometry instanceof BoxGeometry;
+  return architecture.has(mesh.name) ||
+    (mesh.userData.hospitalRecognitionV228 === true && mesh.name.endsWith(" shared glazed windows")) ||
+    (!mesh.name && mesh.parent?.name === "Southern named-site source architecture and open elevated railway v294");
+}
+
 type Batch = {start: number; end: number; box: Box3};
 type Range = {start: number; end: number};
-type Layout = {batches: Batch[]; matrix: InstancedBufferAttribute; version: number; count: number;
+type Layout = {batches: Batch[]; batchSize: number; matrix: InstancedBufferAttribute; version: number; count: number;
   positions: BufferAttribute | InterleavedBufferAttribute; positionVersion: number; offset: number; stride: number; matrixId: object; positionId: object;
   projection?: Matrix4; ranges?: Range[]; reversed?: boolean; coordinateSystem?: number};
 const layouts = new WeakMap<InstancedMesh, Layout>();
@@ -42,7 +69,10 @@ export function prepareGroundDrawRangesV383(root: Object3D): void {
 
 function prepare(mesh: InstancedMesh): Layout | undefined {
   const positions = mesh.geometry.getAttribute("position");
-  if (!positions || positions.itemSize !== 3 || mesh.count < 2048 || mesh.geometry.morphAttributes.position?.length) return;
+  const verticesPerInstance = mesh.geometry.index?.count ?? positions?.count ?? 0;
+  const batchSize = verticesPerInstance >= 180 ? 8 : 64;
+  if (!positions || positions.itemSize !== 3 || mesh.count < (batchSize === 8 ? 256 : 2048) ||
+      mesh.geometry.morphAttributes.position?.length) return;
   const matrix = mesh.instanceMatrix;
   if (matrix.itemSize !== 16 || matrix.meshPerAttribute !== 1) return;
   const storage = "data" in positions ? positions.data : positions;
@@ -61,22 +91,28 @@ function prepare(mesh: InstancedMesh): Layout | undefined {
   for (let start = 0; start < mesh.count; start += batchSize) {
     const box = new Box3();
     const end = Math.min(start + batchSize, mesh.count);
-    for (let i = start; i < end; i++) {
-      const o = i * 16;
+    for (let o = start * 16; o < end * 16; o += 16) {
       if (values[o+3] !== 0 || values[o+7] !== 0 || values[o+11] !== 0 || values[o+15] !== 1) return;
-      for (const [axis, key] of axes) {
+    }
+    // Walk a short run per axis. The inner loop has no iterators, property
+    // dispatch or vector writes, including for the 444k native building columns.
+    for (const [axis, key] of axes) {
+      let min = Infinity, max = -Infinity;
+      for (let o = start * 16; o < end * 16; o += 16) {
         const a = values[o+axis], b = values[o+4+axis], d = values[o+8+axis];
         const mid = a*c.x + b*c.y + d*c.z + values[o+12+axis];
         const half = Math.abs(a)*h.x + Math.abs(b)*h.y + Math.abs(d)*h.z;
-        box.min[key] = Math.min(box.min[key], mid - half);
-        box.max[key] = Math.max(box.max[key], mid + half);
+        min = Math.min(min, mid - half);
+        max = Math.max(max, mid + half);
       }
+      box.min[key] = min;
+      box.max[key] = max;
     }
     if (!Number.isFinite(box.min.lengthSq() + box.max.lengthSq())) return;
     // The CPU bounds use doubles while the GPU transforms use floats.
     batches.push({start, end, box: box.expandByScalar(0.05)});
   }
-  const layout = {batches, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
+  const layout = {batches, batchSize, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
   layouts.set(mesh, layout);
   return layout;
 }
@@ -115,7 +151,7 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
     if (!frustum.intersectsBox(batch.box)) continue;
     const last = ranges[ranges.length - 1];
     // It costs less to submit a short invisible gap than a second draw.
-    if (last && batch.start - last.end <= 3 * batchSize) last.end = batch.end;
+    if (last && batch.start - last.end <= 3 * layout.batchSize) last.end = batch.end;
     else ranges.push({start:batch.start, end:batch.end});
   }
   layout.ranges = mesh.name === "Voxel building columns" ? boundedColumnRanges(ranges) : ranges;
@@ -161,7 +197,8 @@ export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
   installed.add(renderer);
   const draw = renderer.renderBufferDirect.bind(renderer);
   renderer.renderBufferDirect = (camera, scene, geometry, material, mesh, group) => {
-    if (!(mesh instanceof InstancedMesh) || !layers.has(mesh.name) || !(geometry instanceof BoxGeometry) || mesh.geometry !== geometry ||
+    if (!(mesh instanceof InstancedMesh) || mesh.geometry !== geometry || !supportsInstanceRanges(mesh) ||
+        "isInstancedBufferGeometry" in geometry || ("wireframe" in material && material.wireframe) ||
         geometry.attributes.instanceMatrix || geometry.attributes.instanceColor || mesh.morphTexture ||
         !groundRangeShaderSafeV383(material) || ("displacementMap" in material && material.displacementMap) ||
         ("isShaderMaterial" in material) || mesh.instanceColor && mesh.instanceColor.meshPerAttribute !== 1 ||

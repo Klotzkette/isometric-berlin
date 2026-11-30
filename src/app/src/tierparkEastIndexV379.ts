@@ -7,6 +7,13 @@ const shellsAt = new Set<string>(shellIndex);
 const lowAt = new Set<string>(lowIndex);
 export const tierparkEastIdsV379: ReadonlySet<string> = new Set([...shellIndex, ...lowIndex, ...landscape]);
 
+// Union of the two older building catalogues, the Brehm house, the retained
+// figures and all newer animal routes. The stream regression checks the source union.
+export const streamedTierparkTiles: ReadonlySet<string> = new Set([
+  "outer187-19_3", "outer187-20_3", "outer187-20_4", "outer187-20_5",
+  "outer187-21_2", "outer187-21_3", "outer187-21_4",
+]);
+
 type Shell = ShellDataV377["shells"]["tiles"][string][number];
 type Receipt = ShellDataV377["retirements"]["packets"][string];
 type LowRoofs = {shell: Shell; cut: Receipt; nav: [string, number][]};

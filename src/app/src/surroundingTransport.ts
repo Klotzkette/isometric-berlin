@@ -97,7 +97,7 @@ export async function fetchSurroundingTransport(
 
 /** Consume exactly the existing UTF-8 source representation under its byte cap. */
 export async function readSurroundingJson(
-  source: ReadableStream<Uint8Array>, signal: AbortSignal, limit: number, exactSize = false,
+  source: ReadableStream<Uint8Array>, signal: AbortSignal, limit: number, exactSize = false, parse: (text: string) => unknown = JSON.parse,
 ): Promise<unknown> {
   const reader = source.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -114,7 +114,7 @@ export async function readSurroundingJson(
     text += decoder.decode();
     signal.throwIfAborted();
     if (exactSize && length !== limit) throw new Error("Surrounding-city decoded response is incomplete");
-    return JSON.parse(text);
+    return parse(text);
   } finally {
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();

@@ -61,13 +61,14 @@ test("restoring a desktop startup retries deferred details even when visibility 
   const renderer = { shadowMap: { needsUpdate: false } };
   // Execute the shipped restoration callback, with an already-visible desktop
   // tab. Visibility resumption itself deliberately does not start park details.
-  new Function("runtime", "renderer", "resize", "onVisibilityChange", "notifyPresentationReadyWhenPossible",
+  const cityFrames = { reset: () => calls.push("reset GPU fence") };
+  new Function("runtime", "renderer", "cityFrames", "resize", "onVisibilityChange", "notifyPresentationReadyWhenPossible",
     `let disposed=false,lastAnimateAt=1,lastRenderedAt=1,lastEvaluationAt=1,lastOrdinaryEnvironmentFrameAt=1;${body}`
-  )(runtime, renderer, () => calls.push("resize"), () => calls.push("visible"), () => calls.push("ready"));
+  )(runtime, renderer, cityFrames, () => calls.push("resize"), () => calls.push("visible"), () => calls.push("ready"));
   expect(runtime.contextLost).toBe(false);
   expect(runtime.renderInvalidated).toBe(true);
   expect(renderer.shadowMap.needsUpdate).toBe(true);
-  expect(calls).toEqual(["resize", "visible", "details", "city", "ready"]);
+  expect(calls).toEqual(["reset GPU fence", "resize", "visible", "details", "city", "ready"]);
 });
 
 function activityHarness(initiallyActive = true) {
@@ -154,7 +155,7 @@ test("mobile page suspension releases the full-size frame targets once and resto
   const pause = source.indexOf("        pause: () => {", source.indexOf("contextRecovery = createViewerContextRecovery"));
   const contextPause = source.slice(pause + "        pause: () => {".length, source.indexOf("\n        },\n        resume:", pause));
   const calls: boolean[] = [], construction: boolean[] = [], sizes: number[][] = [];
-  let workerRetireChecks = 0, arrivalsSuspended = 0;
+  let workerRetireChecks = 0, arrivalsSuspended = 0, gpuFenceResets = 0;
   const browser = { hidden: false };
   const runtime = { contextLost: false, renderInvalidated: false, progressiveWorldState: "complete",
     arrivalRoadViewV376: { suspend: () => { arrivalsSuspended++; } },
@@ -167,6 +168,7 @@ test("mobile page suspension releases the full-size frame targets once and resto
     orbitInputRef: input, panInputRef: input, flightInputRef: input,
     pedestrianInputRef: { current: {} }, PEDESTRIAN_IDLE_INPUT: {},
     contextRecovery: { setActive: (active: boolean) => { calls.push(active); return false; } },
+    cityFrames: { reset: () => { gpuFenceResets++; } },
     composer: { setSize: (w: number, h: number) => sizes.push([w, h]) },
     resize: () => {},
   };
@@ -188,6 +190,7 @@ test("mobile page suspension releases the full-size frame targets once and resto
   expect(sizes).toEqual([[1, 1], [390 * 1.35, 844 * 1.35]]);
   expect(workerRetireChecks).toBe(3);
   expect(arrivalsSuspended).toBe(3);
+  expect(gpuFenceResets).toBe(3);
   expect(runtime.renderInvalidated).toBe(true);
   events.onContextPause();
   expect(runtime.contextLost).toBe(true);
@@ -195,4 +198,5 @@ test("mobile page suspension releases the full-size frame targets once and resto
   expect(construction.at(-1)).toBe(false);
   expect(workerRetireChecks).toBe(4);
   expect(arrivalsSuspended).toBe(4);
+  expect(gpuFenceResets).toBe(4);
 });

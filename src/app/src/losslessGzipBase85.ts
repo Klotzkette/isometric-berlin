@@ -1,5 +1,6 @@
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
+import { restoreStreetSurfaces, type PackedStreetSurface } from "./packedStreetSurfaces";
 
 // Z85's ASCII alphabet needs no quoting escapes in generated JS literals.
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
@@ -73,7 +74,11 @@ export function decodeLosslessBase85(encoded: string): Uint8Array<ArrayBuffer> {
 
 /** Same gzip, parser and temporary-buffer retirement as the existing decoder.
  * Only the source string alphabet differs; caller cache ownership is untouched. */
-export function decodeLosslessGzipJson(encoded: string, maxDecodedBytes?: number): unknown {
+export function decodeLosslessGzipJson(encoded: string | readonly PackedStreetSurface[], maxDecodedBytes?: number): unknown {
+  if (typeof encoded !== "string") {
+    if (maxDecodedBytes !== undefined) throw new Error("Expected a bounded gzip string");
+    return restoreStreetSurfaces(encoded);
+  }
   const bytes = decodeLosslessBase85(encoded);
   let decoded: Uint8Array<ArrayBuffer> | undefined;
   let boundedOutput: Uint8Array<ArrayBuffer> | undefined;

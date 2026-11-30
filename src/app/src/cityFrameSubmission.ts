@@ -1,4 +1,4 @@
-/** Keep at most one desktop city presentation in flight. The complete next
+/** Keep one city presentation in flight while the GPU is responding. The next
  * frame uses the latest camera and normal renderer once the GPU is ready. */
 export function createCityFrameSubmission(gl: WebGL2RenderingContext, now = () => performance.now()) {
   const supported = typeof gl.fenceSync === "function" && typeof gl.clientWaitSync === "function" &&
@@ -18,9 +18,13 @@ export function createCityFrameSubmission(gl: WebGL2RenderingContext, now = () =
     if (!sync) return false;
     try {
       const state = gl.clientWaitSync(sync, 0, 0);
-      if (state === gl.TIMEOUT_EXPIRED && now() - submittedAt < 16_000) return true;
-      // A lost or unresponsive driver must never strand the last camera change.
-      if (state !== gl.ALREADY_SIGNALED && state !== gl.CONDITION_SATISFIED) enabled = false;
+      if (state === gl.TIMEOUT_EXPIRED) {
+        if (now() - submittedAt < 16_000) return true;
+        // Let the latest view through once. A slow panorama on an otherwise
+        // working driver still needs backpressure on every subsequent frame.
+      } else if (state !== gl.ALREADY_SIGNALED && state !== gl.CONDITION_SATISFIED) {
+        enabled = false;
+      }
     } catch { enabled = false; }
     release();
     return false;

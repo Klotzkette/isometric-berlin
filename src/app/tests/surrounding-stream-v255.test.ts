@@ -4,6 +4,11 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { BufferGeometry, InstancedMesh, type Group, type Mesh, type Object3D } from "three";
 import data from "../src/data/tierparkV255.json";
+import v276 from "../src/data/tierparkV276.json";
+import transfer from "../src/data/tierparkAnimalTransferV282.json";
+import figures from "../src/data/zooAnimalsV282.json";
+import houses from "../src/data/zooHousesV282.json";
+import { loadTierparkEastShellsV379, streamedTierparkTiles } from "../src/tierparkEastIndexV379";
 import playgrounds from "../src/data/playgroundsV255.json";
 import { prepareTierparkV255, tierparkGroundGuardV255, type TierparkSourceV255 } from "../src/TierparkV255";
 import { prepareTierparkV276 } from "../src/TierparkV276";
@@ -57,6 +62,18 @@ function measured(root: Group): { bytes: number; buffers: number } {
   return { bytes: [...arrays].reduce((n, array) => n + array.byteLength, 0), buffers: arrays.size };
 }
 
+test("all building, animal and house packets are reachable through the regional stream", () => {
+  const owners = new Set([...source.ids, ...v276.ids].map(key => key.split(":")[1]));
+  owners.add(transfer.packetId);
+  owners.add(houses.brehm.packetId);
+  for (const animal of figures.animals) {
+    if (animal.siteId !== "tierpark") continue;
+    const [x, z] = animal.routeXZ[0];
+    owners.add("outer187-" + Math.floor(x / 512) + "_" + Math.floor(z / 512));
+  }
+  expect(streamedTierparkTiles).toEqual(owners);
+});
+
 test("streamed Tierpark additions exactly match explicit preparation for all ten existing packets", async () => {
   for (const key of source.ids) {
     const [family, id] = key.split(":"), native = family === "minecraft";
@@ -72,7 +89,11 @@ test("streamed Tierpark additions exactly match explicit preparation for all ten
     let v276 = v276Steps.next(); while (!v276.done) v276 = v276Steps.next();
     expect(v276.value.meshes.slice(0, v255.meshes.length)).toEqual(v255.meshes);
     const transferred = transferTierparkAnimalsV282(v276.value, id, native);
-    const explicit = await createSurroundingCityChunkCooperatively(transferred.chunk, id, native);
+    // The complete current tile includes the later surveyed Tierpark shells.
+    const shells = await loadTierparkEastShellsV379(id, native);
+    const explicit = await createSurroundingCityChunkCooperatively(transferred.chunk, id, native, {}, {
+      surveyedShellsV377: shells, surveyedNativeShellsV378: native,
+    });
     const streamed = await createStreamedSurroundingCityChunkV255(raw, id, native);
     const figures = streamed.root.children.filter(child => child.userData.zooAnimalsV282);
     const houses = streamed.root.children.filter(child => child.userData.zooHousesV282) as Group[];

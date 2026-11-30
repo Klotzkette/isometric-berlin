@@ -18,13 +18,52 @@ test("actual prepared network additions preserve every old vertex/index/nav word
  const advertised=(index as unknown as {samples?:Record<string,string>}).samples;
  const samples=advertised?[...new Set(Object.values(advertised))]:index.sources.slice(0,2).flatMap(s=>s.keys.slice(0,2));expect(samples.length).toBeGreaterThan(0);
  for(const key of samples){const [mode,id]=key.split(":"),native=mode==="minecraft",source=await sourceFor(key),plan=source.packets[key];expect(plan.navGuard).toBeGreaterThan(0);expect(plan.preparedRecords.length).toBeGreaterThan(0);
-  const input=raw(key),snapshot=JSON.stringify(input),old=(await loadSourceQuarterRecipesV309(id,native)).filter(e=>e.kind!==KIND),options={...flags,sourceQuarterSourcesV303:old};
-  const before=done(buildSurroundingCityChunk(structuredClone(input),id,native,false,options)),after=done(buildSurroundingCityChunk(input,id,native,false,{...options,sourceQuarterSourcesV303:[...old,{source,kind:KIND}]}));
+  const input=raw(key),snapshot=JSON.stringify(input),catalogue=await loadSourceQuarterRecipesV309(id,native);
+  const at=catalogue.findIndex(entry=>entry.kind===KIND);expect(at).toBeGreaterThanOrEqual(0);
+  // Only the actual predecessors belong to the prefix whose bytes must survive
+  // insertion. Later district recipes can also append vertices to this tile.
+  const old=catalogue.slice(0,at),options={...flags,sourceQuarterSourcesV303:old};
+  const before=done(buildSurroundingCityChunk(structuredClone(input),id,native,false,options)),after=done(buildSurroundingCityChunk(input,id,native,false,{...options,sourceQuarterSourcesV303:catalogue.slice(0,at+1)}));
   try{expect(after.root.userData.sourceKinds).toContain(KIND);expect(JSON.stringify(input)).toBe(snapshot);expect(after.nav).toEqual(before.nav);
    const a=words(before.root.children.find(o=>o instanceof Mesh) as Mesh),b=words(after.root.children.find(o=>o instanceof Mesh) as Mesh);
-   expect(b.v.subarray(0,a.v.length)).toEqual(a.v);expect([...b.i.subarray(0,a.i.length)]).toEqual([...a.i]);expect(after.geometryBytes).toBeLessThanOrEqual(24*1024*1024);
-   const append=plan.append!,ib=Buffer.from(append.indices,"base64"),ii=new Uint32Array(ib.buffer.slice(ib.byteOffset,ib.byteOffset+ib.byteLength));expect(b.v.byteLength-a.v.byteLength).toBe(Buffer.from(append.positions,"base64").byteLength*2);expect(b.i.length-a.i.length).toBe(ii.length);expect(b.i.subarray(a.i.length).every((v,i)=>v===ii[i]+a.v.length/6)).toBeTrue();
+   // Later city-wide kerbs and surveyed pavements occupy the end of both
+   // buffers. Locate the inserted source by its complete authored XYZ stream,
+   // then compare every predecessor AND every later tail word around it.
+   const append=plan.append!, xyz=Buffer.from(append.positions,"base64"), added=xyz.length/6;
+   const positionAt=(i:number)=>xyz.readUInt16LE(i*2);
+   let first=-1;
+   for(let v=0;v+added<=b.v.length/6;v++){
+     if(b.v[v*6]!==positionAt(0)||b.v[v*6+1]!==positionAt(1)||b.v[v*6+2]!==positionAt(2))continue;
+     let j=3;
+     for(;j<added*3;j++)if(b.v[(v+Math.floor(j/3))*6+j%3]!==positionAt(j))break;
+     if(j===added*3){expect(first).toBe(-1);first=v;}
+   }
+   expect(first).toBeGreaterThanOrEqual(0);
+   expect(b.v.length-a.v.length).toBe(added*6);
+   expect(b.v.subarray(0,first*6)).toEqual(a.v.subarray(0,first*6));
+   expect(b.v.subarray((first+added)*6)).toEqual(a.v.subarray(first*6));
+   const ib=Buffer.from(append.indices,"base64"), n=ib.length/4;
+   const atIndex=b.i.findIndex(v=>v>=first&&v<first+added);
+   expect(atIndex).toBeGreaterThanOrEqual(0);
+   expect(b.i.length-a.i.length).toBe(n);
+   expect(b.i.subarray(0,atIndex).every((v,i)=>v===a.i[i])).toBeTrue();
+   expect(b.i.subarray(atIndex,atIndex+n).every((v,i)=>v===first+ib.readUInt32LE(i*4))).toBeTrue();
+   expect(b.i.subarray(atIndex+n).every((v,i)=>{const original=a.i[atIndex+i];return v===original+(original>=first?added:0);})).toBeTrue();
+   expect(after.geometryBytes).toBeLessThanOrEqual(24*1024*1024);
   }finally{disposeSurroundingCityRoot(before.root);disposeSurroundingCityRoot(after.root);}
+  // Also run the complete current catalogue. Substituting the original bank
+  // at its actual production slot must preserve every emitted vertex/index,
+  // including districts whose independent recipes follow the network layer.
+  const originalOrder=catalogue.map((entry,i)=>i===at?{...entry,source}:entry);
+  const original=done(buildSurroundingCityChunk(input,id,native,false,{...flags,sourceQuarterSourcesV303:originalOrder}));
+  const current=done(buildSurroundingCityChunk(input,id,native,false,{...flags,sourceQuarterSourcesV303:catalogue}));
+  try{
+   expect(current.root.userData.sourceKinds).toEqual(original.root.userData.sourceKinds);
+   expect(current.nav).toEqual(original.nav);
+   const buffers=(group:typeof current.root)=>group.children.filter((o):o is Mesh=>o instanceof Mesh).map(words);
+   expect(buffers(current.root)).toEqual(buffers(original.root));
+   expect(current.geometryBytes).toBe(original.geometryBytes);
+  }finally{disposeSurroundingCityRoot(original.root);disposeSurroundingCityRoot(current.root);}
  }
 },60000);
 test("closed default, a foreign source word/origin, corrupted append and cancellation preserve all originals",async()=>{

@@ -1,14 +1,16 @@
 import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
-import {mkdtemp,mkdir,writeFile,rm} from "node:fs/promises";
+import {mkdtemp,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {fileURLToPath} from "node:url";
 import {build} from "vite";
 import {minifySync} from "rolldown/experimental";
 import {LOSSLESS_EAGER_FIELDS_V320 as fields,LOSSLESS_EAGER_PINS_V320 as pins,exactEagerFieldsV320,assertEagerFieldV320} from "../losslessEagerFieldsV320";
 import {transformLosslessJsonData,losslessJsonData,READONLY_CONSTRUCTION_JSON_FIELDS} from "../losslessJsonData";
 import {decodeLosslessGzipJson} from "../src/losslessGzipJson";
+import {decodeLosslessGzipJson as decodeBase85} from "../src/losslessGzipBase85";
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex");
 function exact(value:unknown):string{
  let token="\u0000isometric-json-number\u0000";while(JSON.stringify(value).includes(JSON.stringify(token).slice(1,-1)))token+="_";
@@ -21,7 +23,7 @@ function same(a:unknown,b:unknown):boolean{
 }
 function evaluate(code:string){
  const script=code.replace(/^import[^\n]*\n/,"").replace(/export \{ ([^\n]*) \};/,(_m,aliases:string)=>`const named={${aliases.split(", ").filter(Boolean).map(a=>{const[v,k]=a.split(" as ");return `[${JSON.stringify(k)}]:${v}`;}).join(",")}};`).replace("export default","const data=");
- let decodes=0;const output=new Function("__decodeLosslessGzip",script+";return {data,named};")((s:string)=>{decodes++;return decodeLosslessGzipJson(s)});return{...output,decodes};
+ let decodes=0;const output=new Function("__decodeLosslessGzip",script+";return {data,named};")((s:string)=>{decodes++;return code.includes("losslessGzipBase85") ? decodeBase85(s) : decodeLosslessGzipJson(s)});return{...output,decodes};
 }
 test("seven pinned ordinary fields retain exact values, eager strong properties, aliases and negative zero",()=>{
  expect(Object.values(fields).flat()).toHaveLength(7);let saved=0;
@@ -40,16 +42,49 @@ test("source and field mutations, foreign fields and public paths cannot acquire
  for(const[path,names]of Object.entries(fields)){const raw=readFileSync(new URL("../src/"+path,import.meta.url),"utf8");expect(()=>transformLosslessJsonData(raw+" ","/project/src/app/src/"+path)).toThrow("Changed exact v320 eager source");expect(()=>assertEagerFieldV320(path,names[0],"{}")).toThrow("Changed exact v320 eager field");expect(()=>assertEagerFieldV320(path,"other","{}")).toThrow("Changed exact v320 eager field");expect(transformLosslessJsonData(raw,"/project/src/app/public/"+path)).toBeUndefined();expect(Object.isFrozen(pins[path].fields)).toBeTrue();expect(Object.isFrozen(fields[path])).toBeTrue()}
  expect(exactEagerFieldsV320("data/foreign.json","{}")).toEqual([]);
 });
-test("metadata-only imports eliminate encoded values and their decoder while the catalogue stays unchanged",async()=>{
- const directory=await mkdtemp(join(tmpdir(),"isometric-eager-v320-"));
- try{
-  await mkdir(join(directory,"src/app/src/data"),{recursive:true});
-  for(const path of Object.keys(fields)){
-   const file=join(directory,"src/app/src",path),entry=join(directory,"entry.js"),field=path.endsWith("Streets.json")?"elevated_path_ids":"schemaVersion";
-   await writeFile(file,readFileSync(new URL("../src/"+path,import.meta.url)));await writeFile(entry,`import {${field}} from ${JSON.stringify(file)};window.fixture=${field};`);
-   const result=await build({configFile:false,root:directory,publicDir:false,logLevel:"silent",plugins:[losslessJsonData([])],build:{write:false,minify:true,rolldownOptions:{input:entry}}});
-   if(Array.isArray(result)||!("output"in result))throw Error("Expected fixture output");const chunk=result.output.find(c=>c.type==="chunk"&&c.isEntry);if(!chunk||chunk.type!=="chunk")throw Error("Missing metadata entry");expect(chunk.code.length).toBeLessThan(JSON.stringify(JSON.parse(readFileSync(file,"utf8"))[field]).length+150);expect(chunk.code).not.toContain("decodeLossless");
+async function metadataBundle(directory: string, entry: string): Promise<string> {
+  const result = await build({
+    configFile: false, root: directory, publicDir: false, logLevel: "silent",
+    plugins: [losslessJsonData([])],
+    build: { write: false, minify: true, rolldownOptions: { input: entry } },
+  });
+  if (Array.isArray(result) || !("output" in result)) throw Error("Expected fixture output");
+  const chunk = result.output.find(item => item.type === "chunk" && item.isEntry);
+  if (chunk?.type !== "chunk") throw Error("Missing metadata entry");
+  return chunk.code;
+}
+
+test("metadata-only imports eliminate the encoded fields without changing the compiled metadata", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "isometric-eager-v320-"));
+  try {
+    const entry = join(directory, "entry.js");
+    const original = join(directory, "ordinary-fields.js");
+    for (const [path, names] of Object.entries(fields)) {
+      const file = new URL("../src/" + path, import.meta.url);
+      const source = readFileSync(file, "utf8");
+      const data = JSON.parse(source);
+      const field = path.endsWith("Streets.json") ? "elevated_path_ids" : "schemaVersion";
+      const entrySource = (target: string) =>
+        `import {${field}} from ${JSON.stringify(target)};window.fixture=${field};`;
+      await writeFile(entry, entrySource(fileURLToPath(file)));
+      const actual = await metadataBundle(directory, entry);
+      let literal = transformLosslessJsonData(source, "/project/src/app/src/" + path)!.code;
+      for (const name of names) {
+        const index = Object.keys(data).indexOf(name);
+        const declaration = new RegExp(`^const __field${index} =.*;$`, "m");
+        literal = literal.replace(declaration, () => `const __field${index} = ${exact(data[name])};`);
+      }
+      await writeFile(original, literal);
+      await writeFile(entry, entrySource(original));
+      expect(actual).toBe(await metadataBundle(directory, entry));
+      const window: { fixture?: unknown } = {};
+      new Function("window", actual)(window);
+      expect(window.fixture).toEqual(data[field]);
+      expect(actual).not.toContain("decodeLossless");
+    }
+    const catalogue = readFileSync(new URL("../src/data/regierungsviertel-landmarks.json", import.meta.url), "utf8");
+    expect(transformLosslessJsonData(catalogue, "/project/src/app/src/data/regierungsviertel-landmarks.json")).toBeUndefined();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
-  expect(transformLosslessJsonData(readFileSync(new URL("../src/data/regierungsviertel-landmarks.json",import.meta.url),"utf8"),"/project/src/app/src/data/regierungsviertel-landmarks.json")).toBeUndefined();
- }finally{await rm(directory,{recursive:true,force:true})}
 });

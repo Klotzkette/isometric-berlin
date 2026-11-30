@@ -847,12 +847,13 @@ export async function createSurroundingCityChunkCooperatively(
   chunk: SurroundingCityChunk, id: string, minecraft = false,
   schedule: SurroundingChunkSchedule = {},
   ownership: SurroundingOwnershipOptions = {},
+  preloadedSources?: SurroundingDetailSourcesV362,
 ): Promise<SurroundingChunkGeometry> {
   const now = schedule.now ?? (() => performance.now());
   const yieldTask = schedule.yield ?? yieldSurroundingTask;
   const budget = Math.max(0, schedule.budgetMs ?? 3);
   if (schedule.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  const sources = await loadSurroundingDetailSourcesV362(id, minecraft, ownership);
+  const sources = preloadedSources ?? await loadSurroundingDetailSourcesV362(id, minecraft, ownership);
   const iterator = buildCityChunkWithPaletteV362(chunk, id, minecraft, true, ownership, sources);
   let started = now();
   try {

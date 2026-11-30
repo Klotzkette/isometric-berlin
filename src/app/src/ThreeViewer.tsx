@@ -5015,7 +5015,7 @@ function ensureIsoWorld(
   const spreeDetails = import("./SpreeMuseumDetails");
   const unterDenLindenDetails = import("./UnterDenLindenDetails");
   const northCorridorDetails = import("./NorthCorridorV208");
-  const requiredSites = import("./RequiredSiteEnvelopesV209");
+  const requiredSites = import("./RequiredSiteEnvelopesV209?required-family=drawn");
   const potsdamerStationPhoto = import("./PotsdamerStationDrawn");
   const mitteStreetFrontsV340 = Promise.all([
     import("./MitteHistoricFrontsV340"), import("./MoabitStreetFrontsV340"),
@@ -6272,7 +6272,7 @@ function ensureVoxelWorld(
       // decodes its pinned source in its existing order before construction.
       const [{ buildColumnToneLookup, buildMinecraftVoxelWorldSteps }, sitesV209] = await Promise.all([
         tracked(import("./MinecraftVoxelWorld")),
-        tracked(import("./RequiredSiteEnvelopesV209")),
+        tracked(import("./RequiredSiteEnvelopesV209?required-family=minecraft")),
         tracked(preloadAltMitteNativeV169Source()),
         prepareFederalMinistryPressQuarterSourceV321(true),
       ]);
@@ -8505,7 +8505,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         });
       }
       const cityContext = renderer.getContext();
-      const cityFrames = coarsePointer || !("fenceSync" in cityContext) ? undefined : createCityFrameSubmission(cityContext);
+      const cityFrames = "fenceSync" in cityContext ? createCityFrameSubmission(cityContext) : undefined;
       let gpuWarmupTimer: number | null = null;
       let gpuWarmupInteractionUntil = 0;
       runtime.scheduleGpuWarmup = () => {

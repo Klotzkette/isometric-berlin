@@ -41,6 +41,7 @@ const declarations = names.map(name => {
   const node = parsed.statements.find(entry => ts.isFunctionDeclaration(entry) && entry.name?.text === name);
   if (!node) throw new Error(`Missing production function ${name}`);
   return node.getText(parsed).replace(/^export\s+/, "")
+    .replace('import("./RequiredSiteEnvelopesV209?required-family=drawn")', 'import("./RequiredSiteEnvelopesV209")')
     .replace(/import\("(\.\/[^\"]+)"\)/g, "loadAddon(\"$1\")")
     .replaceAll("import.meta.env.DEV", "false");
 });

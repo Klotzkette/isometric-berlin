@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh,
+import {BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, PerspectiveCamera, Scene, WebGLRenderer, WebGLRenderTarget, InterleavedBuffer, InterleavedBufferAttribute} from "three";
 import {queueOpeningShaderProgramsV383,queueOpeningSmaaProgramsV383} from "../src/openingShaderProgramsV383";
 import {hasParkedStaticStorageBackingV323, parkOpeningWorldBuffers} from "../src/losslessStaticStorage";
@@ -16,6 +16,46 @@ function terrain() {
   }
   return mesh;
 }
+
+test("architectural columns keep original source instances through a moving camera, including a rotated edge", () => {
+  const camera = new PerspectiveCamera(45, 1, .1, 100);
+  const geometry = new CylinderGeometry(1, 1, 4, 32), material = new MeshBasicMaterial();
+  const mesh = new InstancedMesh(geometry, material, 320), scene = new Scene();
+  mesh.name = "Open paired fluted stone columns";
+  const transform = new Matrix4().makeRotationZ(Math.PI / 2);
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.setMatrixAt(i, transform.setPosition(i - 160, 0, -10));
+  }
+  scene.add(mesh);
+  const indices: number[] = [];
+  const renderer = {renderBufferDirect() {
+    const view = geometry.getAttribute("instanceMatrix") as InterleavedBufferAttribute | undefined;
+    const first = view ? view.offset / 16 : 0;
+    for (let i = first; i < first + mesh.count; i++) indices.push(i);
+  }} as unknown as WebGLRenderer;
+  installGroundDrawCullingV383(renderer);
+  const draw = () => {
+    indices.length = 0;
+    camera.updateMatrixWorld();
+    renderer.renderBufferDirect(camera, scene, geometry, material, mesh, null);
+  };
+  for (const x of [0, 87]) {
+    camera.position.x = x;
+    draw();
+    // At z=-10 the view extends 4.14m to either side. A horizontal
+    // column can reach the view from a further 2m beyond its centre.
+    for (let i = 154 + x; i <= 166 + x; i++) expect(indices).toContain(i);
+    expect(indices.length).toBeLessThan(48);
+    expect(indices).toEqual([...new Set(indices)].sort((a, b) => a - b));
+  }
+  camera.position.x = 1000;
+  draw();
+  expect(indices).toHaveLength(0);
+  material.onBeforeCompile = shader => { shader.vertexShader += "\n// custom transform"; };
+  draw();
+  expect(indices).toHaveLength(320);
+  expect(geometry.hasAttribute("instanceMatrix")).toBe(false);
+});
 
 test("draw ranges address the original instance and color buffers at ordered offsets, including after movement", () => {
   const scene = new Scene(), mesh = terrain(), camera = new PerspectiveCamera(40,1,.1,40);

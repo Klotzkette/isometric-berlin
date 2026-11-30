@@ -1,6 +1,7 @@
 /** Exact small catalogue only; large immutable recipes load for requested tiles.
  * A shared in-flight import has no scene lifetime and cannot publish geometry.
  * Failed imports are forgotten; the controller owns its bounded retry cadence. */
+import { readNetworkPacket, type NetworkPacketDirectory } from "./networkPacketSource";
 import {rykeStreetHouseV381} from "./rykeStreetHouseV381";
 import type {SurroundingOwnershipOptions} from "./SurroundingCityGeometry";
 import type {SourceQuarterSourceV303} from "./SourceQuarterPacketV303";
@@ -46,17 +47,24 @@ export type SourceQuarterCatalogueEntryV309={
   kind:string;
   requiredReplacement?:boolean;
   admission?:"north-v309"|"treptow-v317"|"government-v321"|"universities-v322"|"wilhelm-v324"|"wilhelm-street-v325"|"southwest-sites-v326";
-  load:()=>Promise<{default:unknown}>;
+  load:(signal?:AbortSignal)=>Promise<{default:unknown}>;
+  transient?:boolean;
 };
 const families=(ids:readonly string[])=>ids.flatMap(id=>[`drawn:${id}`,`minecraft:${id}`]);
-// Vite expands only these finite lazy JSON modules. Keeping the import path
-// computed for non-Vite tools avoids type-inferencing 447 MB of recipe words.
-let networkLoadersV326:Record<string,()=>Promise<unknown>>={};
-try{networkLoadersV326=import.meta.glob("./data/networkFidelityV326Packets*.json");}catch{/* Bun fixture runner uses the same original JSON below. */}
-const loadNetworkV326=(file:string):Promise<{default:unknown}>=>{
- const path="./data/"+file,load=networkLoadersV326[path];
- return (load?load():import(/* @vite-ignore */ path)) as Promise<{default:unknown}>;
-};
+// Each production bank imports only a small URL directory. Its tile and mode
+// are separate data assets, independent of the lifetime of that ES module.
+type NetworkBank = NetworkPacketDirectory | SourceQuarterSourceV303;
+let networkLoadersV326: Record<string, () => Promise<NetworkBank>> = {};
+try {
+  networkLoadersV326 = import.meta.glob<NetworkBank>("./data/networkFidelityV326Packets*.json", {
+    query: "?network-packet-urls", import: "default",
+  });
+} catch { /* Bun reads the same authored JSON directly. */ }
+async function loadNetworkV326(file: string, key: string, signal?: AbortSignal) {
+  const path = "./data/" + file, load = networkLoadersV326[path];
+  const bank = load ? await load() : (await import(/* @vite-ignore */ path)).default;
+  return { default: await readNetworkPacket(bank, key, signal) };
+}
 let groundLoadersV329: Record<string, () => Promise<unknown>> = {};
 try {
   groundLoadersV329 = import.meta.glob([
@@ -88,7 +96,10 @@ export const SOURCE_QUARTER_CATALOGUE_V309:readonly SourceQuarterCatalogueEntryV
   {keys:families(["ring182-7_8","ring182-8_8"]),kind:"neukoelln-landmarks-v305",requiredReplacement:true,load:()=>import("./data/neukoellnLandmarksV305Packets.json")},
   {keys:northernIndex.keys,kind:"northern-fidelity-v309",requiredReplacement:true,admission:"north-v309",load:()=>import("./data/northernFidelityV309Packets.json")},
   {keys:families(["10_4","10_5","ring182-11_5"]),kind:"treptow-waterfront-v317",requiredReplacement:true,admission:"treptow-v317",load:()=>import("./data/treptowWaterfrontV317Packets.json")},
-  ...networkIndexV326.sources.map(source=>({keys:source.keys,kind:"network-fidelity-v326",load:()=>loadNetworkV326(source.file)})),
+  ...networkIndexV326.sources.flatMap(source => source.keys.map(key => ({
+    keys: [key], kind: "network-fidelity-v326", transient: true,
+    load: (signal?: AbortSignal) => loadNetworkV326(source.file, key, signal),
+  }))),
   {
     keys: families(["ring182--7_11", "ring182--7_12"]),
     kind: "schlossstrasse-v327",
@@ -150,26 +161,32 @@ export const SOURCE_QUARTER_CATALOGUE_V309:readonly SourceQuarterCatalogueEntryV
 /** Separate factory permits deterministic transport/retry tests without mocks
  * of the browser module cache. Production uses the same exact loader below. */
 export function createSourceQuarterRecipeLoaderV309(catalogue:readonly SourceQuarterCatalogueEntryV309[]) {
-  const entries=catalogue.map(entry=>({entry,keys:new Set(entry.keys)}));
+  const byKey = new Map<string, SourceQuarterCatalogueEntryV309[]>();
+  for (const entry of catalogue) for (const key of entry.keys) {
+    let matches = byKey.get(key);
+    if (!matches) byKey.set(key, matches = []);
+    matches.push(entry);
+  }
   const cache=new Map<SourceQuarterCatalogueEntryV309,Promise<SourceQuarterSourceV303>>();
-  function load(entry:SourceQuarterCatalogueEntryV309):Promise<SourceQuarterSourceV303> {
+  function load(entry:SourceQuarterCatalogueEntryV309, signal?:AbortSignal):Promise<SourceQuarterSourceV303> {
     const prior=cache.get(entry);
     if(prior)return prior;
-    const pending=Promise.resolve().then(entry.load).then(module=>{
+    const pending=Promise.resolve().then(()=>entry.load(entry.transient ? signal : undefined)).then(module=>{
       const source=module.default as SourceQuarterSourceV303;
       const keys=new Set(entry.keys);
       if(source?.schemaVersion!==1||!Array.isArray(source.keys)||source.keys.length!==keys.size||new Set(source.keys).size!==keys.size||source.keys.some(key=>!keys.has(key))||!source.packets||Object.keys(source.packets).length!==keys.size||Object.keys(source.packets).some(key=>!keys.has(key)))throw Error(`Incomplete exact source-quarter recipe ${entry.kind}`);
       return source;
     });
+    if (entry.transient) return pending;
     cache.set(entry,pending);
     void pending.catch(()=>{if(cache.get(entry)===pending)cache.delete(entry);});
     return pending;
   }
-  return async(id:string,native=false):Promise<SourceQuarterRecipesV309>=>{
+  return async(id:string,native=false,signal?:AbortSignal):Promise<SourceQuarterRecipesV309>=>{
     const key=`${native?"minecraft":"drawn"}:${id}`;
-    const matches=entries.filter(e=>e.keys.has(key));
-    if(!matches.length)return [];
-    return Promise.all(matches.map(async({entry})=>({source:await load(entry),kind:entry.kind,...(entry.requiredReplacement?{requiredReplacement:true}:{}),...(entry.admission?{admission:entry.admission}:{})})));
+    const matches=byKey.get(key);
+    if(!matches)return [];
+    return Promise.all(matches.map(async entry=>({source:await load(entry,signal),kind:entry.kind,...(entry.requiredReplacement?{requiredReplacement:true}:{}),...(entry.admission?{admission:entry.admission}:{})})));
   };
 }
 export const loadSourceQuarterRecipesV309=createSourceQuarterRecipeLoaderV309(SOURCE_QUARTER_CATALOGUE_V309);

@@ -1,20 +1,9 @@
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
-import { decodeBase64Bytes } from "./decodeBase64Bytes";
+import { decodeBase64Bytes, encodeBase64Bytes } from "./decodeBase64Bytes";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
 import { decodeLosslessGzipJson as decodeJson } from "./losslessGzipJson";
 
 type PackedSurveyField = readonly [string,number,number,boolean];
-
-function asBase64(raw:Uint8Array) {
-  const current=raw as Uint8Array & {toBase64?:()=>string};
-  if (typeof current.toBase64==="function") return current.toBase64();
-  const pieces:string[]=[];
-  // Whole 3-byte groups keep inner chunks unpadded. Spread stays below engine argument limits.
-  for(let start=0;start<raw.length;start+=12288){
-    pieces.push(btoa(String.fromCharCode(...raw.subarray(start,start+12288))));
-  }
-  return pieces.join("");
-}
 
 export function decodeLosslessGzipJson(input:string|PackedSurveyField): unknown {
   // Future ordinary lazy fields in the same module retain their normal JSON representation.
@@ -42,7 +31,7 @@ export function decodeLosslessGzipJson(input:string|PackedSurveyField): unknown 
         previous=value;
       }
     }
-    return asBase64(raw);
+    return encodeBase64Bytes(raw);
   } finally {
     releaseScratchBuffer(zipped.buffer);
     releaseScratchBuffer(scratch?.buffer);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.274
+
+- Load the selected district and presentation from individually compressed packets. Moving to a new district can cancel the previous transfer and release its source data.
+- Load the selected mode's architectural data for six sites and reduce the transfer and decoding cost of the surveyed street surfaces. Load Tierpark models when the view reaches one of their seven tiles.
+- Limit outstanding mobile GPU work during movement and submit the visible ranges of additional architectural details in their original order.
+- [Cold starts, travel between districts and image comparisons](docs/streaming-v394.md)
+
 ## 1.0.273
 
 - Keep desktop camera input ahead of redundant GPU submissions when the previous city frame is still being drawn. The next available frame uses the latest camera and pending scene changes.

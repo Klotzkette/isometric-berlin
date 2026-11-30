@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
+import * as detailSources from "../src/primaryColourBankV362";
 import { BufferGeometry, Material, InterleavedBufferAttribute, LineSegments, Mesh, OrthographicCamera, Scene, Vector3 } from "three";
 import {
   createSurroundingCityChunk, createSurroundingCityChunkCooperatively, surroundingBuildingSolidAt,
@@ -766,6 +767,71 @@ test("changing landmarks replaces a still-visible opening request, including spe
     expect(attached).toEqual(["Surrounding Berlin outline wide-5", "Surrounding Berlin outline wide-4"]);
     expect(errors).toEqual([]);
   } finally { city.dispose(); for (const request of requests) request.finish(); }
+});
+
+test("a selected tile overlaps its source banks with transport and a stalled bank releases the stream on departure", async () => {
+  const view = camera();
+  let releasePacket!: () => void, releaseBank!: () => void;
+  const packetGate = new Promise<void>(resolve => { releasePacket = resolve; });
+  const bankGate = new Promise<void>(resolve => { releaseBank = resolve; });
+  const loadSources = detailSources.loadSurroundingDetailSourcesV362;
+  let awaitingBank = false, awaitingPacket = false;
+  const loader = spyOn(detailSources, "loadSurroundingDetailSourcesV362").mockImplementation(async (id, native, ownership) => {
+    if (id === "tile-0") { awaitingBank = true; await bankGate; }
+    return loadSources(id, native, ownership);
+  });
+  const published: string[] = [];
+  const city = createSurroundingCity({
+    camera: view, manifestUrl: new URL("https://example.test/manifest.json"),
+    fetch: (async (input, init) => {
+      if (String(input).endsWith("/drawn/0.json")) { awaitingPacket = true; await packetGate; }
+      return sourceFetch()(input, init);
+    }) as typeof fetch,
+    onAttach: root => published.push(root.name),
+  });
+  try {
+    await city.ready;
+    await until(() => awaitingBank && awaitingPacket);
+    releasePacket();
+    view.position.set(2304, 500, 256); view.lookAt(2304, 0, 256);
+    city.setPlaceFocusV383({ x: 2304, z: 256, required: ["tile-2048"] });
+    await until(() => !city.pending && city.residentChunkCount === 1);
+    expect(city.groundAt(2304, 256)).toBe(3);
+    releaseBank();
+    await Bun.sleep(1);
+    expect(published).toEqual(["Surrounding Berlin outline tile-2048"]);
+  } finally { city.dispose(); releaseBank(); releasePacket(); loader.mockRestore(); }
+});
+
+test("a new landmark cancels the previous source recipe and publishes while that recipe is still pending", async () => {
+  const view = camera();
+  let first: AbortSignal | undefined, settle!: () => void;
+  const hold = new Promise<void>(resolve => { settle = resolve; });
+  const published: string[] = [], warnings: string[] = [];
+  const city = createSurroundingCity({
+    camera: view, manifestUrl: new URL("https://example.test/manifest.json"), fetch: sourceFetch(),
+    sourceQuartersV303: true,
+    loadSourceQuarterSourcesV309: async (id, _native, signal) => {
+      if (id === "tile-0") { first = signal; await hold; }
+      return [];
+    },
+    onAttach: root => published.push(root.name),
+    onError: warning => warnings.push(warning),
+  });
+  try {
+    await city.ready;
+    await until(() => first !== undefined);
+    view.position.set(2304, 500, 256);
+    view.lookAt(2304, 0, 256);
+    city.setPlaceFocusV383({ x: 2304, z: 256, required: ["tile-2048"] });
+    expect(first!.aborted).toBeTrue();
+    await until(() => !city.pending && city.residentChunkCount === 1);
+    expect(city.groundAt(2304, 256)).toBe(3);
+    settle();
+    await Bun.sleep(1);
+    expect(published).toEqual(["Surrounding Berlin outline tile-2048"]);
+    expect(warnings).toEqual([]);
+  } finally { settle(); city.dispose(); }
 });
 
 test("mobile jumps retire only departed districts before the next fetch; desktop keeps its normal grace period", async () => {

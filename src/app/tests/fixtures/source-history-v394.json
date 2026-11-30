@@ -1,0 +1,86 @@
+{
+  "additions": {
+    "src/app/networkPacketAssets.ts": "b4b67149ef62c87ea79fd8789837605f7fa6f61248e3f82f40a30e46c3658a08",
+    "src/app/packStreetSurfaces.ts": "3ec76c88c391f4130eb122710419da2a82a6826dd5ce34cffe3bbd6a8247e091",
+    "src/app/requiredSiteFamilies.ts": "2e88ec227c87794ae14b51de4d90003679f4dcb702fd1f1aa7999c09ee53723a",
+    "src/app/src/inflateBoundedGzip.ts": "3ac26dffe271a6578c46b84aaedb58d17556f30e18305d0aae758cc0b1602e2b",
+    "src/app/src/networkPacketSource.ts": "63167b1d737b0693592a537c72b05164a7c369d719bc97cae46c5b47ee3fefc6",
+    "src/app/src/networkPlanSnapshot.ts": "d5214030adece18dd1042f4cb1412e5661bce35d65f3c2c897b0fb292edec838",
+    "src/app/src/packedStreetSurfaces.ts": "d653acc3d68848749dfc910380287bbf22ab1951ed0cfebbaa79da94cbfd797a",
+    "src/app/src/streamedTierpark.ts": "d13e22c1ef97d72a388187ebf04d99af5a12db74a0a6602e9aa575d4d5fe6870"
+  },
+  "changes": {
+    "src/app/losslessJsonData.ts": {
+      "after": "71551e1a25d7dd657e50fc5332438915fdc772bd4803ecc7479f748cb715c3b9",
+      "before": "6e5359a705caf0858b8463d33d56351c4fe82108c2334c78cf9ad40c15869cb0"
+    },
+    "src/app/package.json": {
+      "after": "2a69e358fc24e9be632ee982632f2bdd2e26b979a6c7c57ad545f3fd96335512",
+      "before": "6787b2ed9c35aeb67263843d62844484e9f563972861087c0d2ec9ff73ee4f24"
+    },
+    "src/app/src/SourceQuarterCatalogueV309.ts": {
+      "after": "2ef4ac198767747b4b236f74e0ce6eea98dc49c935bc4eab4c26339425d32998",
+      "before": "ef0231f24a64867374d2e39420df2fbdbd012007e37af3139c44e67984b5aa5a"
+    },
+    "src/app/src/SourceQuarterPacketV303.ts": {
+      "after": "99ba87cc03b072f7fda31aa335bd65bbb98bff8c2e823d3cb9a49f2458cf4fb7",
+      "before": "b4e179774fe06ddb9838e595e940db219c7261eccc78bc3553f6ef61227b10a0"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "db692589d4503f6e6385d2f079a660df497f8ddf5b785f836dec1ce233876885",
+      "before": "d0b799310611fa24ea3a4758e4c8584a8fc092ee99c91d7a4a47d9e87a9dc3ad"
+    },
+    "src/app/src/SurroundingCityGeometry.ts": {
+      "after": "3f768df0668ba01717f6504ac43b1ed116552b4321a52824cfe1b83efc7aca79",
+      "before": "0995a3fd03f930847fcd9bf7b558f1ad95dbee4782f5c488eeec26e7fb16c09c"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "31d5d97ea9e7154ceff3b925607a0ce9876eb2a34ee3fe478eaf54af6eecd77a",
+      "before": "050eb45b2ac96d2f1088d5c0e7031d0e18ef64683d9f4bdbcc2b643e42356845"
+    },
+    "src/app/src/cityFrameSubmission.ts": {
+      "after": "70e1f08105f9dd465a957fa0173959fa24bb00e001408deb0b564d99eb04a676",
+      "before": "bbd7c0cdf83b13f46a3ef8d54e658bb61ed9577484e052089f141d72488ee2ad"
+    },
+    "src/app/src/decodeBase64Bytes.ts": {
+      "after": "d57870be7909e4a7984f6313bc0d51f8909e60c7a1180fad66f1532c49a43fb2",
+      "before": "ece1e37b246c869deed9efc72f08a16f09aae534ac5207f7e59b89a95f2c670b"
+    },
+    "src/app/src/groundDrawRangesV383.ts": {
+      "after": "3a61472e2b52be7bae694ab0b48a83017d57fb7efb1db111a0f0da085ad72a3f",
+      "before": "2837c7c60b5cababc4445d8cd5594a69aeb15ef5827ea0e066bc17025cf5e386"
+    },
+    "src/app/src/losslessGzipBase85.ts": {
+      "after": "d58f4dbf0a41c9ad8a6c3b9f5eac546cbfcc7fedfc0e8614b8de85077848faa8",
+      "before": "7d58d1da0581a113c966b98dfbf35a87cc6f581cce68ebd8d2a815758848d4cb"
+    },
+    "src/app/src/losslessSurveyFieldV383.ts": {
+      "after": "e7ed5f447740e91c667b2f3825ca9f126f3885b4c91a8bccfb92028e3e37f86a",
+      "before": "dc5b001dd02a53b95145144be76408bf3ff37d177279863c4b78ab531d2435f1"
+    },
+    "src/app/src/northernQuarterLoadingV309.ts": {
+      "after": "2d231299aa44f9603cab8923f30d93f5e0d0678ada8b351c66d0ea8770d6b50f",
+      "before": "39cd6bd3289449ce06eab3c814ebbf5888cc8f44ff4886910d28a77832149de5"
+    },
+    "src/app/src/roadWordPlanesV362.ts": {
+      "after": "2c3845b1d49cee0c5ff4c4b3b2ecff632a548ef9fe88a4a442494dee0d7699e4",
+      "before": "6f45ef6dbdb8053ee19f31bdeb0d1ae18e2cd97c87b95f6b69fd54d08f5df55c"
+    },
+    "src/app/src/surroundingTransport.ts": {
+      "after": "75fb1e53233851ff46a18a3c47385f67f1a313059e7980648bfc47dfbb401ebb",
+      "before": "f578be2c4d60439f1b6d8f202e04b61c2674079b25a1183ee0d5fec55b1fcd38"
+    },
+    "src/app/src/tierparkEastIndexV379.ts": {
+      "after": "ba4676b915c2a0d508960b78c800aac22b8b94e1bd3f1dbdeea3aa06ae63ed5f",
+      "before": "055398ab011d4261e174d700f3db682e2326595bc4f85fb97df78d9b0cc5b648"
+    },
+    "src/app/src/vite-env.d.ts": {
+      "after": "b82a1a1d1be97be1e1dcf47e1dab56d71f47f9adb6f1d6ca45ce50528e729fc4",
+      "before": "d37912db56779ca0c99f739b1538629ade0c79b19d9885916337024b7a974dc2"
+    },
+    "src/app/vite.config.ts": {
+      "after": "f79adf0e08576278ac5dbf81924c7aaa9b1b2af50eedc9be780b11361f8fa3ef",
+      "before": "a2c4cb91bf03482ef2d4b8060f06807bf9d9237cdb58ad5fc52e378a81e72d97"
+    }
+  }
+}

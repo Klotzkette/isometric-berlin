@@ -48,7 +48,7 @@ const declaration = parsed.statements.find(
 )!;
 const compiled = ts.transpileModule(
   declaration.getText(parsed).replaceAll("import.meta.env.DEV", "false")
-    .replace('import("./RequiredSiteEnvelopesV209")', 'loadRequiredSiteEnvelopesV209()')
+    .replace(/import\("\.\/RequiredSiteEnvelopesV209(?:\?required-family=minecraft)?"\)/, 'loadRequiredSiteEnvelopesV209()')
     .replace('import("./MinecraftVoxelWorld")', 'loadNativeBuilder()'),
   {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
@@ -75,6 +75,9 @@ for (const cancellation of ["mode", "disposed", "signal", "failure"] as const) {
     let preloads = 0, siteImports = 0, builderImports = 0,
       allocations = 0;
     const bindings = {
+      yieldStartupWork: async () => {},
+      loadGovernmentModuleV323: async () => ({}),
+      prepareFederalMinistryPressQuarterSourceV321: async () => {},
       fetchVoxelPayload: async () => ({}),
       fetchPrismPayload: async () => null,
       voxelWorldIntentActive: () => runtime.lightingMode === "minecraft",
@@ -88,7 +91,7 @@ for (const cancellation of ["mode", "disposed", "signal", "failure"] as const) {
       },
       loadNativeBuilder: () => {
         builderImports++;
-        return pending.then(() => ({
+        return (phase === "native-builder" ? pending : Promise.resolve()).then(() => ({
           buildColumnToneLookup: () => { throw new Error("Cancelled native builder was called"); },
           buildMinecraftVoxelWorldSteps: () => { throw new Error("Cancelled native builder was called"); },
         }));
@@ -105,9 +108,11 @@ for (const cancellation of ["mode", "disposed", "signal", "failure"] as const) {
     )(...Object.values(bindings));
     ensure(runtime, () => {});
     await new Promise((resolve) => setTimeout(resolve, 0));
+    // All three sources start together; no constructor runs until every
+    // promise resolves and the viewer rechecks cancellation.
     expect(preloads).toBe(1);
-    expect(siteImports).toBe(phase === "native" ? 0 : 1);
-    expect(builderImports).toBe(phase === "native-builder" ? 1 : 0);
+    expect(siteImports).toBe(1);
+    expect(builderImports).toBe(1);
     expect(allocations).toBe(0);
     if (cancellation === "mode") runtime.lightingMode = "day";
     else if (cancellation === "disposed") runtime.disposed = true;
@@ -116,8 +121,8 @@ for (const cancellation of ["mode", "disposed", "signal", "failure"] as const) {
     resolveSource();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(allocations).toBe(0);
-    expect(siteImports).toBe(phase === "native" ? 0 : 1);
-    expect(builderImports).toBe(phase === "native-builder" ? 1 : 0);
+    expect(siteImports).toBe(1);
+    expect(builderImports).toBe(1);
     if (cancellation === "mode") expect(runtime.voxelWorldState).toBe("idle");
   });
 }
@@ -166,6 +171,11 @@ test("a rejected native preload publishes nothing and uses the existing failure 
     underside: false,
   };
   const bindings = {
+    yieldStartupWork: async () => {},
+    loadGovernmentModuleV323: async () => ({}),
+    prepareFederalMinistryPressQuarterSourceV321: async () => {},
+    loadNativeBuilder: async () => ({}),
+    loadRequiredSiteEnvelopesV209: async () => ({}),
     fetchVoxelPayload: async () => ({}),
     fetchPrismPayload: async () => null,
     voxelWorldIntentActive: () => true,

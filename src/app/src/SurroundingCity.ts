@@ -1,9 +1,10 @@
+import { loadSurroundingDetailSourcesV362, type SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
 import { createSurroundingViewPlanV379 } from "./surroundingViewPlanV379";
 import { indexSurroundingFootprintV379 } from "./surroundingFootprintV379";
 import { landwehrDeckFloorV378 } from "./waterwayFloorsV378";
 import { attachBerlinDetailsV378, exteriorSitesV378 } from "./berlinDetailSitesV378";
 import { hasDistrictFrontsV379 } from "./districtFrontsIndexV379";
-import { loadTierparkEastShellsV379, tierparkEastIdsV379 } from "./tierparkEastIndexV379";
+import { loadTierparkEastShellsV379, tierparkEastIdsV379, streamedTierparkTiles } from "./tierparkEastIndexV379";
 import { loadHistoricArchitectureV378 } from "./historicArchitectureV378";
 import { completeCooperatively } from "./cooperativeWork";
 import surveyedFacadeTilesV377 from "./data/surveyedFacadeTilesV377.json";
@@ -25,13 +26,9 @@ import {
   allotmentExteriorTilesV360, createAllotmentExteriorChunkV360, hasAllotmentDetailPlanV360, loadAllotmentDetailPlanV360,
 } from "./AllotmentDetailsV360";
 import { restoreSurroundingPacketDelta } from "./SurroundingPacketDelta";
-import { prepareTierparkV276 } from "./TierparkV276";
-import { createZooAnimalsV282, type ZooAnimalHandleV282 } from './ZooAnimalsV282';
-import { transferTierparkAnimalsV282 } from './tierparkAnimalTransferV282';
-import { createTierparkHouseV282 } from './ZooHousesV282';
 import { mierendorffFloorAtV269 } from "./MierendorffV269";
 import { namedElevatedFloorAtV334 } from "./namedSiteReplacementsV238";
-import { Frustum, Group, InstancedMesh, Matrix4, Vector3, type BufferGeometry, type Camera, Mesh } from "three";
+import { Frustum, Group, Matrix4, Vector3, type Camera, Mesh } from "three";
 import {
   createSurroundingCityChunkCooperatively, groundOverlayKindsV329, surroundingBuildingSolidAt, surroundingPolygonContains, validSurroundingPolygon,
   type SurroundingCityChunk, type SurroundingChunkGeometry, type SurroundingNavigation, type SurroundingPolygon,
@@ -42,7 +39,6 @@ import { freezeStaticSceneTransform } from "./staticSceneTransforms";
 import { terrainGroundAt } from "./weinbergTerrainV176";
 import { dueppelVillageFloorV354 } from "./MuseumsSouthwestV354";
 import { spreeBridgeFloorAtV242, spreeBridgeSolidAtV242 } from "./SpreeBridgesV242";
-import { prepareTierparkV255 } from "./TierparkV255";
 import { annotatePlaygroundPacketV255 } from "./playgroundsV255";
 import { littenStadthausPacketCandidateV297 } from "./LittenStadthausV297Packets";
 import { wallGalleryHillContainsV298 } from "./wallGalleryV298Profile";
@@ -165,7 +161,7 @@ export type SurroundingCityOptions = {
   sourceQuarterSourcesV303?:SurroundingOwnershipOptions["sourceQuarterSourcesV303"];
   /** Exact lazy recipes may load in parallel with the same tile's transport.
    * The complete result is required before geometry construction/admission. */
-  loadSourceQuarterSourcesV309?:(id:string,native:boolean)=>Promise<NonNullable<SurroundingOwnershipOptions["sourceQuarterSourcesV303"]>>;
+  loadSourceQuarterSourcesV309?:(id:string,native:boolean,signal?:AbortSignal)=>Promise<NonNullable<SurroundingOwnershipOptions["sourceQuarterSourcesV303"]>>;
   neukoellnLandmarksV305?:(native:boolean)=>boolean;
   northFidelityV309?:(native:boolean)=>boolean;
   treptowWaterfrontV317?:(native:boolean)=>boolean;
@@ -400,17 +396,17 @@ async function consumePrefetch(job: Prefetch, signal: AbortSignal, asset: Asset)
   return readJsonBounded(source, headers, signal, asset.bytes + 64, asset);
 }
 
-function awaitPacketAndRecipesV309(
+function awaitPacketAndRecipesV309<T>(
   loading: Promise<unknown>,
-  recipes: Promise<SurroundingOwnershipOptions["sourceQuarterSourcesV303"]>,
+  recipes: Promise<T>,
   signal: AbortSignal,
-): Promise<[unknown, SurroundingOwnershipOptions["sourceQuarterSourcesV303"]]> {
+): Promise<[unknown, T]> {
   let acceptPacket!: (value: unknown) => void;
-  let acceptSources!: (value: SurroundingOwnershipOptions["sourceQuarterSourcesV303"]) => void;
+  let acceptSources!: (value: T) => void;
   let fail!: (error: unknown) => void;
-  const result = new Promise<[unknown, SurroundingOwnershipOptions["sourceQuarterSourcesV303"]]>((resolve, reject) => {
+  const result = new Promise<[unknown, T]>((resolve, reject) => {
     let packet: unknown;
-    let sources: SurroundingOwnershipOptions["sourceQuarterSourcesV303"];
+    let sources: T | undefined;
     let remaining = 2;
     const clear = (): void => {
       remaining = 0;
@@ -426,7 +422,7 @@ function awaitPacketAndRecipesV309(
     const onAbort = (): void => fail(new DOMException("Aborted", "AbortError"));
     const ready = (): void => {
       if (--remaining) return;
-      const result: [unknown, SurroundingOwnershipOptions["sourceQuarterSourcesV303"]] = [packet, sources];
+      const result: [unknown, T] = [packet, sources!];
       clear();
       resolve(result);
     };
@@ -483,26 +479,16 @@ export async function createStreamedSurroundingCityChunkV255(
   chunk: SurroundingCityChunk, id: string, minecraft = false,
   schedule: SurroundingChunkSchedule = {},
   ownership: SurroundingOwnershipOptions = {},
+  sources?: { tierpark?: typeof import("./streamedTierpark"); geometry?: SurroundingDetailSourcesV362 },
 ): Promise<SurroundingChunkGeometry> {
   const checkAbort = (): void => {
     if (schedule.signal?.aborted) throw new DOMException("Aborted", "AbortError");
   };
-  for (const prepare of [prepareTierparkV255, prepareTierparkV276]) {
-  const iterator = prepare(chunk, id, minecraft);
-  try {
-    while (true) {
-      checkAbort();
-      const next = iterator.next();
-      if (next.done) { chunk = next.value; break; }
-      // The finite source preparation yields before changing the packet.
-      // Respect the same injected scheduler used by the existing decoder.
-      await (schedule.yield ?? yieldSurroundingTask)();
-    }
-  } finally { iterator.return(undefined as never); }
-  }
   checkAbort();
-  const animals = transferTierparkAnimalsV282(chunk, id, minecraft);
-  chunk = animals.chunk;
+  const tierpark = streamedTierparkTiles.has(id) ? sources?.tierpark ?? await import("./streamedTierpark") : undefined;
+  checkAbort();
+  const animals = tierpark && await tierpark.prepareTierparkPacket(chunk, id, minecraft, schedule);
+  if (animals) chunk = animals.chunk;
   if (ownership.transportDetailsV334) {
     const load = ELEVATED_TILES_V334.has(id) ? import("./data/namedElevatedStationsV334.json")
       : KATZENGRABEN_TILES_V334.has(id) ? import("./data/katzengrabenV334.json") : null;
@@ -541,7 +527,7 @@ export async function createStreamedSurroundingCityChunkV255(
     checkAbort();
     if (zoo) ownership = { ...ownership, surveyedNativeShellsV378: minecraft, surveyedShellsV377: zoo };
   }
-  const entry = await createSurroundingCityChunkCooperatively(chunk, id, minecraft, schedule, ownership);
+  const entry = await createSurroundingCityChunkCooperatively(chunk, id, minecraft, schedule, ownership, sources?.geometry);
   try {
     checkAbort();
     const attachFacade = (facade: Mesh) => {
@@ -582,37 +568,7 @@ export async function createStreamedSurroundingCityChunkV255(
         if (facade) attachFacade(facade);
       }
     }
-    // Figure construction is bounded by this tile and retained owners. Attach
-    // before publication so ordinary cancellation/disposal owns every buffer.
-    const figures = createZooAnimalsV282('tierpark', minecraft, animals.animals, id);
-    const handle = figures.userData.zooAnimalsV282 as ZooAnimalHandleV282 | undefined;
-    if (handle) {
-      figures.position.set(-chunk.origin[0], -chunk.origin[1], -chunk.origin[2]);
-      entry.root.add(figures);
-      entry.geometryBytes += handle.geometryBytes;
-      entry.bufferCount += handle.bufferCount;
-    }
-    const house = createTierparkHouseV282(id, minecraft, chunk);
-    if (house) {
-      house.position.set(-chunk.origin[0], -chunk.origin[1], -chunk.origin[2]);
-      house.updateMatrix();
-      entry.root.add(house);
-      // The collision callback is published atomically with this packet's
-      // guarded roof. Eviction/abort/family switches remove both together.
-      if (house.userData.brehmTropicalHallSolidAt)
-        entry.root.userData.brehmTropicalHallSolidAt = house.userData.brehmTropicalHallSolidAt;
-      house.traverse(object => {
-        if (!(object instanceof Mesh)) return;
-        const geometry: BufferGeometry = object.geometry;
-        const arrays = Object.values(geometry.attributes).map(attribute => attribute.array);
-        if (object.geometry.index) arrays.push(object.geometry.index.array);
-        if (object instanceof InstancedMesh) {
-          arrays.push(object.instanceMatrix.array);
-          if (object.instanceColor) arrays.push(object.instanceColor.array);
-        }
-        for (const array of arrays) { entry.geometryBytes += array.byteLength; entry.bufferCount++; }
-      });
-    }
+    if (tierpark && animals) tierpark.attachTierparkFiguresAndHouse(entry, chunk, id, minecraft, animals.animals);
     checkAbort();
     annotatePlaygroundPacketV255(entry.root, id);
     return entry;
@@ -806,10 +762,19 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           const loading = localOnly ? Promise.resolve(undefined) : prefetched ? consumePrefetch(prefetched, task.signal, asset)
             : fetchJsonBounded(fetcher, surroundingPacketUrl(descriptor, minecraft, options.manifestUrl), task.signal, asset.bytes + 64, asset, transportIdleMs);
           const recipes=!localOnly&&options.sourceQuartersV303===true&&options.loadSourceQuarterSourcesV309
-            ?Promise.resolve().then(()=>options.loadSourceQuarterSourcesV309!(descriptor.id,minecraft))
+            ?Promise.resolve().then(()=>options.loadSourceQuarterSourcesV309!(descriptor.id,minecraft,task.signal))
             :Promise.resolve(options.sourceQuarterSourcesV303);
           fillPrefetches();
-          const [data,sourceQuarterSourcesV303] = await awaitPacketAndRecipesV309(loading,recipes,task.signal);
+          const tierparkSource = streamedTierparkTiles.has(descriptor.id) ? import("./streamedTierpark") : undefined;
+          // These pure source banks depend on the tile and family. Start them only
+          // for the confirmed foreground. Mauerpark has a live ownership gate
+          // which must be sampled after the packet arrives.
+          const confirmed = !previousDesired || previousDesired.has(descriptor.id) || missingOwners.has(descriptor.id);
+          const geometrySource = !localOnly && !earlyCamera && confirmed && !mauerparkTileV298(descriptor.id)
+            ? loadSurroundingDetailSourcesV362(descriptor.id, minecraft, { neighbourhoodV300: options.neighbourhoodV300 })
+            : undefined;
+          const prepared = Promise.all([recipes, tierparkSource, geometrySource]);
+          const [data, [sourceQuarterSourcesV303, tierpark, geometry]] = await awaitPacketAndRecipesV309(loading, prepared, task.signal);
           if (disposed || !activeView() || task.signal.aborted || familyRevision !== revision || !desired.has(descriptor.id)) continue;
           // Reuse the foreground slot once the ordinary tile has finished transferring.
           const hasAllotmentPlan = !detailOnly && options.allotmentDetailsV360 === true && !descriptor.detailCompanionOf &&
@@ -874,6 +839,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
               cullPackedSurroundingDraws: true,
               groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,berlinSenateV321:options.berlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360
             },
+            { tierpark, geometry },
           );
           if (detailOnly) entry.root.name = `Surrounding Berlin outline ${descriptor.id}${minecraft ? " native Minecraft" : ""}`;
           unpublished = entry.root;

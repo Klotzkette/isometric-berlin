@@ -1,7 +1,9 @@
+import { requiredSitePacketFamily, resolveRequiredSiteImport, type RequiredSiteFamily } from "./requiredSiteFamilies";
 import type { Plugin } from "vite";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeSurveyFieldV383, surveyLayoutsV383 } from "./losslessSurveyFieldsV383";
+import { packStreetSurfaces } from "./packStreetSurfaces";
 import { encodeLosslessBase85 } from "./src/losslessGzipBase85";
 import { LOSSLESS_BASE85_SOURCES_V263 } from "./losslessBase85SourcesV263";
 import { LOSSLESS_EAGER_FIELDS_V270 } from "./losslessEagerFieldsV270";
@@ -450,6 +452,7 @@ export function transformLosslessJsonData(
   id: string,
   thresholdBytes = LOSSLESS_JSON_FIELD_BYTES,
   preparedGzip?: ReadonlyMap<string, Uint8Array>,
+  requiredFamily?: RequiredSiteFamily,
 ): LosslessJsonTransform | undefined {
   const normalizedId = id.replaceAll("\\", "/");
   const retainedName = normalizedId.match(/\/src\/app\/src\/([^/]+)$/)?.[1];
@@ -552,6 +555,7 @@ export function transformLosslessJsonData(
   let gzipUsed = false;
   let surveyUsed = false;
   for (const [index, [key, value]] of Object.entries(data).entries()) {
+    if (requiredFamily && (key === "drawn" || key === "minecraft") && key !== requiredFamily) continue;
     const json = exactJson(value);
     const field = `__field${index}`;
     const property = `[${JSON.stringify(key)}]`;
@@ -635,10 +639,16 @@ export function transformLosslessJsonData(
         if (eagerV322.includes(key)) assertEagerFieldV322(sourcePath, key, json);
         if (eagerV325.includes(key)) assertEagerFieldV325(sourcePath, key, json);
         if (eagerV347.includes(key)) assertPackedFieldV347(sourcePath, key, json);
-        const { encoded: packed, admissionLength } = pack(json);
-        if (admissionLength < json.length * .8) {
-          literal = `/* @__PURE__ */ __decodeLosslessGzip(${JSON.stringify(packed)})`;
+        if (base85 && key === "surfaces" && eagerV320.includes(key) &&
+            (sourcePath === "data/districtStreets.json" || sourcePath === "data/schlossEastStreets.json")) {
+          literal = `/* @__PURE__ */ __decodeLosslessGzip(${exactJson(packStreetSurfaces(value))})`;
           gzipUsed = true;
+        } else {
+          const { encoded: packed, admissionLength } = pack(json);
+          if (admissionLength < json.length * .8) {
+            literal = `/* @__PURE__ */ __decodeLosslessGzip(${JSON.stringify(packed)})`;
+            gzipUsed = true;
+          }
         }
       }
       declarations.push(`const ${field} = ${literal};`);
@@ -668,6 +678,7 @@ export function losslessJsonData(
     configResolved(config) {
       productionBuild = config.command === "build";
     },
+    resolveId: resolveRequiredSiteImport,
     async transform(source, id) {
       // A dynamic module namespace retains every named export. Limit this
       // streamed entry to the default object so its weak packet getter is
@@ -679,8 +690,10 @@ export function losslessJsonData(
           moduleType: "js" as const,
         };
       }
-      const prepared = productionBuild ? await preparation.prepare(source, id) : undefined;
-      const result = transformLosslessJsonData(source, id, LOSSLESS_JSON_FIELD_BYTES, prepared);
+      const family = requiredSitePacketFamily(id);
+      const canonicalId = family ? id.split("?")[0] : id;
+      const prepared = productionBuild ? await preparation.prepare(source, canonicalId) : undefined;
+      const result = transformLosslessJsonData(source, canonicalId, LOSSLESS_JSON_FIELD_BYTES, prepared, family);
       // These tile banks build private data objects. Their standalone synchronous
       // re-exports must not turn unused imports into eager browser requests.
       if (result && STREAMED_TILE_DATA_V362.test(id)) {

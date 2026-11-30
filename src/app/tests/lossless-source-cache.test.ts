@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { losslessJsonData } from "../losslessJsonData";
 
@@ -27,9 +28,9 @@ async function compilePayload(name: string, payload: unknown, named = false): Pr
   const directory = await mkdtemp(join(tmpdir(), "isometric-source-cache-"));
   const dataDirectory = join(directory, "src/app/src/data");
   await mkdir(dataDirectory, { recursive: true });
-  const dataPath = join(dataDirectory, name);
+  const dataPath = payload instanceof URL ? fileURLToPath(payload) : join(dataDirectory, name);
   const entryPath = join(directory, "entry.js");
-  await writeFile(dataPath, JSON.stringify(payload));
+  if (!(payload instanceof URL)) await writeFile(dataPath, JSON.stringify(payload));
   await writeFile(entryPath, `import data${named ? ", { boxes }" : ""} from ${JSON.stringify(dataPath)}; window.fixture = data;${named ? " window.named = boxes;" : ""}`);
   try {
     const result = await build({
@@ -111,16 +112,20 @@ describe("audited constructor source cache ownership", () => {
     expect(result.parses).toBe(1);
   });
 
-  test("packed street surface strings use direct literals without parsing or changing their bytes", async () => {
-    const source = { surfaces: [{ positions_cm_b64: "AAAb".repeat(20000), indices_b64: "CAAD".repeat(20000) }] };
+  test("published street surfaces retain their exact packed strings and stay resident across reads", async () => {
     for (const name of ["districtStreets.json", "schlossEastStreets.json"]) {
+      const source = new URL("../src/data/" + name, import.meta.url);
+      const expected = await Bun.file(source).json();
       const code = await compilePayload(name, source);
       const result = execute(code);
-      expect(result.window.fixture!.surfaces).toEqual(source.surfaces);
-      expect(result.parses).toBe(0);
-      expect(code).not.toContain("JSON.parse");
+      const initialParses = result.parses;
+      const surfaces = result.window.fixture!.surfaces;
+      expect(surfaces).toEqual(expected.surfaces);
+      CollectableReference.collect();
+      expect(result.window.fixture!.surfaces).toBe(surfaces);
+      expect(result.parses).toBe(initialParses);
     }
-  });
+  }, 60_000);
 
   test("packed Alt-Mitte complements decode lazily once and retain exact strongly owned strings", async () => {
     const source = { cells_u32: "AbCD".repeat(20000), triangles_f32: "EfGH".repeat(20000) };

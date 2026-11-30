@@ -53,10 +53,25 @@ test("loss, hidden tabs and disposal release queued work once; a restored contex
   expect(d.totals()).toEqual([2, 2]);
 });
 
-test("unavailable fences, driver errors and an unsignalled watchdog all allow ordinary rendering", () => {
+test("an unusually slow frame admits one new view and keeps subsequent work bounded", () => {
+  const d = driver();
+  d.gate.submitted();
+  d.advance(15_999);
+  expect(d.gate.deferPresentation()).toBe(true);
+  d.advance(1);
+  expect(d.gate.deferPresentation()).toBe(false);
+  expect(d.deleted).toHaveLength(1);
+  d.gate.submitted();
+  expect(d.totals()).toEqual([2, 2]);
+  expect(d.gate.deferPresentation()).toBe(true);
+  d.setResult(d.gl.CONDITION_SATISFIED);
+  expect(d.gate.deferPresentation()).toBe(false);
+});
+
+test("unavailable fences and driver errors allow ordinary rendering", () => {
   const missing = createCityFrameSubmission({} as WebGL2RenderingContext);
   missing.submitted(); expect(missing.deferPresentation()).toBe(false); missing.reset();
-  for (const mode of ["null", "insert", "wait", "failed", "unknown", "flush", "timeout"]) {
+  for (const mode of ["null", "insert", "wait", "failed", "unknown", "flush"]) {
     const d = driver();
     if (mode === "null") d.gl.fenceSync = () => null;
     if (mode === "insert") d.gl.fenceSync = () => { throw new Error(); };
@@ -65,7 +80,6 @@ test("unavailable fences, driver errors and an unsignalled watchdog all allow or
     if (mode === "failed") d.setResult(d.gl.WAIT_FAILED);
     if (mode === "unknown") d.setResult(-1);
     d.gate.submitted();
-    if (mode === "timeout") { expect(d.gate.deferPresentation()).toBe(true); d.advance(16_000); }
     expect(d.gate.deferPresentation()).toBe(false);
     const released = d.deleted.length, totals = d.totals();
     d.gate.submitted();

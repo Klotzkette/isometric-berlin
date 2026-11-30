@@ -1,3 +1,4 @@
+import { freezeSnapshot, isParsedNetworkPlan } from "./networkPlanSnapshot";
 import { surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
 import {validRoofUndersideV345} from "./roofUndersideV345";
 import type { SurroundingBuilding, SurroundingCityChunk, SurroundingNavigation, SurroundingPackedLines, SurroundingPackedMesh } from "./SurroundingCityGeometry";
@@ -25,7 +26,6 @@ const encoded=(s:unknown):s is string=>typeof s==="string"&&s.length<=16*1024*10
 const partValid=(p:SurroundingPackedMesh)=>!!p&&p.positionType==="u16cm"&&typeof p.kind==="string"&&(p.colorType===undefined||p.colorType==="u8"||p.colorType==="u16linear")&&encoded(p.positions)&&encoded(p.colors)&&encoded(p.indices)&&bytes(p.positions)%6===0&&bytes(p.colors)===bytes(p.positions)/(p.colorType==="u16linear"?1:2)&&bytes(p.indices)%12===0;
 const samePart=(a:SurroundingPackedMesh,b:SurroundingPackedMesh)=>a.kind===b.kind&&a.positionType===b.positionType&&a.colorType===b.colorType&&a.positions===b.positions&&a.colors===b.colors&&a.indices===b.indices;
 const lineSame=(a:SurroundingPackedLines|undefined,b:SurroundingPackedLines|undefined)=>a?!!b&&a.positions===b.positions&&a.colors===b.colors:!b;
-function freezeSnapshot<T>(value:T):T{if(value&&typeof value==="object"){for(const child of Object.values(value))freezeSnapshot(child);Object.freeze(value);}return value;}
 function transfers(chunk:SurroundingCityChunk):readonly Transfer[]{const d=Object.getOwnPropertyDescriptor(chunk,marker);return d&&"value"in d?admissions.get(d.value)??[]:[];}
 const complete=(t:Transfer,c:SurroundingCityChunk)=>t.original.every((p,i)=>!!c.meshes[i]&&samePart(p,c.meshes[i]))&&(!t.append||c.meshes.includes(t.append))&&c.origin.length===3&&c.origin.every((n,i)=>n===t.origin[i])&&JSON.stringify(c.nav)===t.navText&&lineSame(t.lines,c.lines);
 function* hash(texts:readonly string[]):Generator<void,number>{let h=2166136261;for(const s of texts)for(let start=0;start<s.length;start+=65536){for(let i=start;i<Math.min(start+65536,s.length);i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;yield;}return h;}
@@ -57,7 +57,7 @@ export function* captureSourceQuarterPacketV303(raw:SurroundingCityChunk,id:stri
   // Snapshot the recipe and complete raw predecessor before the first yield.
   // Hashing never admits fields changed by the caller during a checkpoint.
   let p:SourceQuarterPlanV303;
-  try{p=freezeSnapshot(JSON.parse(JSON.stringify(input))) as SourceQuarterPlanV303;}catch{return undefined;}
+  try{p=isParsedNetworkPlan(input) ? input : freezeSnapshot(JSON.parse(JSON.stringify(input))) as SourceQuarterPlanV303;}catch{return undefined;}
   const original=raw.meshes.map(part=>({...part})),origin=raw.origin.slice(),rawNav=JSON.stringify(raw.nav),rawLines=raw.lines?{...raw.lines}:undefined;
   if(!p||raw.schemaVersion!==1||!Array.isArray(p.origin)||p.origin.length!==3||raw.origin.some((n,i)=>!Number.isFinite(n)||n!==p.origin[i])||!Array.isArray(p.records)||p.records.length!==raw.meshes.length||!Array.isArray(p.preparedRecords)||p.preparedRecords.length>16||!Array.isArray(p.owners)||!p.owners.length||p.owners.length>512||p.owners.some(o=>typeof o!=="string"||!o)||!Array.isArray(p.retire)||!Array.isArray(p.retireLines)||!Array.isArray(p.retireNav)||!Array.isArray(p.appendNav)||p.retireNav.length>20000||p.appendNav.length>20000||![...p.retireNav,...p.appendNav].every(buildingValid)||(!p.append&&!requiredReplacement))return undefined;
   if(p.append&&(!partValid(p.append)||p.append.kind!==kind||!bytes(p.append.indices)||(yield*surroundingPacketFingerprint(p.append))!==p.appendFingerprint))return undefined;

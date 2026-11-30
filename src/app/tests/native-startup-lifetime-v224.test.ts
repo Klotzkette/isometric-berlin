@@ -12,8 +12,11 @@ const parsed = ts.createSourceFile("ThreeViewer.tsx", source, ts.ScriptTarget.La
 const declaration = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === "ensureVoxelWorld")!;
 const compiled = ts.transpileModule(declaration.getText(parsed)
   .replaceAll("import.meta.env.DEV", "false")
-  .replace('import("./RequiredSiteEnvelopesV209")', "loadSites()")
-  .replace('import("./MinecraftVoxelWorld")', "loadBuilder()"),
+  .replace(/import\("\.\/RequiredSiteEnvelopesV209(?:\?required-family=minecraft)?"\)/, "loadSites()")
+  .replace('import("./MinecraftVoxelWorld")', "loadBuilder()")
+  // These independent sources add no geometry for the fixture's empty
+  // building list. Never launch an actual city import from new Function.
+  .replace(/import\("\.\/(KulturforumPavingV343|NordbahnhofPublicAccess|MitteHistoricFrontsV340|MoabitStreetFrontsV340|GendarmenSecondRowV344|SchlossplatzContextV344|SchlossQuartierV383|PetriExteriorV344|BauakademieExteriorV344|NordbahnhofFrontsV345|OpenSitesV346)"\)/g, 'loadEmptySource("$1")'),
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 function digest(array: ArrayBufferView): string {
   return createHash("sha256").update(new Uint8Array(array.buffer, array.byteOffset, array.byteLength)).digest("hex");
@@ -44,8 +47,44 @@ async function run(cancellation?: "mode" | "disposed" | "parking-failure") {
     // fixture, so this measures detachment without relying on garbage collection.
     expect(backing.reduce((sum, item) => sum + item.original.byteLength, 0)).toBe(0);
   }
+  function emptyLayer(name: string) { const root = new Group(); root.name = name; return root; }
   const bindings = {
-    Group,
+    Group, InstancedMesh,
+    loadGovernmentModuleV323: async () => ({
+      getWilhelmStreetFrontsPreviousInputV325: () => null,
+      *prepareWilhelmHousingRuntimePreviousV324Steps() {},
+    }),
+    loadEmptySource: async (name: string) => {
+      // The loader receives real module-shaped exports even for an empty
+      // district. A misspelled or newly introduced dependency fails the test.
+      const modules: Record<string, object> = {
+        KulturforumPavingV343: {},
+        NordbahnhofPublicAccess: { prepareNordbahnhofNative: () => null },
+        MitteHistoricFrontsV340: { createMitteHistoricFrontsV340: () => emptyLayer("historic fronts") },
+        MoabitStreetFrontsV340: { createMoabitStreetFrontsV340: () => null },
+        GendarmenSecondRowV344: { createGendarmenSecondRowV344: () => emptyLayer("second row") },
+        SchlossplatzContextV344: { createSchlossplatzContextV344: () => emptyLayer("castle context") },
+        SchlossQuartierV383: { createSchlossQuartierV383: () => emptyLayer("castle quarter") },
+        PetriExteriorV344: { createPetriExteriorV344: () => null },
+        BauakademieExteriorV344: { createBauakademieExteriorV344: () => emptyLayer("academy") },
+        NordbahnhofFrontsV345: { createNordbahnhofFrontsV345: () => emptyLayer("station fronts") },
+        OpenSitesV346: { createOpenSitesV346: () => emptyLayer("open sites"), createOpenSitesNavigationV346: () => ({}) },
+      };
+      if (!Object.hasOwn(modules, name)) throw Error("Unknown native fixture module " + name);
+      return modules[name];
+    },
+    prepareFederalMinistryPressQuarterSourceV321: async () => {},
+    prepareSouthernCoreSquaresV383: async () => [],
+    potsdamerPavilionTerrainAdmitted: () => false,
+    createMustafaFrontV356: () => null, createAokTowerV357: () => null,
+    createCoreVenueFrontsV357: () => emptyLayer("no venues"),
+    createLesserUryFrontsV358: () => emptyLayer("no fronts"),
+    createLehrterGardensV358: () => emptyLayer("no gardens"),
+    addPotsdamerPassarelle() {}, prepareGroundDrawRangesV383() {},
+    governmentSwapHooksV321: () => ({}), *preparePublicOfficesV322Steps() { return null; },
+    ensureGovernmentCentralV321: async () => {}, attachCoreAllotmentsV360() {},
+    restoreHumboldthafenWaterV369: (input: unknown) => input,
+    wilhelmStreetModuleV325: undefined, wilhelmHousingModuleV324: undefined,
     createZooAnimalRuntimeV282,
     createHbfStationRuntimeV291,
     fetchVoxelPayload: async () => voxelPayload, fetchPrismPayload: async () => ({ buildings: [] }),
@@ -122,7 +161,10 @@ test("production native startup finishes site mutations and parks exact matrices
   expect(h.disposedRoots).toHaveLength(0);
   expect(h.warnings).toHaveLength(0);
   expect(h.bytesBeforeParking).toBe(1_441_792);
-  expect(h.runtime.voxelWorld!.children.map(child => child.name)).toEqual(["base", "site", "garden"]);
+  expect(h.runtime.voxelWorld!.children.map(child => child.name)).toEqual([
+    "base", "no venues", "no fronts", "no gardens", "site", "second row", "castle context",
+    "castle quarter", "station fronts", "open sites", "academy", "historic fronts", "garden",
+  ]);
   for (const item of h.backing) expect(digest(item.mesh.instanceMatrix.array)).toBe(item.hash);
   expect(h.backing[0].mesh.instanceMatrix.array.slice(12, 15)).toEqual(new Float32Array([4, 8, 12]));
 });

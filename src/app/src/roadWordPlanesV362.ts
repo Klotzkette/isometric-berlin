@@ -1,4 +1,5 @@
-import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
+import { inflateBoundedGzip as inflateRoadWordPlanes } from "./inflateBoundedGzip";
+export { inflateRoadWordPlanes };
 import { decodeLosslessBase85 } from "./losslessGzipBase85";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
 
@@ -30,35 +31,6 @@ export function readRoadWordRecord(value: unknown, maxBytes: number): RoadWordRe
       (kind === "kerbs" && indices !== 0) || coords + indices > maxBytes ||
       typeof encoded !== "string" || encoded.length > maxBytes) throw new Error("Invalid packed road dimensions");
   return { id, kind, coords, indices, encoded };
-}
-
-const crcTable = Uint32Array.from({ length: 256 }, (_, byte) => {
-  let word = byte;
-  for (let bit = 0; bit < 8; bit++) word = (word >>> 1) ^ (word & 1 ? 0xedb88320 : 0);
-  return word;
-});
-
-function crc32(bytes: Uint8Array): number {
-  let word = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) word = (word >>> 8) ^ crcTable[(word ^ bytes[i]) & 255];
-  return (word ^ 0xffffffff) >>> 0;
-}
-
-/** Check the bounded output size and CRC before passing a street batch to the scene. */
-export function inflateRoadWordPlanes(compressed: Uint8Array, size: number): Uint8Array<ArrayBuffer> {
-  if (compressed.length < 18) throw new Error("Incomplete packed road gzip");
-  const footer = new DataView(compressed.buffer, compressed.byteOffset + compressed.length - 8, 8);
-  if (footer.getUint32(4, true) !== size) throw new Error("Invalid packed road gzip size");
-  const scratch = new Uint8Array(size + 1);
-  try {
-    const planes = gunzipSync(compressed, { out: scratch });
-    if (planes.length !== size) throw new Error("Invalid expanded road size");
-    if (crc32(planes) !== footer.getUint32(0, true)) throw new Error("Invalid packed road checksum");
-    return scratch.subarray(0, size);
-  } catch (error) {
-    releaseScratchBuffer(scratch.buffer);
-    throw error;
-  }
 }
 
 export function readRoadWordBatch({ id, kind, coords, indices, encoded }: RoadWordRecord): RoadWordBatch {
