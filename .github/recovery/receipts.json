@@ -238,5 +238,15 @@
       "isometric-berlin-viewer-v1.0.276.tar.gz": "28053647679df1e1ae771fc8ed231e17205b87ded6229954c98e30e4de365117",
       "isometric-berlin-regierungsviertel-local-compact.zip": "614c075ba32695cadf03c3c3b6eca01a65a8b55a50bf8496d6629f64cd6282ae"
     }
+  },
+  "v1.0.277": {
+    "source": "9fd02f4e45d06021a0447283764db7fe2200ad74",
+    "pages": "f27cf4de570fcc60f7a487350608acaff43f9414",
+    "draft": 464422499,
+    "sha256": {
+      "isometric-berlin-regierungsviertel-local.zip": "6b4636f734d83e3674f59da5fe9ca15dd0fd6771f40ae8fe48de519ed1b9b2d7",
+      "isometric-berlin-viewer-v1.0.277.tar.gz": "e507e9bc79a0dcc6a3a467a588d30ed495ddccb75030a45f4561128d457192e2",
+      "isometric-berlin-regierungsviertel-local-compact.zip": "ea85650cdec7b5164eee647886084c9b97b2535d0b3d084f402c9971f041f436"
+    }
   }
 }
