@@ -343,6 +343,7 @@ export type SurroundingOwnershipOptions = {
   stralauSisyphosV299?: boolean;
   neighbourhoodV300?: boolean;
   clusterFacadesV320?: NeighbourhoodSourceV300;
+  streamClusterFacadesV320?: boolean;
   berlinSenateV321?: NeighbourhoodSourceV300;
   governmentOfficesV321?:boolean;
   universitiesV322?:boolean;
@@ -449,8 +450,9 @@ function* buildCityChunkWithPaletteV362(
   const senateTicketV321 = ownership.berlinSenateV321
     ? yield* captureNeighbourhoodPacketV300(chunk, id, minecraft, true, ownership.berlinSenateV321, "berlin-senate-v321")
     : undefined;
-  const clusterTicketV320 = ownership.clusterFacadesV320
-    ? yield* captureNeighbourhoodPacketV300(chunk, id, minecraft, true, ownership.clusterFacadesV320, "cluster-facades-v320")
+  const clusterFacades = ownership.clusterFacadesV320 ?? (ownership.streamClusterFacadesV320 ? sources.clusterFacades : undefined);
+  const clusterTicketV320 = clusterFacades
+    ? yield* captureNeighbourhoodPacketV300(chunk, id, minecraft, true, clusterFacades, "cluster-facades-v320")
     : undefined;
   const quarterTicketsV303:SourceQuarterTicketV303[]=[];
   let separateParkTicket: SourceQuarterTicketV303 | undefined;

@@ -10,6 +10,9 @@ lawn.holes.push(new Path(ring([[1.00002, 1], [30, 2], [5, 21]])));
 const narrow = new Shape(ring([[0, -0], [128, 0], [128, 0.00004], [0, 0.00003]]));
 const angled = new Shape(ring([[-90, -122], [14, -7], [-90, 108]]));
 const tie = new Shape(ring([[-6, 0], [0, 8], [6, 0]]));
+// Each translation has identical low 26 bits at Three's 1e-4 tolerance.
+const distantRegions = [[0, 0], [4194304, 0], [0, -4194304]].map(([x, y]) =>
+  new Shape(ring([[x, y], [x + 8, y], [x, y + 8]])));
 
 describe("planar terrain tessellation matches Three r185's final vertex order and storage", () => {
   for (const [name, shapes, edge, depth] of [
@@ -19,6 +22,7 @@ describe("planar terrain tessellation matches Three r185's final vertex order an
     ["equal sides at the cutoff", [tie], 10, 12],
     ["equal sides below the cutoff", [tie], 9.99999, 12],
     ["unsplit first pass", [angled], 1000, 12],
+    ["matching low coordinate bits in distant regions", distantRegions, 1000, 12],
     ["empty shape", [], 64, 12],
   ] as const) {
     test(name, () => {

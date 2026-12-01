@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ComponentType, type CSSProperties } from "react";
 import { initialLanguage, UI_COPY, type Language } from "./localization";
 import { directStartupMode } from "./modeLinks";
+import { districtContextImageUrl } from "./districtContextImage";
 import { StartupModeSelection } from "./StartupModeSelection";
 import { StartupPresentation } from "./StartupPresentation";
 import { createStartupWorldRequests } from "./startupWorldRequests";
@@ -34,7 +35,17 @@ export function ViewerLaunch({ Viewer, recoveredVisit }: {
   useEffect(() => {
     if (mode === null) return;
     requests.prime(new URL(sceneUrl, window.location.href), mode);
-    return requests.discard;
+    // Let the browser fetch the selected district image while the 3D engine
+    // starts. The renderer consumes the same URL with the same image request.
+    const overview = document.createElement("link");
+    overview.rel = "preload";
+    overview.as = "image";
+    overview.href = districtContextImageUrl(mode);
+    document.head.appendChild(overview);
+    return () => {
+      overview.remove();
+      requests.discard();
+    };
   }, [mode, requests, sceneUrl]);
 
   if (mode === null) {

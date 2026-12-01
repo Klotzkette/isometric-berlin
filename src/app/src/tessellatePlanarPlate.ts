@@ -9,7 +9,7 @@ export function tessellatePlanarPlate(source: ShapeGeometry, maxEdge: number, it
   const input = source.getIndex()!;
   const positions: number[] = [];
   const indices: number[] = [];
-  const firstVertex = new Map<string, number>();
+  const regions = new Map<number, Map<number, number>>();
   const maxSquared = maxEdge * maxEdge;
 
   const emit = (x: number, y: number) => {
@@ -17,7 +17,18 @@ export function tessellatePlanarPlate(source: ShapeGeometry, maxEdge: number, it
     // mergeVertices truncates to the tolerance grid. Keep the first sample.
     x = Math.fround(x);
     y = Math.fround(y);
-    const key = `${(x * 10000 + 0.5) | 0},${(y * 10000 + 0.5) | 0}`;
+    const gridX = (x * 10000 + 0.5) | 0;
+    const gridY = (y * 10000 + 0.5) | 0;
+    // Keep all 64 bits of Three's quantized XY pair without constructing a
+    // coordinate string for every triangle corner. The two high six-bit
+    // fields select a region. The remaining 52 bits fit exactly in a Number.
+    const region = ((gridX >>> 26) << 6) | (gridY >>> 26);
+    let firstVertex = regions.get(region);
+    if (!firstVertex) {
+      firstVertex = new Map();
+      regions.set(region, firstVertex);
+    }
+    const key = (gridX & 0x3ffffff) * 0x4000000 + (gridY & 0x3ffffff);
     let vertex = firstVertex.get(key);
     if (vertex === undefined) {
       vertex = positions.length / 3;

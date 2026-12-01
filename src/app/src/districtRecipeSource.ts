@@ -1,3 +1,4 @@
+import type { NeighbourhoodSourceV300 } from "./NeighbourhoodPacketV300";
 import { districtSourceDefaults } from "./districtSourceDefaults";
 import { loadPrimaryColourBankV362, primaryColourBankIndexV362 } from "./primaryColourBankV362";
 import type { GreyClusterColourSourceV263 } from "./greyClusterColoursV263";
@@ -10,6 +11,7 @@ export type DistrictRecipes = {
   namedSite?: NamedSiteSourceV238;
   roofHouse?: RoofHouseSourceV233;
   stralau?: StralauPacketSourceV299;
+  clusterFacades?: NeighbourhoodSourceV300;
 };
 
 /** Original sources in development. The production plugin supplies the same

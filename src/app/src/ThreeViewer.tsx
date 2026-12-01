@@ -15,7 +15,6 @@ import {berlinSenateSourceV321} from "./BerlinSenateV321";
 import {createStateRepresentationFittingsV321} from "./StateRepresentationsV321";
 import {prepareMemorialPreviousV322} from "./MemorialPreviousV322";
 import {createMemorialRuntimeV322Steps} from "./MemorialRuntimeV322";
-import {clusterFacadesSourceV320} from "./ClusterFacadesV320";
 import {assignStableInkRenderOrder} from "./stableInkRenderOrderV310";
 import {loadSourceQuarterRecipesV309} from "./SourceQuarterCatalogueV309";
 import {createNorthernLoaderV309, type NorthernLoaderV309} from "./northernLoaderV309";
@@ -635,6 +634,7 @@ import {
   wheelNavigationIntent,
   wheelZoomFactor,
 } from "./viewerGestures";
+import { createDistrictContext } from "./districtContext";
 import { publishedNavigationMode, type VisualMode } from "./visualMode";
 import {
   createMinecraftMaterialState,
@@ -937,6 +937,7 @@ type Runtime = {
   gpuResidency?: SceneGpuResidency;
   geometryResidency?: SceneGeometryGpuResidency;
   riverRipplesV348?: WaterRipplesV348;
+  districtContext?: ReturnType<typeof createDistrictContext>;
   surroundingCity?: SurroundingCity;
   selectedPlaceFocusV383?: SurroundingPlaceFocusV383;
   coreUbahnV326?:Map<Group,UbahnGroundRuntimeV326>;
@@ -2351,6 +2352,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     berlinDetailsV378: true,
     openingPlaceV378: opening ? {
       x: opening.x, z: opening.z, required: opening.required, meshName: opening.meshName,
+      beforeFirstFrame: () => !runtime.firstCityFrameRendered,
       pending: () => !opening.settled,
       onGeometry: id => {
         opening.seen.add(id);
@@ -2365,7 +2367,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     schlossplatzV239: true,
     stralauSisyphosV299:true,
     neighbourhoodV300:true,
-    clusterFacadesV320:clusterFacadesSourceV320,
+    streamClusterFacadesV320: true,
     berlinSenateV321:berlinSenateSourceV321,
     governmentOfficesV321:native=>!!currentGovernmentOfficesV321(runtime,native),
     universitiesV322:native=>publicOfficesAdmissionV322(runtime,native).universities,
@@ -2402,6 +2404,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     mode: runtime.lightingMode,
     signal: runtime.loadSignal,
     isActive: () => !runtime.contextLost,
+    onSurfaceResident: (id, resident) => runtime.districtContext?.setResident(id, resident),
     onAttach: (root) => {
       (runtime.zooAnimalsV282 ??= createZooAnimalRuntimeV282()).register(root);
       setIsoNightPresentation(root, runtime.lightingMode === "night",
@@ -3278,6 +3281,7 @@ function setSceneLighting(
     setIsoNightPresentation(earlyCityWest.drawn,mode === "night",lightsOn,mode);
   }
   if (earlyCityWest?.native) earlyCityWest.native.visible = mode === "minecraft" && !runtime.underside;
+  runtime.districtContext?.setMode(mode);
   runtime.surroundingCity?.setMode(mode);
   const drawnLight = mode === "flood" ? DRAWN_LIGHT.flood : DRAWN_LIGHT.day;
   const isNight = mode === "night";
@@ -3499,7 +3503,7 @@ function setSceneLighting(
       releaseMinecraftMaterialBindings(root, runtime.minecraftMaterialState);
     }
     for (const child of runtime.scene.children) {
-      if (!hiddenHeavyRoots.has(child) && child !== runtime.surroundingCity?.root) {
+      if (!hiddenHeavyRoots.has(child) && child !== runtime.surroundingCity?.root && child !== runtime.districtContext?.root) {
         setMinecraftMaterialPresentation(
           child,
           runtime.minecraftMaterialState,
@@ -7120,6 +7124,7 @@ export function setTunnelPresentation(
 
 function setModelMaterialState(runtime: Runtime, underside: boolean): void {
   runtime.underside = underside;
+  if (runtime.districtContext) runtime.districtContext.root.visible = !underside;
   invalidateScenePresentation(runtime);
   const fogRange = presentationFogRange(runtime.lightingMode, underside);
   setAboveWaterFog(runtime.scene,
@@ -8573,6 +8578,12 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         ? createTiergartenTreeArrivalV379(scene, runtime.coarsePointer) : undefined;
       const treeArrivalState = { native:false, hidden:false, nativeComplete:false, drawnComplete:false, legacyDrawn:false, snow:false };
       let earlyEasternStand: Object3D | undefined;
+      if (runtime.sceneRootUrl.pathname.endsWith("/mesh/regierungsviertel/")) {
+        runtime.districtContext = createDistrictContext(() => { runtime.renderInvalidated = true; });
+        runtime.districtContext.setMode(runtime.lightingMode);
+        runtime.districtContext.root.visible = !runtime.underside;
+        scene.add(runtime.districtContext.root);
+      }
       runtime.pergamonReveal = createPergamonReveal({
         scene, camera, canvas: renderer.domElement, reducedMotion,
         initiallyRevealed: pergamonRevealed, onChange: onPergamonRevealChange,
@@ -8618,7 +8629,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       // budget-capped. Install observers before desktop speculative warmup.
       if (coarsePointer) interleaveStaticGeometry(scene);
       runtime.gpuResidency = createSceneGpuResidency(renderer, camera);
-      runtime.geometryResidency = createSceneGeometryGpuResidency(renderer, camera,{reservedBytes:()=>{let bytes=runtime.surroundingCity?.residentMaskBytesV326??0;for(const access of runtime.coreUbahnV326?.values()??[])bytes+=access.residentMaskBytes;return bytes;}});
+      runtime.geometryResidency = createSceneGeometryGpuResidency(renderer, camera,{reservedBytes:()=>{let bytes=(runtime.surroundingCity?.residentMaskBytesV326??0)+(runtime.districtContext?.textureBytes??0);for(const access of runtime.coreUbahnV326?.values()??[])bytes+=access.residentMaskBytes;return bytes;}});
       runtime.gpuResidency.enqueue(scene);
       runtime.geometryResidency.enqueue(scene);
       if (!coarsePointer) {
@@ -10857,7 +10868,10 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           // The nearby city gets its first paint before the ordinary outer
           // supplements compete with its renderer and construction work.
           void yieldStartupPaintV309(runtime.loadSignal)
-            .then(() => startSurroundingCity(runtime), () => undefined);
+            .then(() => {
+              runtime.surroundingCity?.refresh(performance.now(), runtime.pedestrian.enabled ? camera.position : controls.target);
+              startSurroundingCity(runtime);
+            }, () => undefined);
         }
         if(runtime.isoWorld&&!voxelModeActive(runtime))runtime.firstUploadParkingV323?.afterRender();
         if (shadowRefresh) runtime.shadowInvalidated = false;
@@ -11696,6 +11710,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         tiergartenArrival?.dispose();
         runtime.surroundingCity?.dispose();
         runtime.surroundingCity = undefined;
+        runtime.districtContext?.dispose();
+        runtime.districtContext = undefined;
         runtime.riverRipplesV348?.dispose();
         runtime.riverRipplesV348 = undefined;
         runtime.zooAnimalsV282?.dispose();

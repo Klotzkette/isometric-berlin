@@ -150,6 +150,7 @@ export type SurroundingCityOptions = {
   stralauSisyphosV299?:boolean;
   neighbourhoodV300?:boolean;
   clusterFacadesV320?:SurroundingOwnershipOptions["clusterFacadesV320"];
+  streamClusterFacadesV320?: boolean;
   berlinSenateV321?:SurroundingOwnershipOptions["berlinSenateV321"];
   governmentOfficesV321?:(native:boolean)=>boolean;
   universitiesV322?:(native:boolean)=>boolean;
@@ -176,6 +177,8 @@ export type SurroundingCityOptions = {
   isActive?: () => boolean;
   /** Camera-initiated mobile overlap ends when the initial core upload settles. */
   earlyMobileCamera?: () => boolean;
+  /** Publish/release the exact base and its mapped overview in the same frame. */
+  onSurfaceResident?: (id: string, resident: boolean) => void;
   /** Runs before first publication: register residency and apply current lighting. */
   onAttach?: (root: Group, mode: VisualMode) => void;
   /** Unregister residency and dispose geometry/materials; controller removes it first. */
@@ -188,6 +191,8 @@ export type SurroundingCityOptions = {
   berlinDetailsV378?: boolean;
   openingPlaceV378?: {
     x: number; z: number; required: readonly string[]; meshName?: string;
+    /** Other districts can start as soon as the selected city view has painted. */
+    beforeFirstFrame?: () => boolean;
     pending: () => boolean;
     onGeometry: (id: string) => void;
   };
@@ -658,6 +663,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   let active: { id: string; controller: AbortController } | null = null;
   let queue: SurroundingChunkDescriptor[] = [];
   let geometryBytes = 0, bufferCount = 0, lastScan = -Infinity;
+  let openingParcelOnly = false;
   let focus: { x: number; z: number } | undefined;
   let lastFocusX = NaN, lastFocusZ = NaN;
   let navigationTiles: SurroundingNavigationTile[] | undefined;
@@ -700,6 +706,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     landscapeFloors.delete(id);
     if (airportBeacon === entry.root) airportBeacon = undefined;
     root.remove(entry.root);
+    options.onSurfaceResident?.(id, false);
     geometryBytes -= entry.geometryBytes;
     bufferCount -= entry.bufferCount;
     release(entry.root);
@@ -837,7 +844,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
             packet!, descriptor.id, minecraft, { signal: task.signal },
             {
               cullPackedSurroundingDraws: true,
-              groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,berlinSenateV321:options.berlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360
+              groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,streamClusterFacadesV320:options.streamClusterFacadesV320,berlinSenateV321:options.berlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360
             },
             { tierpark, geometry },
           );
@@ -898,6 +905,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           geometryBytes += entry.geometryBytes;
           bufferCount += entry.bufferCount;
           root.add(entry.root);
+          options.onSurfaceResident?.(descriptor.id, true);
           missingOwners.delete(descriptor.id);
           unpublished = null;
           const opening = options.openingPlaceV378;
@@ -940,6 +948,11 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       queue = []; lastScan = -Infinity; return;
     }
     notifyActivity();
+    const beforeFirstFrame = options.openingPlaceV378?.beforeFirstFrame?.() === true;
+    if (beforeFirstFrame !== openingParcelOnly) {
+      openingParcelOnly = beforeFirstFrame;
+      lastScan = -Infinity;
+    }
     // The viewer has decided to return without drawing or moving the camera.
     // A repeated idle tick can use the same deadline as district selection.
     // Actual frames, explicit ownership changes, visibility and packet
@@ -1053,7 +1066,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     hasScanned = true;
     desired.clear();
     queue = [];
-    const focusPoint = focus ?? cameraPosition;
+    const focusPoint = focus ?? (openingParcelOnly ? selectedPlace : undefined) ?? cameraPosition;
     const jumped = (focusPoint.x - lastFocusX) ** 2 + (focusPoint.z - lastFocusZ) ** 2 >= jumpDistanceSquared;
     lastFocusX = focusPoint.x;
     lastFocusZ = focusPoint.z;
@@ -1085,6 +1098,10 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     }
     for (const descriptor of selectView!(options.camera, frustum, cameraPosition, focusPoint)) {
       if (earlyCamera && desired.size >= MOBILE_EARLY_TILES) break;
+      // A linked arrival needs its requested owners and every overlapping local
+      // parcel, including split meshes at the existing 20 m opening boundary.
+      // Building the rest of the frustum here competes with the first draw.
+      if (openingParcelOnly && distanceSquared(descriptor.bounds, focusPoint.x, focusPoint.z) > 20 ** 2) continue;
       want(descriptor);
     }
     for (const id of deferredBytes.keys()) if (!desired.has(id)) deferredBytes.delete(id);

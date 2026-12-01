@@ -73,7 +73,7 @@ import { CENTRAL_SITES_V200_REPLACED_PRISM_IDS } from "./centralSitesV200Replace
 import { CENTRAL_SITES_V200_FALSE_PRISM_IDS } from "./centralSitesV200Profile";
 import { NATIONALGALERIE_V183_IDS } from "./neueNationalgalerieV183Profile";
 import { GENERIC_FACADE_SWATCHES, OFFICE_FACADE_SWATCHES_V362, genericFacadeTone } from "./cityColourV184";
-import { coreHousePaintV273, moabitRoofColourV366 } from "./CoreHouseColoursV273";
+import { coreHousePaintV273, moabitRoofColourV366, type CoreHousePaintV273 } from "./CoreHouseColoursV273";
 import { coreResidentialFacadeTone, hasOfficePrismPaintV362 } from "./coreFacadeAppearance";
 import { refineCoreParkReliefSurface } from "./parkReliefSurfaceV182";
 import { BERLIN_WALL_MEMORIAL_V174_PRISM_IDS } from "./berlinWallMemorialV174Profile";
@@ -241,12 +241,12 @@ import {
   PlaneGeometry,
   Shape,
   ShapeGeometry,
-  ShapeUtils,
   Uint8BufferAttribute,
   Vector2,
   Sphere,
   Vector3,
 } from "three";
+import { Earcut } from "three/src/extras/Earcut.js";
 import { tessellatePlanarPlate } from "./tessellatePlanarPlate";
 import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModifier.js";
 import {
@@ -1757,6 +1757,8 @@ function facadeColorFor(
   building: PrismBuilding,
   classes: string[],
   target: Color,
+  urban: boolean,
+  paint: CoreHousePaintV273 | undefined,
 ): Color {
   if (lehrterKulturhausOwnerV366(building)) return target.setHex(LEHRTER_BRICK);
   const panorama = potsdamerPanoramaMaterialFor(building.id);
@@ -1795,7 +1797,6 @@ function facadeColorFor(
     return target.setHex(0xf0cf7d).lerp(IVORY, 0.08);
   }
   const attributes = buildingAttributes(building.id);
-  const urban = urbanFacadeScope(building);
   // This resolver reads existing tags only. Extending colour priority must
   // not extend urbanFacadeScope, which also controls actual facade geometry.
   const recordedTone = urbanMappedFacadeTone(attributes);
@@ -1803,7 +1804,7 @@ function facadeColorFor(
     return target.setHex(recordedTone).lerp(IVORY, urban ? 0.04 : 0.12);
   }
   const retainedOffice = hasOfficePrismPaintV362(building);
-  const ordinaryPaint = retainedOffice ? coreHousePaintV273(building)?.[2] : coreResidentialFacadeTone(building);
+  const ordinaryPaint = retainedOffice ? paint?.[2] : coreResidentialFacadeTone(building, paint ?? null);
   if (ordinaryPaint !== undefined) return target.setHex(ordinaryPaint);
   // Retain the per-part Step-8 illustration sample where no stronger source
   // attribute exists; this colour is not a surveyed facade observation.
@@ -1861,15 +1862,16 @@ function districtOrdinaryRoofV225(building: PrismBuilding): boolean {
     districtHouseOwnerV225(building.id, building.ring, 0, 0, 0.1);
 }
 
-function roofColorFor(building: PrismBuilding, facade: Color, target: Color): Color {
+function roofColorFor(
+  building: PrismBuilding, facade: Color, target: Color, urban: boolean, paint: CoreHousePaintV273 | undefined,
+): Color {
   if (lehrterKulturhausOwnerV366(building)) return target.setHex(LEHRTER_TILE);
   const pinnedRoof = potsdamerPanoramaMaterialFor(building.id)?.roof ??
     HERO_PRISM_ROOF_TONES[building.id] ??
     (inReichstagRegion(building) ? HERO_PRISM_ROOF_TONES.K0002MCN : isScharounGoldPrism(building)
-      ? 0xf6e0a7 : (urbanFacadeScope(building)
+      ? 0xf6e0a7 : (urban
         ? urbanMappedRoofTone(buildingAttributes(building.id))
         : mappedRoofTone(buildingAttributes(building.id))));
-  const paint = coreHousePaintV273(building);
   const ordinaryRoof = moabitRoofColourV366(building.id, paint) ?? paint?.[3];
   return pinnedRoof !== undefined ? target.setHex(pinnedRoof)
     : ordinaryRoof !== undefined && ordinaryRoof >= 0 ? target.setHex(ordinaryRoof)
@@ -1877,7 +1879,7 @@ function roofColorFor(building: PrismBuilding, facade: Color, target: Color): Co
       : target.copy(facade).multiplyScalar(0.97).lerp(ROOF_PLATE_TINT, ROOF_PLATE_TINT_BLEND);
 }
 
-type ShellArray = Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer> | Uint8Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
+type ShellArray = Float32Array<ArrayBuffer> | Int8Array<ArrayBuffer> | Uint8Array<ArrayBuffer> | Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
 
 /** Each district writes GPU-format triples directly. An ordinary wall plus its
  * roof uses about five vertices per footprint point. Extra storeys and fitted
@@ -1886,16 +1888,21 @@ class ShellTriplets<T extends ShellArray> {
   private values: T;
   length = 0;
 
-  constructor(private readonly ArrayType: new(length: number) => T, capacity: number) {
+  constructor(protected ArrayType: new(length: number) => T, capacity: number) {
     this.values = new ArrayType(Math.max(3, capacity * 3));
+  }
+
+  protected resize(ArrayType: new(length: number) => T, capacity = this.values.length): void {
+    const previous = this.values;
+    this.ArrayType = ArrayType;
+    this.values = new ArrayType(capacity);
+    this.values.set(previous.subarray(0, this.length));
+    releaseScratchBuffer(previous.buffer);
   }
 
   push(x: number, y: number, z: number): void {
     if (this.length + 3 > this.values.length) {
-      const previous = this.values;
-      this.values = new this.ArrayType(Math.max(this.length + 3, Math.ceil(this.length * 1.5)));
-      this.values.set(previous);
-      releaseScratchBuffer(previous.buffer);
+      this.resize(this.ArrayType, Math.max(this.length + 3, Math.ceil(this.length * 1.5)));
     }
     this.values[this.length++] = x;
     this.values[this.length++] = y;
@@ -1908,6 +1915,21 @@ class ShellTriplets<T extends ShellArray> {
     exact.set(this.values.subarray(0, this.length));
     releaseScratchBuffer(this.values.buffer);
     return exact;
+  }
+}
+
+/** WebGL reserves 65535 for primitive restart. Only widen when a triangle
+ * references that vertex, since cap triangulation can leave unused vertices. */
+class ShellIndices extends ShellTriplets<Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>> {
+  constructor(capacity: number) {
+    super(Uint16Array, capacity);
+  }
+
+  override push(a: number, b: number, c: number): void {
+    if (this.ArrayType === Uint16Array && (a >= 65535 || b >= 65535 || c >= 65535)) {
+      this.resize(Uint32Array);
+    }
+    super.push(a, b, c);
   }
 }
 
@@ -1974,7 +1996,7 @@ export function createDistantBuildingShells(
   const positions = new ShellTriplets(Float32Array, footprintPoints * 5);
   const normals = new ShellTriplets(Int8Array, footprintPoints * 5);
   const colors = new ShellTriplets(Uint8Array, footprintPoints * 5);
-  const indices = new ShellTriplets(Uint32Array, footprintPoints * 3);
+  const indices = new ShellIndices(footprintPoints * 3);
   const color = new Color();
   const capColor = new Color();
   const upperColor = new Color(POTSDAMER_UPPER_STOREYS.color);
@@ -1994,6 +2016,18 @@ export function createDistantBuildingShells(
     positions.push(x, y, z);
     faceAttributes(nx,ny,nz,tone,1);
   };
+  // ShapeUtils feeds these same flat XY values to Earcut. Keep them in their
+  // native layout through triangulation instead of rebuilding vectors and faces.
+  const capPoints: number[] = [];
+  const capHoles: number[] = [];
+  function appendCapRing(ring: PrismBuilding["ring"]): void {
+    const start = capPoints.length;
+    for (const [x, z] of ring) capPoints.push(x / 10, -z / 10);
+    const end = capPoints.length - 2;
+    if (ring.length > 2 && capPoints[start] === capPoints[end] && capPoints[start + 1] === capPoints[end + 1]) {
+      capPoints.length = end;
+    }
+  }
   const cityWestFronts = new CityWestFrontBatchV379();
   for (const building of visible) {
     if (isRitzCanopyV385(building)) {
@@ -2003,13 +2037,15 @@ export function createDistantBuildingShells(
     const y0 = building.y0_dm / 10;
     const totalHeight = Math.max(2.5, building.h_dm / 10);
     const isGlass = isGlassPrismBuilding(building, prisms.classes);
+    const urban = urbanFacadeScope(building);
+    const paint = coreHousePaintV273(building);
     if (isGlass) {
       const glassShades = FACADE_SHADES.glass;
       color.setHex(glassShades[hash32(building.id, 5) % glassShades.length]);
     } else {
-      facadeColorFor(building, prisms.classes, color);
+      facadeColorFor(building, prisms.classes, color, urban, paint);
     }
-    roofColorFor(building, color, capColor);
+    roofColorFor(building, color, capColor, urban, paint);
     let bodyHeight = musicMuseumBodyHeight(building.id, totalHeight);
     if (building.id === CHARITE_ALTHOFF_TOWER_ID) {
       bodyHeight = Math.max(2.5, Math.min(bodyHeight, CHARITE_ALTHOFF_TOWER_HELM_BOTTOM_Y_M - y0));
@@ -2082,16 +2118,19 @@ export function createDistantBuildingShells(
       }
     }
     if (!PRISM_VISUAL_TOP_CAP_SUPPRESSED_IDS.has(building.id)) {
-      const contour = building.ring.map(([x, z]) => new Vector2(x / 10, -z / 10));
-      const holes = (building.holes ?? []).map(hole => hole.map(([x, z]) => new Vector2(x / 10, -z / 10)));
-      const triangles = ShapeUtils.triangulateShape(contour, holes);
-      // triangulateShape removes duplicated closing points in place.
-      const points = [contour, ...holes].flat();
+      capPoints.length = 0;
+      capHoles.length = 0;
+      appendCapRing(building.ring);
+      for (const hole of building.holes ?? []) {
+        capHoles.push(capPoints.length / 2);
+        appendCapRing(hole);
+      }
+      const triangles = Earcut.triangulate(capPoints, capHoles);
       const offset = positions.length / 3;
-      for (const point of points) positions.push(point.x, y0 + bodyHeight, -point.y);
-      faceAttributes(0,1,0,capColor,points.length);
-      for (const [a, b, c] of triangles) indices.push(offset + a, offset + b, offset + c);
-      group.userData.openCourtyardCount += holes.length;
+      for (let i = 0; i < capPoints.length; i += 2) positions.push(capPoints[i], y0 + bodyHeight, -capPoints[i + 1]);
+      faceAttributes(0, 1, 0, capColor, capPoints.length / 2);
+      for (let i = 0; i < triangles.length; i += 3) indices.push(offset + triangles[i], offset + triangles[i + 1], offset + triangles[i + 2]);
+      group.userData.openCourtyardCount += capHoles.length;
     }
     if (roofTriangles) {
       const attributes = buildingAttributes(building.id);
@@ -2127,14 +2166,7 @@ export function createDistantBuildingShells(
   geometry.setAttribute("position", new BufferAttribute(positions.finish(), 3));
   geometry.setAttribute("normal", new BufferAttribute(normals.finish(), 3, true));
   geometry.setAttribute("color", new BufferAttribute(colors.finish(), 3, true));
-  const indexWords = indices.finish();
-  // Preserve Three's primitive-restart threshold, including unused vertices.
-  if (indexWords.some(index => index >= 65535)) {
-    geometry.setIndex(new BufferAttribute(indexWords, 1));
-  } else {
-    geometry.setIndex(new BufferAttribute(new Uint16Array(indexWords), 1));
-    releaseScratchBuffer(indexWords.buffer);
-  }
+  geometry.setIndex(new BufferAttribute(indices.finish(), 1));
   geometry.computeBoundingBox();
   // computeBoundingSphere scans the same position buffer a second time to
   // recreate the box. All vertices are finalized Float32s with no morphs.
@@ -12511,11 +12543,14 @@ function* buildCityPrisms(
       }
       continue;
     }
-    facadeColorFor(building, prisms.classes, color);
+    const urban = urbanFacadeScope(building);
+    const paint = coreHousePaintV273(building);
+    facadeColorFor(building, prisms.classes, color, urban, paint);
+    const walls = facadeWallsOf(building);
     // Flat caps read as drawn roof plates, not sun-baked facade paint:
     // recolour up-facing cap vertices cooler and slightly darker (the
     // Reichstag's huge roof was one warm brown slab).
-    const capTone = roofColorFor(building, color, capColor);
+    const capTone = roofColorFor(building, color, capColor, urban, paint);
     const capY = y0 + bodyHeight - 0.05;
     bakeFacadeColor(geometry, color, capTone, capY,
       hasUpperStoreys ? y0 + POTSDAMER_UPPER_STOREYS.startM : undefined);
@@ -12527,7 +12562,7 @@ function* buildCityPrisms(
           CHARITE_BETTENHOCHHAUS_PROFILE.floorPitchM,
       );
       const baseTone = new Color(0x606a6d);
-      for (const wall of facadeWallsOf(building)) {
+      for (const wall of walls) {
         if (wall.length < 1.2) continue;
         const basePanel = new BufferGeometry();
         basePanel.setAttribute(
@@ -12568,7 +12603,7 @@ function* buildCityPrisms(
         building.ring.map(([x, z]) => [x / 10, z / 10] as [number, number]),
       ) >= CIVIC_FOOTPRINT_M2
     ) {
-      for (const wall of facadeWallsOf(building)) {
+      for (const wall of walls) {
         if (wall.length < 3) {
           continue;
         }
@@ -12600,7 +12635,6 @@ function* buildCityPrisms(
     // source part, including low annexes that carry no storey grid. This is
     // edge emphasis, not an invented projecting cornice or roof fixture.
     if (!WINDOWS_SUPPRESSED_IDS.has(building.id) && HERO_WINDOW_FORMATS[building.id] === undefined) {
-      const walls = facadeWallsOf(building);
       const longest = Math.max(0, ...walls.map(({ length }) => length));
       const before = buildingDetailCoverage.envelopeStrokes;
       for (const wall of walls) {
@@ -12649,7 +12683,6 @@ function* buildCityPrisms(
         ? WINDOW_NIGHT_CIVIC_TONES
         : WINDOW_NIGHT_LIT_TONES;
       const litLimit = Math.round(WINDOW_LIT_FRACTION * 1000);
-      const walls = facadeWallsOf(building);
       if (axisTop > axisBottom + 1) {
         for (const wall of walls) {
           if (wall.length < WINDOW_MIN_WALL_M) {
@@ -12789,7 +12822,7 @@ function* buildCityPrisms(
               if (
                 moabitHead ||
                 (plazaDetailZone && floor < plazaDetailZone.facadeRhythm.maximumDetailedStoreys) ||
-                (sourceStoreys && !plazaDetailZone && (floor === 0 || floor === grid.floors - 1 || urbanFacadeScope(building)))
+                (sourceStoreys && !plazaDetailZone && (floor === 0 || floor === grid.floors - 1 || urban))
               ) {
                 const headY = Math.min(
                   axisTop,
@@ -12813,7 +12846,7 @@ function* buildCityPrisms(
             // Reuse the existing mapped storeys and bay axes; exact opening
             // positions remain estimates. Covered party walls/part seams and
             // all pinned hero formats keep their existing interpretation.
-            if (sourceStoreys && !hasPinnedFacadeFormat && urbanFacadeScope(building) && wall.length >= 6 && !GENERIC_FACADE_TRIM_SUPPRESSED_IDS.has(building.id)) {
+            if (sourceStoreys && !hasPinnedFacadeFormat && urban && wall.length >= 6 && !GENERIC_FACADE_TRIM_SUPPRESSED_IDS.has(building.id)) {
               for (let floor = 0; floor < grid.floors; floor++) for (let bay = 0; bay < grid.bays; bay++) {
                 if (ordinaryPanesV288.length >= ORDINARY_WINDOWS_V288_LIMIT) break;
                 const along = grid.firstOffset + bay * format.bayPitch;
@@ -12887,7 +12920,7 @@ function* buildCityPrisms(
       totalHeight >= DETAIL_MIN_BUILDING_M &&
       !GENERIC_FACADE_TRIM_SUPPRESSED_IDS.has(building.id)
     ) {
-      const urbanOrdinary = urbanFacadeScope(building) &&
+      const urbanOrdinary = urban &&
         HERO_PRISM_TONES[building.id] === undefined &&
         !potsdamerPanoramaMaterialFor(building.id);
       const sockelTone = color.clone().multiplyScalar(urbanOrdinary ? 0.74 : 0.92);
@@ -12895,7 +12928,7 @@ function* buildCityPrisms(
         .clone()
         .multiplyScalar(0.95)
         .lerp(ROOF_PLATE_TINT, urbanOrdinary ? 0.30 : 0.15);
-      for (const wall of facadeWallsOf(building)) {
+      for (const wall of walls) {
         if (wall.length < DETAIL_MIN_WALL_M) {
           continue;
         }

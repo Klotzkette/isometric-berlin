@@ -1,4 +1,4 @@
-import type { PerspectiveCamera } from "three";
+import { Vector3, type PerspectiveCamera } from "three";
 import { buildingDetailViewPoints } from "./buildingDetailStreaming";
 import { memorialParcelGroundV378 } from "./memorialParcelGroundV378";
 import addedCityV346 from "./data/addedCityScopeV346.json";
@@ -17,28 +17,25 @@ import parks from "./data/namedScopeV198.json";
 import eastCity from "./data/eastCityScopeV200.json";
 import regional from "./data/regionalScopeV200.json";
 import { surroundingPolygonContains } from "./SurroundingCityGeometry";
+import { indexSurroundingFootprintV379 } from "./surroundingFootprintV379";
 import { terrainGroundAt } from "./weinbergTerrainV176";
 import { northParksV198GroundAt } from "./northParksV198Navigation";
 import { eastParksV198GroundAt } from "./eastParksV198Ground";
 import { tegelSpandauV198GroundAt } from "./tegelSpandauV198Navigation";
 import { prisonsMemorialsV209GroundAt } from "./prisonsMemorialsV209Navigation";
 
-const outskirtsPolygons = [...outskirts.footprint,...northCity.footprint,...named.footprint,...parks.footprint,
-  ...eastCity.footprint,...regional.footprint,...marzahn.footprint,...stralau.footprint].map(polygon => {
-  let minX=Infinity, minZ=Infinity, maxX=-Infinity, maxZ=-Infinity;
-  for(const [x,z] of polygon.ring) {minX=Math.min(minX,x);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x);maxZ=Math.max(maxZ,z);}
-  return {polygon,minX,minZ,maxX,maxZ};
-});
+const inCityFootprint = indexSurroundingFootprintV379([
+  ...scope.footprint, ...ringScope.footprint, ...coverageScope.footprint, ...outskirts.footprint,
+  ...northCity.footprint, ...named.footprint, ...parks.footprint, ...eastCity.footprint,
+  ...regional.footprint, ...marzahn.footprint, ...stralau.footprint,
+]);
 
 // The exact new-only Kladow/Gatow and Tegel polygons, with original holes.
 // A world-family remount can keep its walker on the established 3 m datum
 // before any city tile is resident. Actual resident height/roads retain priority.
-const addedGroundV346 = addedCityV346.footprint.map(polygon => ({polygon,
-  minX:Math.min(...polygon.ring.map(p=>p[0])),maxX:Math.max(...polygon.ring.map(p=>p[0])),
-  minZ:Math.min(...polygon.ring.map(p=>p[1])),maxZ:Math.max(...polygon.ring.map(p=>p[1])),
-}));
+const inAddedFootprint = indexSurroundingFootprintV379(addedCityV346.footprint);
 export function addedCityScopeGroundAtV346(x:number,z:number):number|null {
-  return addedGroundV346.some(p=>x>=p.minX&&x<=p.maxX&&z>=p.minZ&&z<=p.maxZ&&surroundingPolygonContains(p.polygon,x,z))?addedCityV346.groundY:null;
+  return inAddedFootprint(x, z) ? addedCityV346.groundY : null;
 }
 
 /**
@@ -56,11 +53,7 @@ export function surroundingScopeGroundAt(x: number, z: number, native = false): 
     prisonsMemorialsV209GroundAt(x, z);
   if (namedGround !== null) return namedGround;
   if (surroundingPolygonContains(scope.core, x, z)) return null;
-  return (scope.footprint.some(polygon => surroundingPolygonContains(polygon, x, z)) ||
-    ringScope.footprint.some(polygon => surroundingPolygonContains(polygon, x, z)) ||
-    coverageScope.footprint.some(polygon => surroundingPolygonContains(polygon, x, z)) ||
-    outskirtsPolygons.some(p => x>=p.minX && x<=p.maxX && z>=p.minZ && z<=p.maxZ && surroundingPolygonContains(p.polygon,x,z)))
-    ? terrainGroundAt(x, z, scope.groundY, native) : addedCityScopeGroundAtV346(x,z);
+  return inCityFootprint(x, z) ? terrainGroundAt(x, z, scope.groundY, native) : addedCityScopeGroundAtV346(x,z);
 }
 
 
@@ -77,10 +70,13 @@ export function cameraNeedsSurroundingGroundV379(x: number, z: number, native: b
 export function createSurroundingCameraProbe(mobile: boolean) {
   let nextCheckAt = 0;
   let waitingForView = false;
+  let first = true;
+  const near = new Vector3(), far = new Vector3();
   return (timestamp: number, moved: boolean, camera: PerspectiveCamera,
     focus: { x: number; y: number; z: number }, native: boolean): boolean => {
     if (mobile && !waitingForView) {
-      if (!moved) return false;
+      if (!moved && !first) return false;
+      first = false;
       waitingForView = true;
       nextCheckAt = Math.max(nextCheckAt, timestamp + 150);
     }
@@ -88,7 +84,21 @@ export function createSurroundingCameraProbe(mobile: boolean) {
     waitingForView = false;
     nextCheckAt = timestamp + 250;
     if (cameraNeedsSurroundingGroundV379(focus.x, focus.z, native)) return true;
-    if (camera.position.y - focus.y <= 300) return false;
+    // At a shallow pitch the actual ground at the upper third can be several
+    // districts behind the pivot. Only rays intersecting the camera clip volume
+    // count. A level or upward ray must never request imaginary terrain.
+    if (camera.position.y - focus.y <= 300) {
+      camera.updateMatrixWorld();
+      for (const y of [.33, .6]) for (const x of [-.8, 0, .8]) {
+        near.set(x, y, -1).unproject(camera);
+        far.set(x, y, 1).unproject(camera);
+        const t = (3 - near.y) / (far.y - near.y);
+        if (t < 0 || t > 1 || !Number.isFinite(t)) continue;
+        near.lerp(far, t);
+        if (cameraNeedsSurroundingGroundV379(near.x, near.z, native)) return true;
+      }
+      return false;
+    }
     return buildingDetailViewPoints(camera, focus, mobile ? "mobile" : "full")
       .some(([x, z]) => cameraNeedsSurroundingGroundV379(x, z, native));
   };

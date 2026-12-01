@@ -5,14 +5,32 @@ import {gunzipSync} from "node:zlib";
 import {InterleavedBufferAttribute, LineSegments, Mesh} from "three";
 import data from "../src/data/clusterFacadesV320.json";
 import {captureClusterFacadesV320, prepareClusterFacadesV320, CLUSTER_FACADES_KIND_V320} from "../src/ClusterFacadesV320";
-import {buildSurroundingCityChunk, prepareSurroundingQuarterPredecessorV303, type SurroundingCityChunk, type SurroundingChunkGeometry, type SurroundingOwnershipOptions} from "../src/SurroundingCityGeometry";
+import {buildCityChunkWithPaletteV362, prepareSurroundingQuarterPredecessorV303, type SurroundingCityChunk, type SurroundingChunkGeometry, type SurroundingOwnershipOptions} from "../src/SurroundingCityGeometry";
 import {disposeSurroundingCityRoot} from "../src/SurroundingCity";
 import {loadSourceQuarterRecipesV309} from "../src/SourceQuarterCatalogueV309";
 import {captureNeighbourhoodPacketV300, type NeighbourhoodSourceV300} from "../src/NeighbourhoodPacketV300";
 import {captureSourceQuarterPacketV303, prepareSourceQuarterPacketV303, type SourceQuarterTicketV303} from "../src/SourceQuarterPacketV303";
 import {transformLosslessJsonData} from "../losslessJsonData";
-import {decodeLosslessGzipJson} from "../src/losslessGzipJson";
+import {decodeLosslessGzipJson} from "../src/losslessGzipBase85";
 
+import { synchronousPrimaryColourBankV362 } from "../src/primaryColoursV273";
+import eastHousing from "../src/eastHousingSourceV362";
+import mauerpark from "../src/mauerparkSourceV362";
+import type { MauerparkTerrainEvidenceV298 } from "../src/MauerparkTerrainV298Packets";
+
+// Published v320 catalogue (4123bd3464d68d26d5119ee451e88db3fe53dcc6).
+// Run at the append boundary recorded by its survey, before later kerb and paving tails.
+const quarterKinds = new Set([
+  "friedrichshain-v303", "rixdorf-v304", "neukoelln-landmarks-v305",
+  "northern-fidelity-v309", "treptow-waterfront-v317",
+]);
+function buildSurveyedCluster(input: SurroundingCityChunk, id: string, native: boolean, ownership: SurroundingOwnershipOptions) {
+  return buildCityChunkWithPaletteV362(input, id, native, false, ownership, {
+    primaryColours: synchronousPrimaryColourBankV362(id, native),
+    eastHousing: eastHousing as unknown as NeighbourhoodSourceV300,
+    mauerpark: mauerpark as unknown as MauerparkTerrainEvidenceV298,
+  });
+}
 const source=data as unknown as NeighbourhoodSourceV300;
 const publicRoot=new URL("../public/mesh/surrounding-berlin-v159/",import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL("manifest.json",publicRoot),"utf8"));
@@ -32,7 +50,7 @@ async function options(id:string,native:boolean):Promise<SurroundingOwnershipOpt
   schlossplatzV239:true,staatsoperV240:true,architectureV241:true,mitteEnsembleV281:true,prenzlbergV264:true,chariteBridgesV265:true,
   operaTheatresV274:true,northernSitesV266:true,golgathaV270:true,tachelesFrontsV270:true,southFidelityV294:true,littenStadthausV297:true,
   wallGalleryV298:true,stralauSisyphosV299:true,neighbourhoodV300:true,westKiezV302:true,sourceQuartersV303:true,
-  neukoellnLandmarksV305:true,northFidelityV309:true,treptowWaterfrontV317:true,sourceQuarterSourcesV303:await loadSourceQuarterRecipesV309(id,native),
+  neukoellnLandmarksV305:true,northFidelityV309:true,treptowWaterfrontV317:true,sourceQuarterSourcesV303:(await loadSourceQuarterRecipesV309(id,native)).filter(recipe => quarterKinds.has(recipe.kind)),
 };}
 
 test("actual production packets retain every previous XYZ/RGB word, line and unretired index with complete new fronts",async()=>{
@@ -41,8 +59,8 @@ test("actual production packets retain every previous XYZ/RGB word, line and unr
     const [mode,id]=key.split(":"),native=mode==="minecraft",input=raw(key),before=JSON.stringify(input),ownership=await options(id,native),plan=source.packets[key];
     let baseline:SurroundingChunkGeometry|undefined,current:SurroundingChunkGeometry|undefined;
     try{
-      baseline=done(buildSurroundingCityChunk(structuredClone(input),id,native,false,ownership));
-      current=done(buildSurroundingCityChunk(input,id,native,false,{...ownership,clusterFacadesV320:source}));
+      baseline=done(buildSurveyedCluster(structuredClone(input),id,native,ownership));
+      current=done(buildSurveyedCluster(input,id,native,{...ownership,clusterFacadesV320:source}));
       expect(current.root.userData.sourceKinds).toContain(CLUSTER_FACADES_KIND_V320);expect(baseline.root.userData.sourceKinds).not.toContain(CLUSTER_FACADES_KIND_V320);
       expect(JSON.stringify(input)).toBe(before);expect(current.nav).toEqual(baseline.nav);
       const a=aggregate(baseline),b=aggregate(current);expect(b.vertices.subarray(0,a.vertices.length)).toEqual(a.vertices);
@@ -87,6 +105,7 @@ test("new facade capture defaults closed, rejects changed originals and can be c
 test("the new recipe catalogue keeps eager keys and reads only one weak per-packet construction plan",()=>{
   const raw=readFileSync(new URL("../src/data/clusterFacadesV320.json",import.meta.url),"utf8");
   const code=transformLosslessJsonData(raw,"/project/src/app/src/data/clusterFacadesV320.json")!.code;
+  expect(code.split("\n", 1)[0]).toContain("losslessGzipBase85.ts");
   expect(code).toContain("WeakRef");let reads=0;
   const script=code.replace(/^import[^\n]*\n/,"").replace(/^export \{.*\};$/m,"").replace("export default __source;","return __source;");
   const transformed=new Function("__decodeLosslessGzip",script)((s:string)=>{reads++;return decodeLosslessGzipJson(s)});

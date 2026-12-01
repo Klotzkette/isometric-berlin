@@ -1,0 +1,75 @@
+{
+  "additions": {
+    "src/app/src/data/districtContext/district-context-drawn.webp": "cf3b893d9056bfb806b37500fde9a353a9c9912fa54795be14fbc0b5a4b24cc4",
+    "src/app/src/data/districtContext/district-context-native.webp": "d35e4b9a122ada66e6ed6084a4b567aec7308067370ab025d1691af6206325f6",
+    "src/app/src/data/districtContext/owners.json": "99766200dccd603806834d50a59701cec6c6a73fa792d20fcc9e310c975a2eaa",
+    "src/app/src/districtContext.ts": "c237ed4fd374561c3bebf5377466ed6fd66543b2304d4c9fa7c978768d61db3f",
+    "src/app/src/districtContextImage.ts": "7ded7e1fd3512f1e02920f9dd0a3a7a5f932ee65cb3fd5feb75cb8a2eef7fc67"
+  },
+  "changes": {
+    "src/app/districtRecipeAssets.ts": {
+      "after": "a84d1c1f295b067fd1961f62c71342e5787cb8fae3eda48c49ff0b2fd6157d08",
+      "before": "476cf7d7865a00ea10c225a49c00b4c1d5711335a1815d96f5fd7dd522b54c2a"
+    },
+    "src/app/losslessJsonData.ts": {
+      "after": "27c00eae3b7dbccc4d204f903e3f0ef0ea6de0d4eaa1112e513e2c2ee7080fcf",
+      "before": "484326579d3b049f2da54f34e27f74c4b8cdf35b606435cbed42a76416e76e4c"
+    },
+    "src/app/package.json": {
+      "after": "0b3769735178bd4bcaa89691b5802dc55450d1c04078f0c6034d59ec5f0879a8",
+      "before": "c5c387f847d12aa2db68f0dc060ac10bae2cc1507ac224c65a37c9af2dfb4fc9"
+    },
+    "src/app/src/IsometricCityWorld.ts": {
+      "after": "42b15d45a62889a7a58eb53b3270a4377ac3e7bb5b4b8eeb8763430f61a4bb79",
+      "before": "e58b054740ca334aeb69bccda402db305f19c741936520d4d9dd71072d510371"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "2f256dc31d2ea7603387962b2960b9768e826f0c8bc1272bef0fb7f419af5821",
+      "before": "eff8f5165c6c09fec76e594be6a2df97f7f0c33a07c024d328a0a147c11641f0"
+    },
+    "src/app/src/SurroundingCityGeometry.ts": {
+      "after": "c450c1afe4665c0dd09712d0d1920e14a887bee3d4cddaf4f06d57f663b59b26",
+      "before": "027be207e34846e7145b6234328a42b7c50c7618060d56db323410943839051b"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "d3559997b9ce3e03e7a4a3e0758d90dc3dbb6633cb87f734fb603791dbda0d15",
+      "before": "76c0084142bba39c03f3a24bb681389183d496c3f061ffb541f77514760ec141"
+    },
+    "src/app/src/ViewerLaunch.tsx": {
+      "after": "3883f49be290b079a8ac948f0583e9e74033fa8f085fc075a939d51e6fc85458",
+      "before": "a3321ea85cf20f11e45a34b2487be9dacfd2a0444841522b7524d3275b89e63f"
+    },
+    "src/app/src/coreFacadeAppearance.ts": {
+      "after": "03c7c612f4c78bdbfeb4cea7996c54b2155a90f0e09d5b78fe50f34751554108",
+      "before": "48df4ffc4a15a223e8e1ad22a16c4a35bdbc731a1adbcb6594f75b0d0feff21e"
+    },
+    "src/app/src/districtRecipeSource.ts": {
+      "after": "82ca91bb89b2ee835fcd49cd100c3d4534d52cd0b9d68e110f4b056282b91f37",
+      "before": "b0a84b3d3f5442b9338d4ef781b64fc6c69c5f1768456bd4a46a9dcee87c5eb9"
+    },
+    "src/app/src/districtRecipeTransport.ts": {
+      "after": "f2d01d8cb11170998563b9c772de002e4db82a1645b22febe29b9c36b9cdea4a",
+      "before": "8bc09a809344370e0f703570ee4fe1e53041bf79c3c5cb37bf19ce2cd55cb6a5"
+    },
+    "src/app/src/districtSourceDefaults.ts": {
+      "after": "f21aa3cfb2dc144ce613739fed95b0618d96aed90c3ba35ab11eb8eec9070b23",
+      "before": "37fa7b4e3a14dcec77434562d67a18d8ce0e894ff9cb7052aa07534e4d3014f1"
+    },
+    "src/app/src/surroundingCityScope.ts": {
+      "after": "158639f25b650e24b35b3637585e033cce3c1420dbd8e9974f923f878d600f4e",
+      "before": "2b66de93923d14cc744ff409b10dff20e9dfc7df506a7a3ff89c907d2f5eb3c7"
+    },
+    "src/app/src/surroundingViewPlanV379.ts": {
+      "after": "e0c237019dc77c4b0c7bef7725e643b3e402ce027e5a8f1b2d20769623fc2cdf",
+      "before": "51dc82e0ae579e7d2a38dc40886c982fefbbde3089f8720f7b699d47a6b37ca6"
+    },
+    "src/app/src/tessellatePlanarPlate.ts": {
+      "after": "f608186e11346b1fa44e57d414a26b9e4d3ff7b5a2c5afb39a0d9d34beea10b4",
+      "before": "de20723cd34dd81c2af3e1cf7ced256a3f35704122bccc1b77a7798818448b3b"
+    },
+    "src/app/src/westShopfrontsV341.ts": {
+      "after": "95edc0c03764ad57846f0e6aa76d93376582b344683ebfc720f1270eb7126d68",
+      "before": "97c1127c916455e6a9822894cc6b9d1189b3ace5e4a255fd855122e4ee418974"
+    }
+  }
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.279
+
+- Show the mapped ground beneath distant buildings while full districts stream. The overview samples the original roads, water, vegetation and buildings for 1,760 district tiles in each visual family. The active overview downloads about 251–263 KiB and yields each tile to its full geometry as soon as it arrives.
+- When opening a named place, build its required details and overlapping parcels within 20 metres of the arrival point first. The remaining districts start as soon as the viewer has drawn the first city frame.
+- Load the 86 district facade records with their districts. The JavaScript needed to enter 3D fell from 44.19 to 41.55 MB, or from 29.22 to 27.10 MB under identical gzip compression.
+- Keep the Ku’damm and Tauentzien shopfront catalogue in the district renderer. The building worker can now skip the unused shopfront index and catalogue.
+- Build distant roof geometry and facade colours with fewer intermediate allocations. The 124 mobile building batches took a median of 855 ms to build in the local benchmark, down from 1,214 ms. Index buffers switch to 32 bits before a triangle can use WebGL's reserved 16-bit restart index.
+- Use numeric coordinate keys for park tessellation. In five JavaScriptCore runs over seven production lawn batches, median elapsed time fell from 214 to 100 ms and median peak process memory from 165 to 127 MiB. All 4,771,482 bytes of vertex and index data matched the previous release.
+- Index the original navigable ground polygons before answering camera and pedestrian queries. All 80,000 sampled results matched v1.0.278. Median elapsed time for those queries fell from 663 to 443 ms.
+
 ## 1.0.278
 
 - When the building worker restarts after a move on a touch device, send only the packed districts it needs to build. Later moves reuse packets already sent to that worker. The original source for every district remains available.

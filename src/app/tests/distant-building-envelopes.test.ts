@@ -19,6 +19,12 @@ import panorama from "../src/pergamonPanoramaV202Source.json";
 import uraniaV206 from "../../../geo_data/regierungsviertel/urania-arc-v206-source.json";
 import { laterPrismOwnersV272 } from "./helpers/laterPrismOwnersV272";
 import weltkugelV281 from "../src/data/weltkugelV281Ownership.json";
+import { hasCityWestFrontV379 } from "../src/cityWestFrontsV379";
+import { GATE_COLONNADE_PRISMS_V374 } from "../src/BrandenburgGatehouseSourceV374";
+import { isMehringplatzPrismV383 } from "../src/mehringplatzOwnersV383";
+import { replacesStelePrism } from "../src/stelenfeldSiteV385";
+import { isFritzArenaPrismV390 } from "../src/fritzArenaOwnershipV390";
+import { isRitzCanopyV385 } from "../src/ritzCanopyProfileV385";
 import { isWeltkugelSourceV281 } from "../src/weltkugelV281Ownership";
 
 const source = await Bun.file(new URL("../public/mesh/regierungsviertel/lod2-prisms.json", import.meta.url)).json() as PrismPayload;
@@ -139,14 +145,22 @@ describe("complete distant building source envelopes", () => {
   test("complete committed city stays in a bounded compact envelope budget", () => {
     let retained = 0, vertices = 0, triangles = 0, visible = 0, courtyards = 0;
     for (let start = 0; start < source.buildings.length; start += 240) {
-      const group = createDistantBuildingShells(source, source.buildings.slice(start, start + 240));
-      expect(group.children.length).toBeLessThanOrEqual(1);
+      const buildings = source.buildings.slice(start, start + 240);
+      const group = createDistantBuildingShells(source, buildings);
+      const expected = group.userData.visibleBuildingCount ? ["LoD2 distant building shells"] : [];
+      if (buildings.some(isRitzCanopyV385)) expected.push("The Ritz-Carlton · freitragendes Vordach (DEBE01YYK0003V2X)");
+      const frontOwners = buildings.filter(building => hasCityWestFrontV379(building.id)).map(building => building.id);
+      if (frontOwners.length) {
+        expected.push("City West · fotografierte Fassaden");
+        expect(group.getObjectByName("City West · fotografierte Fassaden")?.userData.cityWestFrontOwnersV379).toEqual(frontOwners);
+      }
+      expect(group.children.map(child => child.name).sort()).toEqual(expected.sort());
       visible += group.userData.visibleBuildingCount; courtyards += group.userData.openCourtyardCount;
-      if (!group.children.length) continue;
-      const mesh = group.children[0] as Mesh;
-      retained += bytes(mesh); vertices += mesh.geometry.getAttribute("position").count;
-      triangles += mesh.geometry.index!.count / 3;
-      mesh.geometry.dispose();
+      for (const mesh of group.children as Mesh[]) {
+        retained += bytes(mesh); vertices += mesh.geometry.getAttribute("position").count;
+        triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute("position").count) / 3;
+        mesh.geometry.dispose();
+      }
     }
     // Alt-Mitte's 5,427 prior generic owners now live in its complete source
     // packets. v183 additionally transfers exactly eight Nationalgalerie
@@ -201,8 +215,20 @@ describe("complete distant building source envelopes", () => {
         for (const child of control.children) if (child instanceof Mesh) child.geometry.dispose();
       }
     }
-    expect(visible + galleryOwners.length + allLaterOwners.length + fountainOwners.length).toBe(23_576);
-    expect(visible + altMitteOwners.length + galleryOwners.length).toBeGreaterThan(28_000);
+    // These surveyed replacements now own the same source footprints as the
+    // earlier distant envelopes. Two stelae already belonged to Alt-Mitte.
+    const colonnades = new Set<string>(GATE_COLONNADE_PRISMS_V374);
+    const colonnadeOwners = source.buildings.filter(b => colonnades.has(b.id));
+    const arenaOwners = source.buildings.filter(isFritzArenaPrismV390);
+    const mehringplatzOwners = source.buildings.filter(isMehringplatzPrismV383);
+    const steleOwners = source.buildings.filter(replacesStelePrism);
+    expect([colonnadeOwners.length, arenaOwners.length, mehringplatzOwners.length, steleOwners.length]).toEqual([9, 2, 5, 2601]);
+    expect(steleOwners.filter(b => ALT_MITTE_V169_PRISM_IDS.has(b.id)).map(b => b.id).sort()).toEqual(["gOS1LQeK", "xMIcRZKx"]);
+    const transferred = [...colonnadeOwners, ...arenaOwners, ...mehringplatzOwners, ...steleOwners.filter(b => !ALT_MITTE_V169_PRISM_IDS.has(b.id))];
+    expect(new Set(transferred.map(b => b.id)).size).toBe(2615);
+    expect(createDistantBuildingShells(source, transferred).userData.visibleBuildingCount).toBe(0);
+    expect(visible + transferred.length + galleryOwners.length + allLaterOwners.length + fountainOwners.length).toBe(23_576);
+    expect(visible + transferred.length + altMitteOwners.length + galleryOwners.length).toBeGreaterThan(28_000);
     // Other individually tested complete models also own source courtyards
     // (e.g. the parliament, Ministry and Moabit families).
     const dedicatedCourts = source.buildings.filter(b => PRISM_SUPPRESSED_IDS.has(b.id))
@@ -213,4 +239,33 @@ describe("complete distant building source envelopes", () => {
     expect(vertices).toBeLessThan(1_300_000);
     expect(triangles).toBeLessThan(800_000);
   });
+});
+
+test("closed source rings keep the roof and courtyard indices of their open equivalents", () => {
+  const ring = fixture().ring;
+  const court = [[20030, 20020], [20080, 20020], [20080, 20060], [20030, 20060]];
+  const [, open] = build(fixture({ring, holes: [court]}));
+  const [, closed] = build(fixture({ring: [...ring, ring[0]], holes: [[...court, court[0]]]}));
+  for (const name of ["position", "normal", "color"]) {
+    expect(closed.geometry.getAttribute(name).array).toEqual(open.geometry.getAttribute(name).array);
+  }
+  expect(closed.geometry.index!.array).toEqual(open.geometry.index!.array);
+  expect(closed.geometry.index!.array).toBeInstanceOf(Uint16Array);
+});
+
+test("district meshes widen before a drawn index reaches the WebGL restart value", () => {
+  const building = fixture();
+  const [, single] = build(building);
+  const step = single.geometry.getAttribute("position").count;
+  const smallCount = Math.floor(65535 / step);
+  for (const count of [smallCount, smallCount + 1]) {
+    const group = createDistantBuildingShells(source, Array(count).fill(building));
+    const mesh = group.children[0] as Mesh;
+    const words = mesh.geometry.index!.array;
+    expect(words).toBeInstanceOf(count === smallCount ? Uint16Array : Uint32Array);
+    const singleIndices = Array.from(single.geometry.index!.array);
+    expect(words.length).toBe(singleIndices.length * count);
+    expect(Array.from(words.slice(-singleIndices.length))).toEqual(singleIndices.map(i => i + (count - 1) * step));
+    mesh.geometry.dispose();
+  }
 });

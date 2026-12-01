@@ -3,7 +3,7 @@ import type { SurroundingCityChunk, SurroundingPackedMesh } from "./SurroundingC
 
 const KIND = "west-shopfronts-v341";
 type Plan = { origin: number[]; guards: {mesh:number;kind:string;fingerprint:number}[]; fields:number[][] };
-const allowed = new Set(data.ids.filter(key => !key.includes("district188")));
+const allowed = /* @__PURE__ */ (() => new Set(data.ids.filter(key => !key.includes("district188"))))();
 const linear = (value: number) => Math.round((value <= 10.31475 ? value / 255 / 12.92 : ((value / 255 + .055) / 1.055) ** 2.4) * 255);
 const METAL = [184, 188, 178].map(linear), SHADOW = [68, 79, 77].map(linear);
 function encode(view: ArrayBufferView): string {

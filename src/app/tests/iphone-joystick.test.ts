@@ -14,7 +14,7 @@ import {
   PEDESTRIAN_IDLE_INPUT, stepPedestrian,
 } from "../src/pedestrianNavigation";
 import { continuousFlightSpeeds, REGIERUNGSVIERTEL_FLIGHT_BOUNDS } from "../src/cameraNavigation";
-import { minecraftHeroCollisionEnabled } from "../src/minecraftHeroNavigation";
+import { minecraftHeroCollisionEnabled } from "../src/MinecraftHeroNavigation";
 import { constrainSurfaceCameraRig } from "../src/surfaceCameraNavigation";
 
 // Exercise the shipped React handlers, not a second implementation of their

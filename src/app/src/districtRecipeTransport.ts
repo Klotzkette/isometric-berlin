@@ -12,7 +12,7 @@ export async function readDistrictRecipes(
       throw new Error("Missing district detail for " + key);
     }
     for (const [kind, source] of Object.entries(recipes)) {
-      if (!["primaryColours", "namedSite", "roofHouse", "stralau"].includes(kind) || !source || ("schema" in source ? source.schema : source.schemaVersion) !== 1 ||
+      if (!["primaryColours", "namedSite", "roofHouse", "stralau", "clusterFacades"].includes(kind) || !source || ("schema" in source ? source.schema : source.schemaVersion) !== 1 ||
           !source.keys || source.keys.length !== 1 || source.keys[0] !== key ||
           !source.packets || Object.keys(source.packets).length !== 1 || !Object.hasOwn(source.packets, key)) {
         throw new Error("Incomplete district detail for " + key);

@@ -2,6 +2,7 @@ import {
   coreHousePaintV273,
   exactCoreHouseRow,
   type CoreHousePartV273,
+  type CoreHousePaintV273,
 } from "./CoreHouseColoursV273";
 import unpainted from "./data/coreFacadeFallback.json";
 import officePrints from "./data/officePrismPaintV362.json";
@@ -9,9 +10,11 @@ import { coreResidentialDrawnTone, ORDINARY_FACADE_TONES } from "./ordinaryFacad
 
 /** Drawn-only lookup for the source parts without an overview colour. It does
  * not join the native column-ownership or roof-allocation lookup. */
-export function coreResidentialFacadeTone(part: CoreHousePartV273): number | undefined {
+export function coreResidentialFacadeTone(
+  part: CoreHousePartV273,
+  paint: CoreHousePaintV273 | null = part.tone ? coreHousePaintV273(part) ?? null : null,
+): number | undefined {
   if (part.tone) {
-    const paint = coreHousePaintV273(part);
     return paint ? coreResidentialDrawnTone(paint[2]) : undefined;
   }
   if (!part.id) return;

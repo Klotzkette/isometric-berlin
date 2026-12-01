@@ -4,13 +4,15 @@ import {gunzipSync} from "node:zlib";
 import {addedCityScopeGroundAtV346,surroundingScopeGroundAt} from "../src/surroundingCityScope";
 import {outlineNavigationEnvelopeBounds} from "../src/outlineNavigationEnvelope";
 import added from "../src/data/addedCityScopeV346.json";
+import frohnau from "../src/data/buddhistFrohnauGroundV347.json";
 
 const folder=new URL("../public/mesh/surrounding-berlin-v159/",import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL("manifest.json",folder),"utf8"));
 const points=[[-15619.6,6956.1],[-15504.7,4599.7],[-16861.5,5032.1],[-5495.8,-4256.3]];
 
 test("new-only scope retains every appended footprint and hole inside the already approved camera envelope",()=>{
- expect(added.footprint).toEqual(manifest.footprint.slice(2907));
+ expect(manifest.footprint.slice(2907,2934)).toEqual(added.footprint);
+ expect(manifest.footprint.slice(2934,2935)).toEqual(frohnau.footprint);
  expect(added.footprint).toHaveLength(27);expect(added.footprint.reduce((n,p)=>n+p.holes.length,0)).toBe(31);
  const bounds=outlineNavigationEnvelopeBounds();
  for(const polygon of added.footprint)for(const [x,z]of polygon.ring){

@@ -31,7 +31,9 @@ export function createSurroundingViewPlanV379(
   const projection = new Matrix4(), view = new Matrix4();
   const near = new Vector3(), far = new Vector3();
   const visible: Item[] = [], ordered: Tile[] = [];
-  const sampleOffsets = [[-.62, .28], [.62, .28], [-.62, -.28], [.62, -.28]];
+  const wideSamples = [[-.62, .28], [.62, .28], [-.62, -.28], [.62, -.28]];
+  const shallowSamples = [[-.8,.33],[.8,.33],[0,.33],[-.65,.59],[0,.59],[.65,.59]];
+  const promoted = new Set<Item>();
   let focusX = NaN, focusZ = NaN;
 
   return (camera: Camera, frustum: Frustum, position: Vector3, focus: Point): readonly Tile[] => {
@@ -54,27 +56,30 @@ export function createSurroundingViewPlanV379(
     }
     visible.sort((a,b) => a.distance - b.distance || a.order - b.order);
     ordered.length = 0;
-    // A wide approach once completed the entire central cluster before starting
-    // any near the screen edges. Interleave four real base packets under actual
-    // on-screen ground rays, keeping the nearest four packets first. The
-    // ordinary nearest-first order resumes immediately, with all details kept.
-    if (range >= 900 && visible.length >= 24) {
-      const promoted = new Set<Item>();
-      for (const [x,y] of sampleOffsets) {
+    if (!visible.length) return ordered;
+    // Wide views preserve their four established nearest slots. At a shallow
+    // pitch alternate the pivot with real base tiles behind landmarks, so an
+    // eight-packet phone opening can cover the screen beyond the pivot too.
+    const wide = range >= 900 && visible.length >= 24;
+    const shallow = !wide && position.y < 310 && position.y < range * .55;
+    const nearest = wide ? 4 : 1;
+    promoted.clear();
+    if (wide || shallow) {
+      for (const [x, y] of wide ? wideSamples : shallowSamples) {
         near.set(x,y,-1).unproject(camera); far.set(x,y,1).unproject(camera);
-        const t = -near.y / (far.y - near.y);
+        const t = ((wide ? 0 : 3) - near.y) / (far.y - near.y);
         if (!(t >= 0 && t <= 1)) continue;
         near.lerp(far,t);
         const item = visible.find(v => v.base && near.x >= v.box.min.x && near.x < v.box.max.x &&
           near.z >= v.box.min.z && near.z < v.box.max.z);
         if (item) promoted.add(item);
       }
-      for (let i = 0; i < 4; i++) { promoted.delete(visible[i]); ordered.push(visible[i].tile); }
-      for (const item of promoted) ordered.push(item.tile);
-      for (let i = 4; i < visible.length; i++) if (!promoted.has(visible[i])) ordered.push(visible[i].tile);
-    } else {
-      for (const item of visible) ordered.push(item.tile);
     }
+    for (let i = 0; i < Math.min(nearest, visible.length); i++) {
+      promoted.delete(visible[i]); ordered.push(visible[i].tile);
+    }
+    for (const item of promoted) ordered.push(item.tile);
+    for (let i = nearest; i < visible.length; i++) if (!promoted.has(visible[i])) ordered.push(visible[i].tile);
     return ordered;
   };
 }

@@ -734,6 +734,36 @@ test("renderer suspension retains resident packets and resumes requests with unc
   } finally { city.dispose(); }
 });
 
+test("a linked opening streams its named owner and both sides of its parcel before the first frame", async () => {
+  const source = broadManifest(), focus = { x: 510, z: 256 };
+  const requests: number[] = [];
+  let firstFrame = false;
+  const city = createSurroundingCity({
+    camera: camera(focus.x, 8000), now: () => 0,
+    manifestUrl: new URL("https://example.test/manifest.json"),
+    openingPlaceV378: { ...focus, required: ["wide-4"], beforeFirstFrame: () => !firstFrame,
+      pending: () => true, onGeometry() {} },
+    fetch: (async (input: URL | RequestInfo) => {
+      const path = new URL(String(input)).pathname;
+      if (path.endsWith("manifest.json")) return response(source);
+      const id = Number(path.slice(1).split(".")[0]);
+      requests.push(id);
+      return response(sample(id * 512));
+    }) as typeof fetch,
+  });
+  try {
+    await city.ready;
+    await until(() => city.residentChunkCount === 3 && !city.pending);
+    expect(requests).toEqual([4, 0, 1]);
+    // A stationary lens releases the ordinary stream immediately, even if the
+    // scan deadline is unchanged or the place-specific completion was delayed.
+    firstFrame = true;
+    city.refresh(0, focus, "idle");
+    await until(() => city.residentChunkCount === source.chunks.length && !city.pending);
+    expect(requests.toSorted((a,b) => a-b)).toEqual([0,1,2,3,4,5]);
+  } finally { city.dispose(); }
+});
+
 test("changing landmarks replaces a still-visible opening request, including speculative transfers", async () => {
   const source = broadManifest(6), requests: { id: number; signal: AbortSignal; finish: () => void }[] = [];
   const attached: string[] = [], errors: string[] = [];

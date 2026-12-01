@@ -11,6 +11,7 @@ import { disposeSurroundingCityRoot as publicDisposer } from "../src/Surrounding
 import { buildAltMitteCoreV169Steps, type AltMitteCoreV169Source } from "../src/AltMitteCoreV169";
 import { buildSurroundingCityChunk, type SurroundingCityChunk } from "../src/SurroundingCityGeometry";
 import { freezeStaticSceneTransforms } from "../src/staticSceneTransforms";
+import { sourceAtBeforeV341 } from "./helpers/sourceHistoryV341";
 
 const published = "264fa95b6f73ad6759edfe28134ab043a510407c";
 const oldSource = (path: string) => execFileSync("git", ["show", `${published}:src/app/src/${path}`],
@@ -35,8 +36,11 @@ test("the shared utility preserves the exact published body and public function 
   expect(publicDisposer).toBe(disposeSurroundingCityRoot);
   const ast = ts.createSourceFile("utility.ts", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   expect(ast.statements.filter(ts.isImportDeclaration).map(node => (node.moduleSpecifier as ts.StringLiteral).text)).toEqual(["three"]);
-  const core = readFileSync(new URL("../src/AltMitteCoreV169.ts", import.meta.url), "utf8");
-  expect(declaration(core, "buildAltMitteCoreV169Steps")).toBe(declaration(oldSource("AltMitteCoreV169.ts"), "buildAltMitteCoreV169Steps"));
+  // This file retained the v323 blob through v340. Replay the later audited
+  // landmark additions before comparing the original core builder.
+  const core = readFileSync(new URL("../src/AltMitteCoreV169.ts", import.meta.url));
+  const archived = sourceAtBeforeV341("src/app/src/AltMitteCoreV169.ts", core);
+  expect(declaration(Buffer.from(archived).toString(), "buildAltMitteCoreV169Steps")).toBe(declaration(oldSource("AltMitteCoreV169.ts"), "buildAltMitteCoreV169Steps"));
 });
 
 function rootFixture() {

@@ -4,12 +4,13 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
 
-type Kind = "primaryColours" | "namedSite" | "roofHouse" | "stralau";
+type Kind = "primaryColours" | "namedSite" | "roofHouse" | "stralau" | "clusterFacades";
 type Source = { keys: string[]; schema?: number; schemaVersion?: number; packets: Record<string, unknown> };
 
 const replacements: readonly [Kind, string][] = [
   ["namedSite", "northElevatedV238Replacement"], ["namedSite", "southElevatedV238Replacement"],
   ["namedSite", "venuesV238Replacement"], ["roofHouse", "roofHouseV233"], ["stralau", "stralauSisyphosV299Packets"],
+  ["clusterFacades", "clusterFacadesV320"],
 ];
 
 /** Combine independently guarded owners for the same tile into one HTTP request.
