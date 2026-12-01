@@ -15,6 +15,7 @@ import {
 import { BuildingDetailWorker } from "../src/buildingDetailWorker";
 import { ProgressiveRoadFrameWorker } from "../src/progressiveRoadFrameWorker";
 import { PackedBuildingDistrictStore } from "../src/packedBuildingDistrictStore";
+import { resumedBuildingWorker } from "../src/resumedBuildingWorker";
 import {
   buildingDetailProfile, buildingDetailDistricts, selectBuildingDetailDistricts,
 } from "../src/buildingDetailStreaming";
@@ -97,7 +98,7 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
     splitProgressiveBuildings, splitParkSurfaceFamily, surfaceFamilyPayload,
     serializeObject3DForTransfer, compactStaticGeometry, attachedBatchResolvers, attachedBatchPromises,
     WATER_TOP_Y: 0,
-    mobileDetailWorker: undefined, latestMobileView: undefined, activeRoadFrames: undefined,
+    mobileDetailWorker: undefined, latestMobileView: undefined, activeRoadFrames: undefined, resumedPackets: undefined,
     ProgressiveRoadFrameWorker, binaryRestoredRoadUrl: () => "/exact-roads.bin",
     smoothGroundTopSampler: groundSource ? smoothGroundTopSampler : () => () => 0,
     createProgressiveCityBuildings: (_prisms: unknown, options: { buildings: PrismBuilding[]; architectureV241?: boolean; potsdamerStationPhoto?: boolean }) => {
@@ -192,6 +193,7 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
   return {
     messages, buildingSources, surfaceSources, surfaceTerrain, surfaces, roadIds, roadBuilds, fetchedSources, attachedBatchPromises, attachedBatchResolvers,
     districts, defaultWanted, start, view, batches, buildingBatches, waitFor, maxPendingByKind,
+    receive: (data: ProgressiveWorldWorkerMessage) => workerScope.onmessage!({ data }),
     roadEnd: () => workerScope.onmessage!({ data: { type: "road-end" } }),
     ack: (id: string) => workerScope.onmessage!({ data: { type: "batch-attached", id } }),
     holdBuildingAcknowledgements: () => { autoAckBuildings = false; },
@@ -483,6 +485,70 @@ test("a fresh mobile worker rebuilds just the newly requested district from its 
   expect(resumed.buildingBatches().map(message => message.id)).toEqual([freshId]);
   expect(resumed.buildingSources[0]).toEqual(JSON.parse(source.packets.get(freshId)!).map((b: PrismBuilding) => b.id));
   expect(resumed.messages.at(-1)).toEqual({ type: "settled", viewRevision: 0 });
+});
+
+test("resuming and changing view transfer only newly needed districts, including revisits", async () => {
+  const first = await runWorker("mobile");
+  const receipt = first.messages.find(message => message.type === "settled");
+  if (!receipt?.mobileSource) throw Error("Missing mobile source");
+  const source = receipt.mobileSource;
+  const [a, b, c] = source.packets.keys();
+  const host = workerHost("mobile");
+  host.holdBuildingAcknowledgements();
+  const sent: string[][] = [];
+  let workerPackets: ReadonlyMap<string, string> | undefined;
+  const port = resumedBuildingWorker({
+    postMessage(data: ProgressiveWorldWorkerMessage) {
+      // Real workers own structured clones of messages. Observe the actual
+      // worker-side map after its receiver has retired irrelevant strings.
+      const message = structuredClone(data);
+      if (message.type === "build" && message.detailProfile === "mobile") {
+        workerPackets = message.mobileSource!.packets;
+        sent.push([...workerPackets.keys()]);
+      }
+      if (message.type === "detail-view") sent.push([...message.buildingPackets!.keys()]);
+      host.receive(message);
+    },
+  } as Worker, source);
+  port.postMessage({ type: "build", detailProfile: "mobile", initialBuildingCount: 1, groundUrl: "ground",
+    surfacesUrl: "surfaces", prismUrl: "prisms", surfacesComplete: true, mobileSource: source,
+    requestedBatchIds: [a, b, c], completedBatchIds: [c], viewRevision: 1 });
+  await host.waitFor(() => host.buildingBuilds === 1);
+  expect(sent).toEqual([[a, b]]);
+  port.postMessage({ type: "detail-view", requestedBatchIds: [b, c], retainedBatchIds: [], viewRevision: 2 });
+  // An old movement message must not displace the active packet window.
+  port.postMessage({ type: "detail-view", requestedBatchIds: [a], retainedBatchIds: [], viewRevision: 1 });
+  expect(sent).toEqual([[a, b], [c]]);
+  expect([...workerPackets!.keys()]).toEqual([b, c]);
+  host.resumeBuildingAcknowledgements();
+  host.ack(a);
+  await host.waitFor(() => host.messages.some(m => m.type === "settled" && m.viewRevision === 2));
+  port.postMessage({ type: "detail-view", requestedBatchIds: [a, b, c], retainedBatchIds: [b, c], viewRevision: 3 });
+  await host.waitFor(() => host.messages.some(m => m.type === "settled" && m.viewRevision === 3));
+  expect(sent).toEqual([[a, b], [c], [a]]);
+  expect([...workerPackets!.keys()]).toEqual([a]);
+  expect(host.fetchedSources).toEqual([]);
+  expect(host.buildingBatches().map(m => m.id)).toEqual([a, b, c, a]);
+  expect(host.buildingSources).toEqual([a, b, c, a].map(id =>
+    PackedBuildingDistrictStore.read(source.packets, id).map(building => building.id)));
+  expect(source.packets.size).toBe(first.districts.length);
+});
+
+test("an explicitly empty camera view during mobile startup cancels the initial district work", async () => {
+  const first = await runWorker("mobile");
+  const receipt = first.messages.find(message => message.type === "settled");
+  if (!receipt?.mobileSource) throw Error("Missing mobile source");
+  const source = receipt.mobileSource;
+  const host = workerHost("mobile");
+  const port = resumedBuildingWorker({
+    postMessage: (data: ProgressiveWorldWorkerMessage) => host.receive(structuredClone(data)),
+  } as Worker, source);
+  port.postMessage({ type: "build", detailProfile: "mobile", initialBuildingCount: 1, groundUrl: "ground",
+    surfacesUrl: "surfaces", prismUrl: "prisms", surfacesComplete: true, mobileSource: source, viewRevision: 1 });
+  port.postMessage({ type: "detail-view", requestedBatchIds: [], retainedBatchIds: [], viewRevision: 2 });
+  await host.waitFor(() => host.messages.some(m => m.type === "settled" && m.viewRevision === 2));
+  expect(host.buildingSources).toEqual([]);
+  expect(host.fetchedSources).toEqual([]);
 });
 
 test("mobile transfers the exact height grid once and rebuilds the same surfaces without loading raster rows", async () => {

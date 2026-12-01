@@ -47,6 +47,7 @@ const workerScope = self as unknown as WorkerScope;
 const attachedBatchResolvers = new Map<string, () => void>();
 const attachedBatchPromises = new Map<string, Promise<void>>();
 let mobileDetailWorker: BuildingDetailWorker | undefined;
+let resumedPackets: Map<string, string> | undefined;
 let activeRoadFrames: ProgressiveRoadFrameWorker | undefined;
 let latestMobileView: Extract<ProgressiveWorldWorkerMessage, { type: "detail-view" }> | undefined;
 
@@ -299,13 +300,17 @@ async function readBuildingSource(input: ProgressiveWorldWorkerInput): Promise<M
 
 async function build(input: ProgressiveWorldWorkerInput): Promise<void> {
   const completedBatchIds = new Set(input.completedBatchIds ?? []);
-  latestMobileView = {
-    type: "detail-view",
+  const initialView = {
+    type: "detail-view" as const,
     requestedBatchIds: input.requestedBatchIds ?? [],
     retainedBatchIds: [...completedBatchIds],
     viewRevision: input.viewRevision ?? 0,
   };
+  latestMobileView = initialView;
   const restored = input.detailProfile === "mobile" ? input.mobileSource : undefined;
+  // Structured clone gave this realm its own packet map. Keep that same
+  // instance for builds, dropping strings as the camera leaves districts.
+  resumedPackets = restored?.packets instanceof Map ? restored.packets : undefined;
   const source = restored ?? await readBuildingSource(input);
   const { prisms, packets, defaultWanted, chancelleryCanopySourceV289, moabitMitteV300, westKiezV302,
     historicDomV288, potsdamerCorridorV288, stationPhotoAdmitted, northPavilionAdmitted } = source;
@@ -371,7 +376,7 @@ async function build(input: ProgressiveWorldWorkerInput): Promise<void> {
   });
   const view = latestMobileView;
   mobileDetailWorker.update(
-    view.requestedBatchIds.length ? view.requestedBatchIds : defaultWanted,
+    view === initialView && !view.requestedBatchIds.length ? defaultWanted : view.requestedBatchIds,
     view.retainedBatchIds, view.viewRevision,
   );
   try {
@@ -394,6 +399,14 @@ workerScope.onmessage = (event): void => {
   }
   if (event.data.type === "detail-view") {
     if (latestMobileView && event.data.viewRevision < latestMobileView.viewRevision) return;
+    if (resumedPackets && event.data.buildingPackets) {
+      const wanted = new Set(event.data.requestedBatchIds);
+      for (const id of event.data.retainedBatchIds) wanted.delete(id);
+      for (const id of resumedPackets.keys()) {
+        if (!wanted.has(id)) resumedPackets.delete(id);
+      }
+      for (const [id, packet] of event.data.buildingPackets) resumedPackets.set(id, packet);
+    }
     latestMobileView = event.data;
     mobileDetailWorker?.update(event.data.requestedBatchIds,
       event.data.retainedBatchIds, event.data.viewRevision);

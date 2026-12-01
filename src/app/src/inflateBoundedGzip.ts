@@ -1,16 +1,34 @@
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
 
-const crcTable = Uint32Array.from({ length: 256 }, (_, byte) => {
+// Each additional slice advances a byte's CRC by one more trailing zero byte.
+const crcTable = new Uint32Array(8 * 256);
+for (let byte = 0; byte < 256; byte++) {
   let word = byte;
   for (let bit = 0; bit < 8; bit++) word = (word >>> 1) ^ (word & 1 ? 0xedb88320 : 0);
-  return word;
-});
+  crcTable[byte] = word;
+}
+for (let i = 256; i < crcTable.length; i++) {
+  const prior = crcTable[i - 256];
+  crcTable[i] = (prior >>> 8) ^ crcTable[prior & 255];
+}
 
 function crc32(bytes: Uint8Array): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let word = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) word = (word >>> 8) ^ crcTable[(word ^ bytes[i]) & 255];
-  return (word ^ 0xffffffff) >>> 0;
+  let at = 0;
+  // Slicing by eight removes the sequential lookup dependency for a whole
+  // block. DataView also handles unaligned views and either host byte order.
+  for (; at + 8 <= bytes.length; at += 8) {
+    const first = word ^ view.getUint32(at, true);
+    const second = view.getUint32(at + 4, true);
+    word = crcTable[7 * 256 + (first & 255)] ^ crcTable[6 * 256 + ((first >>> 8) & 255)]
+      ^ crcTable[5 * 256 + ((first >>> 16) & 255)] ^ crcTable[4 * 256 + (first >>> 24)]
+      ^ crcTable[3 * 256 + (second & 255)] ^ crcTable[2 * 256 + ((second >>> 8) & 255)]
+      ^ crcTable[256 + ((second >>> 16) & 255)] ^ crcTable[second >>> 24];
+  }
+  for (; at < bytes.length; at++) word = (word >>> 8) ^ crcTable[(word ^ bytes[at]) & 255];
+  return (~word) >>> 0;
 }
 
 /** Inflate one bounded frame and validate its complete gzip checksum before publication. */

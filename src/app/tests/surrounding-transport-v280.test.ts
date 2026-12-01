@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { BufferGeometry, Mesh, OrthographicCamera } from "three";
 import { createSurroundingCity, disposeSurroundingCityRoot, type SurroundingCityManifest } from "../src/SurroundingCity";
 import { createSurroundingCityChunk, type SurroundingCityChunk } from "../src/SurroundingCityGeometry";
-import { fetchSurroundingTransport, SurroundingTransportTimeout } from "../src/surroundingTransport";
+import { fetchSurroundingTransport, readSurroundingJson, SurroundingTransportTimeout } from "../src/surroundingTransport";
 import { preloadSurroundingManifest } from "../src/surroundingManifestTransport";
 
 const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
@@ -361,4 +361,27 @@ test("disposing an initially hidden viewer settles ready without a fetch", async
     city.dispose(); await city.ready;
     expect(calls).toBe(0); expect(city.pending).toBeFalse();
   });
+});
+
+test("an abandoned decoded JSON read settles even if its underlying cancellation never does", async () => {
+  const controller = new AbortController();
+  let cancelled = false;
+  const source = new ReadableStream<Uint8Array>({
+    cancel() { cancelled = true; return never(); },
+  });
+  const result = readSurroundingJson(source, controller.signal, 1024);
+  controller.abort();
+  await expect(result).rejects.toMatchObject({ name: "AbortError" });
+  expect(cancelled).toBeTrue();
+  expect(source.locked).toBeFalse();
+});
+
+test("oversized JSON releases its reader even when upstream cleanup stalls", async () => {
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(enc.encode("12345")); },
+    cancel() { return never(); },
+  });
+  await expect(readSurroundingJson(source, new AbortController().signal, 4))
+    .rejects.toThrow("exceeds its declared bounded size");
+  expect(source.locked).toBeFalse();
 });

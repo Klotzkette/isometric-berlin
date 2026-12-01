@@ -3,6 +3,17 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { packStreetSurfaces } from "../packStreetSurfaces";
 import { decodeLosslessGzipJson, encodeLosslessBase85 } from "../src/losslessGzipBase85";
+import { inflateBoundedGzip } from "../src/inflateBoundedGzip";
+
+test("bounded gzip checks all CRC block sizes and trailing bytes", () => {
+  for (let length = 0; length < 33; length++) {
+    const raw = Uint8Array.from({ length }, (_, i) => (i * 193 + length) & 255);
+    const frame = gzipSync(raw);
+    expect(inflateBoundedGzip(frame, length)).toEqual(raw);
+    frame[frame.length - 8] ^= 0x80;
+    expect(() => inflateBoundedGzip(frame, length)).toThrow("checksum");
+  }
+});
 
 for (const [name, expected] of [
   ["districtStreets", "dc5a8f3f30fe539185b59544f2a6dac4c6c6ee6c6d778783599445c7feb47ae8"],

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.278
+
+- When the building worker restarts after a move on a touch device, send only the packed districts it needs to build. Later moves reuse packets already sent to that worker. The original source for every district remains available.
+- Check gzip data eight bytes at a time in the synchronous decoder. Cancelling an outstanding JSON stream releases the caller immediately, including when a browser reader is waiting for more data.
+
 ## 1.0.277
 
 - Refine the Brandenburg Gate's twelve fluted shafts, curved capitals and projecting Doric cornice. Each of the five passages has a round and rectangular relief on both walls. The paving grades into shade under the roof.

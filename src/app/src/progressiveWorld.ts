@@ -181,6 +181,8 @@ export type ProgressiveWorldWorkerControl = {
   type: "detail-view";
   requestedBatchIds: readonly string[];
   retainedBatchIds: readonly string[];
+  /** Exact district strings newly needed by a resumed mobile worker. */
+  buildingPackets?: ReadonlyMap<string, string>;
   viewRevision: number;
 };
 

@@ -1,0 +1,35 @@
+{
+  "additions": {
+    "src/app/src/resumedBuildingWorker.ts": "08dc40f838f11c7bbb8fa4d39e2a6a981a1e3b5c26a846b4123b6321ab28d240"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "c5c387f847d12aa2db68f0dc060ac10bae2cc1507ac224c65a37c9af2dfb4fc9",
+      "before": "53ca82657883db2504354b1528533164a71d591edaf11a0d43076d6c19bd99ba"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "76c0084142bba39c03f3a24bb681389183d496c3f061ffb541f77514760ec141",
+      "before": "b8d7764d7ad06d6281e3ad65249e0178677246442eed92613a2f6cab0cf6b5c6"
+    },
+    "src/app/src/inflateBoundedGzip.ts": {
+      "after": "ee92ef70d8ca774ff67c2e3b62177f7abb2c52e6a2b4eb1ca5510c2155763374",
+      "before": "3ac26dffe271a6578c46b84aaedb58d17556f30e18305d0aae758cc0b1602e2b"
+    },
+    "src/app/src/mobileProgressiveWorker.ts": {
+      "after": "9685d76cac274fdc03ec31c61a5b4b87503d3ddf5cbd86a0237558b5d6ebaf04",
+      "before": "378f3e0ee675561900bea1d2eb29c3cecdfc655d21a65c3c6debff2206fb7574"
+    },
+    "src/app/src/progressiveWorld.ts": {
+      "after": "1138b7318220a03d67dddcc8fc7b21702cccf2fd029586e2dc18cfab2c3e287a",
+      "before": "172e04531753569ec0fefae02ae5bbf04b0684723882f6f0a1af2f98f1bcdced"
+    },
+    "src/app/src/progressiveWorld.worker.ts": {
+      "after": "487c620d27fced817b3b6f2c56c889f355c5403036ade0669c5bd8d23f53d71d",
+      "before": "3ef6dcdd9fe7e137e9d6da79da6f50c12f3aab7091af07e74a7418debfe785ae"
+    },
+    "src/app/src/surroundingTransport.ts": {
+      "after": "322a2363be7f2e315cce0637b2f04c8a4dc1b2fa74cb324d0891f329662d1431",
+      "before": "75fb1e53233851ff46a18a3c47385f67f1a313059e7980648bfc47dfbb401ebb"
+    }
+  }
+}

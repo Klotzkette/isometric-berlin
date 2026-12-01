@@ -101,6 +101,10 @@ export async function readSurroundingJson(
 ): Promise<unknown> {
   const reader = source.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
+  // A decoder can be between transport reads when a location changes. Cancel
+  // its reader directly so a pending read settles even if the source stalls.
+  const cancel = (): void => { void reader.cancel().catch(() => undefined); };
+  signal.addEventListener("abort", cancel, { once: true });
   let length = 0, text = "";
   try {
     for (;;) {
@@ -115,8 +119,11 @@ export async function readSurroundingJson(
     signal.throwIfAborted();
     if (exactSize && length !== limit) throw new Error("Surrounding-city decoded response is incomplete");
     return parse(text);
+  } catch (error) {
+    cancel();
+    throw error;
   } finally {
-    await reader.cancel().catch(() => undefined);
+    signal.removeEventListener("abort", cancel);
     reader.releaseLock();
   }
 }

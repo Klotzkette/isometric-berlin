@@ -155,6 +155,7 @@ import { completeCooperatively } from "./cooperativeWork";
 import { createCityFrameSubmission } from "./cityFrameSubmission";
 import { createMobileRoadDemand } from "./mobileRoadDemand";
 import { createMobileProgressiveWorker, type CityWorker, type CityWorkerOutput, type MobileRoadSnapshot } from "./mobileProgressiveWorker";
+import { resumedBuildingWorker } from "./resumedBuildingWorker";
 import { ProgressiveRoadFrameSource } from "./progressiveRoadFrameSource";
 import { outsideRestoredAsphalt } from "./offscreenRestoredRoad";
 import { createProgressiveUploadPacer } from "./progressiveUploadPacer";
@@ -4556,9 +4557,13 @@ function startProgressiveWorld(
   const retained = () => runtime.progressiveWorldBatches
     .filter(batch => batch.parent === runtime.isoWorld)
     .map(batch => batch.userData.progressiveWorldBatchId as string);
-  const fullWorker = () => new Worker(new URL("./progressiveWorld.worker.ts", import.meta.url), {
-    name: "isometric-progressive-world", type: "module",
-  });
+  const fullWorker = () => {
+    const worker = new Worker(new URL("./progressiveWorld.worker.ts", import.meta.url), {
+      name: "isometric-progressive-world", type: "module",
+    });
+    return input.detailProfile === "mobile" && input.mobileSource
+      ? resumedBuildingWorker(worker, input.mobileSource) : worker;
+  };
   const construction = tryProgressiveWorkerOperation(() => {
     if (input.detailProfile !== "mobile" || !input.surfaceTerrain || input.surfacesComplete) return fullWorker();
     if (runtime.mobileRoadSnapshot?.owner !== input) {

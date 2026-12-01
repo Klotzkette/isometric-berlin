@@ -1,4 +1,5 @@
 import type { ProgressiveRoadFrameSource } from "./progressiveRoadFrameSource";
+import type { PhysicalCityWorker } from "./resumedBuildingWorker";
 import type {
   ProgressiveWorldWorkerInput, ProgressiveWorldWorkerMessage,
   ProgressiveWorldWorkerOutput,
@@ -31,7 +32,7 @@ export type MobileRoadSnapshot = {
  * geometry, compact district strings, and at most one uncommitted road frame. */
 export function createMobileProgressiveWorker(
   snapshot: MobileRoadSnapshot,
-  fullWorker: () => Worker,
+  fullWorker: () => PhysicalCityWorker,
   roadWorker: () => Worker,
   openFrames: (url: string) => FrameSource,
   retained: () => string[],
@@ -39,7 +40,7 @@ export function createMobileProgressiveWorker(
   wantedRoads?: () => ReadonlySet<string> | undefined,
   viewReady: () => void = () => {},
 ): CityWorker {
-  let worker: Worker | undefined, role: "full" | "roads" | "direct" = "full";
+  let worker: PhysicalCityWorker | undefined, role: "full" | "roads" | "direct" = "full";
   let stopped = false, generation = 0, latestRevision = 0, buildingsSettled: number | undefined;
   let wanted: readonly string[] = [], currentFrame: string | undefined, atRoadBoundary = false;
   let fallbackAfterAttachments = false, reading = false, waitingForView = false, parked = false;
@@ -139,7 +140,7 @@ export function createMobileProgressiveWorker(
         else port.onerror?.(event);
       };
       if (next === "roads") {
-        nextWorker.postMessage({type:"road-start",terrain:input.surfaceTerrain,invalidenGroundV371:input.invalidenGroundV371});
+        nextWorker.postMessage({type:"road-start",terrain:input.surfaceTerrain!,invalidenGroundV371:input.invalidenGroundV371});
       } else {
         nextWorker.postMessage({...input, externalRoadFrames: next !== "direct" && !input.surfacesComplete,
           surfacePreludeComplete: snapshot.preludeComplete === true, completedBatchIds:initialCompleted ?? claimCompleted(),
@@ -214,7 +215,7 @@ export function createMobileProgressiveWorker(
     return false;
   }
 
-  async function nextRoad(owner: Worker) {
+  async function nextRoad(owner: PhysicalCityWorker) {
     const reader = snapshot.reader;
     if (!reader || !atRoadBoundary || reading) return;
     waitingForView = false;
