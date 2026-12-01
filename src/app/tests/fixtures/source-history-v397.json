@@ -1,0 +1,36 @@
+{
+  "additions": {
+    "src/app/src/BrandenburgGateAttic.ts": "daf9988e8b364307c59ad9acf9447ff107230f10637296f197e28145842f4b31",
+    "src/app/src/BrandenburgGateOrder.ts": "e907234a77de2eb92b604da48bb69ce418487363bd42d2202c7b726ca14c243f"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "53ca82657883db2504354b1528533164a71d591edaf11a0d43076d6c19bd99ba",
+      "before": "cac2c81adfb65720fe024984fe6275dd6fd6a31bf99ca0c6be9f15dbb04bb401"
+    },
+    "src/app/src/ArchitecturalLandmarks.ts": {
+      "after": "87836b99093e6f1f8007b5e5c9ec300ec29311e10a4d905ca8b94605d08fe0db",
+      "before": "26bc1940e82957867c18775beae5cefa7d7a4ddb57cb2cde590e1ab297aa0be4"
+    },
+    "src/app/src/BrandenburgGateWingsV374.ts": {
+      "after": "2f2b4b0629db2712036611c6868f817f6572d0aa25bb163259f64a3e35117d3c",
+      "before": "40258c9073fa2b389354bcb40c03293973baae14cd6392c362e79a6be9fdd91f"
+    },
+    "src/app/src/GateForecourtsV374.ts": {
+      "after": "890a858f55f758ce37fcb006e7c36c92deb4da99aed3a61cd88ba6c719b55a55",
+      "before": "62f2d89dd637a066008a6ed5857aa0e9b08bbf468e3daa08fbf0e17cd1cb0bd6"
+    },
+    "src/app/src/Quadriga.ts": {
+      "after": "becbf9359498b8db6244f8ee55f6273ef02d0496d872d6055cca6ea332ab627c",
+      "before": "8d30a2eb35b87dfda98c9aadc666aeee05448b9577c24b2f3bd21f8b8d2a913c"
+    },
+    "src/app/src/quadrigaInk.ts": {
+      "after": "e7ccd08f981f98a9c9da36d68f96b0e4697d5218c6aa50cd7a77771220266e12",
+      "before": "35c2bdb069c0aefa1786ab19bc130acef1efef36ad3da432433b6aa7a8cb8816"
+    },
+    "src/app/src/skylineFinishes.ts": {
+      "after": "e2cdc1bea6a089e1d86ae4ca82e0469e59f37d960a5bf3b681553dfd5fa67d9a",
+      "before": "0f9bbb66f0da9d9a9ae3f620297d8e96253a5e9782c58d4d710bc8ee5cdf8cfe"
+    }
+  }
+}

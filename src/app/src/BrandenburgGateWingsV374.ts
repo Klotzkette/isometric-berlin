@@ -36,9 +36,23 @@ class Faces {
   private indices: number[] = [];
   private color = new Color();
 
+  constructor(private readonly stoneFaces = false) {}
+
   face(tone: number, ...points: Point[]): void {
     const first = this.xyz.length / 3;
     this.color.setHex(tone);
+    if (this.stoneFaces) {
+      // The daytime viewer draws authored stone unlit. Encode the small amount
+      // of skylight that reaches soffits even when dynamic shadows are disabled.
+      const [a, b, c] = points;
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const length = Math.hypot(nx, ny, nz) || 1;
+      const exposure = 0.88 + 0.12 * Math.max(0, ny / length)
+        - 0.30 * Math.max(0, -ny / length) + 0.045 * (nx - nz) / length;
+      this.color.multiplyScalar(exposure);
+    }
     for (const point of points) {
       this.xyz.push(...point);
       this.rgb.push(this.color.r, this.color.g, this.color.b);
@@ -205,12 +219,17 @@ function buildHall(h: GateHall, masonry: Faces, roofing: Faces, shafts: Point[])
     }
     for (const slope of [-1, 1]) {
       const over = u + side * 0.052;
+      const lowerTip = hallPoint(h, over, h.ridge - 0.13, 0);
+      const lowerEave = hallPoint(h, over, eaves - 0.17, slope * halfW);
       masonry.face(
         pale,
         hallPoint(h, over, eaves - 0.04, slope * halfW),
-        hallPoint(h, over, h.ridge, 0),
-        hallPoint(h, over, h.ridge - 0.13, 0),
-        hallPoint(h, over, eaves - 0.17, slope * halfW),
+        hallPoint(h, over, h.ridge, 0), lowerTip, lowerEave,
+      );
+      masonry.face(
+        shade, lowerEave, lowerTip,
+        hallPoint(h, u - side * 0.09, h.ridge - 0.18, 0),
+        hallPoint(h, u - side * 0.09, eaves - 0.22, slope * halfW),
       );
     }
   }
@@ -322,7 +341,7 @@ function coverCentralAttic(roofing: Faces): void {
 }
 
 export function addBrandenburgGateWingsV374(group: Group): void {
-  const masonry = new Faces(),
+  const masonry = new Faces(true),
     roofing = new Faces(),
     glazing = new Faces(),
     shafts: Point[] = [];

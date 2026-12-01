@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, LinearSRGBColorSpace, Mesh, MeshBasicMaterial } from "three";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
+import gateCores from "./data/brandenburgGatehouseCoresV374.json";
 import gardenLayout from "./data/gateGardenFurnitureV374.json";
 import survey from "./data/gateForecourtsV374.json";
 import { decodeBase64Bytes } from "./decodeBase64Bytes";
@@ -69,6 +70,14 @@ function stoneFinish(material: MeshBasicMaterial): void {
       varying float stoneSize;
     `).replace("#include <color_fragment>", `
       #include <color_fragment>
+      // Diffuse sky is blocked under the lintel even when the daytime
+      // renderer has no shadow map. Fade continuously into the open square,
+      // over the original surveyed pavers and their existing joints.
+      vec2 gate = abs(forecourtXZ - mat2(.9962,.087,-.087,.9962)
+        * vec2(${gateCores.anchor[0]}, ${gateCores.anchor[2]}));
+      float shelter = (1. - smoothstep(2.0, 6.6, gate.x))
+        * (1. - smoothstep(15.7, 17.0, gate.y));
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.71, .72, .74), shelter);
       if (stoneSize > .1) {
         vec2 p = forecourtXZ / vec2(stoneSize, stoneSize * .63);
         vec2 width = max(fwidth(p), vec2(.002));
@@ -80,7 +89,7 @@ function stoneFinish(material: MeshBasicMaterial): void {
       }
     `);
   };
-  material.customProgramCacheKey = () => "surveyed-gate-stone-v374";
+  material.customProgramCacheKey = () => "surveyed-gate-stone-v397";
 }
 
 export function createGateForecourtsV374(height: (x: number,z: number) => number): Mesh {

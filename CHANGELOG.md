@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.277
+
+- Refine the Brandenburg Gate's twelve fluted shafts, curved capitals and projecting Doric cornice. Each of the five passages has a round and rectangular relief on both walls. The paving grades into shade under the roof.
+- Model the chariot wheel, palm and attendants in the east-facing attic relief. Distinguish the sunlit edges, recessed stone and sheltered undersides of the guardhouse porticoes.
+- Stand the Quadriga's wheels upright on their axle, connect the reins to Victoria, fold her wings back and lift the eagle's wing tips. Directional patina separates the horses' contours in daylight.
+- [Architektur und Fotovorlagen](docs/brandenburger-tor-v397.md)
+
 ## 1.0.276
 
 - Pace large background building and street uploads on touch devices against completion of the city frame. Smaller packets can share a frame. A queued acknowledgement releases its transferred source arrays.

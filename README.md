@@ -11,6 +11,7 @@ the Spree and discover the city's architecture from an isometric perspective.
 
 **[Viewer öffnen / Explore Berlin](https://klotzkette.github.io/isometric-berlin/)** ·
 [Download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip) ·
+[Brandenburger Tor und Quadriga](docs/brandenburger-tor-v397.md) ·
 [Potsdamer Platz, Leipziger Platz und Stelenfeld](docs/potsdamer-platz-v385.md) ·
 [Gendarmenmarkt und Friedrichstraße](docs/gendarmenquartier-v383.md) ·
 [Moabiter Werder, Poststadion und mobile Fernsicht](docs/moabit-und-fernsicht-v390.md) ·
@@ -346,8 +347,8 @@ uv run python3 scripts/package_static_site.py
 | Veröffentlichung und Pakete / Deployment and packaging | [docs/deployment.md](docs/deployment.md) |
 | Versionsgeschichte / Release history | [CHANGELOG.md](CHANGELOG.md) |
 
-**Local v1.0.276** ·
-[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.276/isometric-berlin-regierungsviertel-local.zip) ·
+**Local v1.0.277** ·
+[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.277/isometric-berlin-regierungsviertel-local.zip) ·
 [Releases](https://github.com/Klotzkette/isometric-berlin/releases)
 
 ## Quellen, Lizenz und Dank / Sources, license and credits

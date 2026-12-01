@@ -9,9 +9,9 @@ export function createQuadrigaInkTarget(line: Ink) {
   return { line, centre, viewPoint: new Vector3(), opacity: Number.NaN };
 }
 
-/** The median of the 5,132 authored bronze outline segments is 0.134 m.
- * Use their projected size in the actual drawing buffer. The bronze surfaces
- * and their colour-defined silhouette remain visible at every resolution. */
+/** Keep the established engraving fade calibrated to 0.134 m, the median
+ * segment length of the original 5,132-segment drawing. Its projected size
+ * controls the ink while the copper surfaces remain visible at all scales. */
 export function updateQuadrigaInkProjection(
   target: ReturnType<typeof createQuadrigaInkTarget>, camera: PerspectiveCamera, bufferHeight: number,
 ): boolean {

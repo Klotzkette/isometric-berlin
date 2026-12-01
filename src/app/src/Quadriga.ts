@@ -27,7 +27,7 @@
  * ## Modes
  *
  * One geometry, three vertex-colour buffers: `day`, `night` and `winter`.
- * Day is flat unlit bronze paint, matching the drawn city's convention;
+ * Day models the copper relief with directional vertex colour;
  * night is cool patina under the gate's warm floodlighting; winter cools
  * the bronze and switches on a separate cap mesh so snow lies on the
  * upward faces only. Wind is prepared too: the mane, tail and robe are
@@ -52,8 +52,11 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  OctahedronGeometry,
+  Quaternion,
   Shape,
   TorusGeometry,
+  Vector3,
 } from "three";
 import { ARCHITECTURAL_EDGE_THRESHOLD_DEGREES } from "./architecturalInk";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -128,26 +131,26 @@ export const QUADRIGA_PALETTES: Record<QuadrigaMode, QuadrigaPalette> = {
     ink: 0x485c50,
   },
   night: {
-    bronze: 0x2f3542,
-    bronzeLit: 0x6b5a3f,
-    bronzeShadow: 0x232936,
-    patina: 0x2c3a3a,
-    harness: 0x232833,
-    hoof: 0x1c202a,
+    bronze: 0x566153,
+    bronzeLit: 0x8c8166,
+    bronzeShadow: 0x303d38,
+    patina: 0x576b5c,
+    harness: 0x3c4740,
+    hoof: 0x323d38,
     eye: 0x14171e,
-    mane: 0x2a3040,
-    tail: 0x282e3d,
-    robe: 0x7d6540,
-    robeFold: 0x4a3f2c,
-    wingUpper: 0x8a6f45,
-    wingLower: 0x39404c,
-    wreath: 0x3a4038,
+    mane: 0x475447,
+    tail: 0x414d43,
+    robe: 0x77705a,
+    robeFold: 0x4d5044,
+    wingUpper: 0x938569,
+    wingLower: 0x596257,
+    wreath: 0x65705c,
     crossIron: 0x1b1f27,
     crossRim: 0x7d6c4c,
-    eagle: 0x6f5c3b,
+    eagle: 0x93856d,
     snow: 0x9fb0c2,
     snowShadow: 0x63748a,
-    ink: 0x8ea3bd,
+    ink: 0x748075,
   },
   winter: {
     bronze: 0x646b70,
@@ -208,6 +211,8 @@ export const QUADRIGA_DIMENSIONS = {
 } as const;
 
 // --- builder -----------------------------------------------------------
+
+type Point = [number, number, number];
 
 type Slot = "body" | "mane" | "tail" | "robe" | "snow";
 
@@ -315,6 +320,42 @@ function blob(
   push(builder, geometry, tone, position, placement);
 }
 
+// The thin reins and articulated limbs meet at endpoints taken from the side
+// and frontal reference views. Their joints cover the open ends of each tube.
+function rod(
+  builder: Builder, tone: keyof QuadrigaPalette, start: Point, end: Point,
+  startRadius: number, endRadius: number, segments: number, inked: boolean,
+): void {
+  const axis = new Vector3(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
+  const geometry = new CylinderGeometry(endRadius, startRadius, axis.length(), segments, 1, true);
+  geometry.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.normalize()));
+  push(builder, geometry, tone, [
+    (start[0] + end[0]) / 2, (start[1] + end[1]) / 2, (start[2] + end[2]) / 2,
+  ], { inked });
+}
+
+// A narrow ridge separates the two vanes. Setting the widest part towards
+// the root gives the folded primary feathers a long point in silhouette.
+function feather(
+  builder: Builder, tone: keyof QuadrigaPalette, root: Point, tip: Point,
+  breadth: Point, ridge: Point, inked: boolean, slot: Slot = "body",
+): void {
+  const geometry = new OctahedronGeometry(1);
+  const position = geometry.getAttribute("position");
+  const along = new Vector3(tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    const t = y > 0.5 ? 0 : y < -0.5 ? 1 : 0.38;
+    position.setXYZ(i,
+      root[0] + t * along.x + x * breadth[0] + z * ridge[0],
+      root[1] + t * along.y + x * breadth[1] + z * ridge[1],
+      root[2] + t * along.z + x * breadth[2] + z * ridge[2],
+    );
+  }
+  geometry.computeVertexNormals();
+  push(builder, geometry, tone, [0, 0, 0], { inked, slot });
+}
+
 // --- the horses --------------------------------------------------------
 
 /**
@@ -337,43 +378,36 @@ function buildHorse(builder: Builder, lane: number): void {
   blob(builder, "bronze", [2.42, 2.06, z], 0.42, [0.9, 0.95, 0.86], { inked });
   blob(builder, "bronzeShadow", [0.86, 2.0, z], 0.44, [1.0, 0.92, 0.8], { inked });
 
-  // Neck: two tapered segments rising to the poll, so the arch is real.
-  cylinder(builder, "bronze", [2.95, 2.42, z + turn * 0.18], 0.24, 0.36, 0.86, 10, {
-    rotation: [0, 0, -0.62],
-    inked,
-  });
-  cylinder(builder, "bronze", [3.32, 2.78, z + turn * 0.34], 0.19, 0.25, 0.52, 10, {
-    rotation: [0, 0, -0.5],
-    inked,
-  });
-
-  const headX = 3.62;
-  const headY = 2.94;
-  const headZ = z + turn * 0.5;
-  // Skull, then the long face, then the muzzle — three tapering masses.
-  blob(builder, "bronze", [headX, headY, headZ], 0.2, [1.1, 1.0, 0.86], { inked });
-  blob(builder, "bronze", [headX + 0.27, headY - 0.12, headZ], 0.15, [1.3, 0.9, 0.8], {
-    inked,
-  });
-  const muzzleX = headX + 0.5;
-  const muzzleY = headY - 0.2;
-  blob(builder, "bronze", [muzzleX, muzzleY, headZ], 0.115, [1.0, 0.95, 0.95], {
-    inked,
-  });
+  // The convex crest rises from the shoulder to the poll; the face then
+  // slopes down to a rounded muzzle. The outside pair turn outwards.
+  blob(builder, "bronze", [2.89, 2.78, z + turn * 0.18], 1, [0.43, 0.98, 0.30],
+    { rotation: [turn * 0.09, 0, -0.45], inked });
+  const headX = 3.40;
+  const headY = 3.60;
+  const headZ = z + turn * 0.62;
+  blob(builder, "bronze", [headX, headY, headZ], 0.235, [1.18, 1.0, 0.84],
+    { rotation: [0, -turn, -0.38], inked });
+  blob(builder, "bronze", [headX + 0.22, headY - 0.21, headZ + turn * 0.20],
+    0.19, [1.75, 0.85, 0.78], { rotation: [0, -turn, -0.85], inked });
+  const muzzleX = headX + 0.40;
+  const muzzleY = headY - 0.41;
+  const muzzleZ = headZ + turn * 0.40;
+  blob(builder, "bronze", [muzzleX, muzzleY, muzzleZ], 0.15, [1.12, 0.92, 0.97],
+    { rotation: [0, -turn, -0.55], inked });
   // NOSTRILS — the detail the whole close-up hangs on. Two flared pits in
   // the muzzle front, set apart and angled outward like the real thing.
   for (const side of [-1, 1]) {
     blob(
       builder,
       "eye",
-      [muzzleX + 0.085, muzzleY + 0.015, headZ + side * 0.05],
+      [muzzleX + 0.094, muzzleY + 0.01, muzzleZ + side * 0.095],
       0.031,
       [0.85, 1.25, 1.0],
       { inked: false },
     );
   }
   // Mouth line, cut just under the muzzle.
-  box(builder, "eye", [muzzleX + 0.05, muzzleY - 0.075, headZ], [0.11, 0.018, 0.13], {
+  box(builder, "eye", [muzzleX + 0.065, muzzleY - 0.095, muzzleZ], [0.13, 0.018, 0.18], {
     inked: false,
   });
   // Eyes, set wide on the skull where a horse actually carries them.
@@ -381,7 +415,7 @@ function buildHorse(builder: Builder, lane: number): void {
     blob(
       builder,
       "eye",
-      [headX + 0.09, headY + 0.05, headZ + side * 0.155],
+      [headX + 0.09, headY + 0.05, headZ + side * 0.176],
       0.043,
       [1.0, 1.1, 0.7],
       { inked: false },
@@ -398,24 +432,26 @@ function buildHorse(builder: Builder, lane: number): void {
     );
   }
   // Bridle: cheek strap and the noseband over the muzzle.
-  box(builder, "harness", [headX + 0.16, headY - 0.06, headZ], [0.3, 0.035, 0.31], {
+  box(builder, "harness", [headX + 0.29, headY - 0.25, headZ + turn * 0.25], [0.24, 0.037, 0.30], {
     inked: false,
   });
   box(builder, "harness", [headX + 0.02, headY + 0.02, headZ], [0.035, 0.3, 0.3], {
     inked: false,
   });
 
-  // Mane: its own slot, so wind can lift it off the static body. Tufts
-  // along the crest from poll to withers, shortening forward.
+  // The mane follows the back of the same inclined neck ellipse from the
+  // poll to the withers, so the tufts remain attached along the whole crest.
   for (let index = 0; index < 7; index += 1) {
-    const t = index / 6;
-    box(
-      builder,
-      "mane",
-      [3.34 - t * 1.0, 2.78 - t * 0.12 + 0.16, z + turn * (0.34 - t * 0.3)],
-      [0.14, 0.2 + t * 0.1, 0.1],
-      { rotation: [0, 0, -0.35 + t * 0.2], slot: "mane", inked: false },
-    );
+    const angle = 0.10 + index * 0.29;
+    const crestX = -0.43 * Math.sin(angle);
+    const crestY = 0.98 * Math.cos(angle);
+    box(builder, "mane", [
+      2.89 + crestX * Math.cos(0.45) + crestY * Math.sin(0.45),
+      2.78 - crestX * Math.sin(0.45) + crestY * Math.cos(0.45),
+      z + turn * 0.18,
+    ], [0.15, 0.22, 0.13], {
+      rotation: [0, 0, 0.82 - angle], slot: "mane", inked: false,
+    });
   }
   // Forelock, falling between the ears.
   box(builder, "mane", [headX - 0.02, headY + 0.19, headZ], [0.12, 0.17, 0.13], {
@@ -450,6 +486,20 @@ function buildHorse(builder: Builder, lane: number): void {
     for (const side of [-1, 1]) {
       const legZ = z + side * 0.26;
       const stride = lead * side;
+      // Each outer horse lifts its outside foreleg clear of the pedestal.
+      if (x === 2.5 && Math.abs(lane) > 1 && side === Math.sign(lane)) {
+        const shoulder: Point = [x, 1.96, legZ];
+        const knee: Point = [x + 0.67, 1.28, legZ + side * 0.09];
+        const ankle: Point = [x + 0.46, 0.68, legZ + side * 0.07];
+        const pastern: Point = [x + 0.50, 0.48, legZ + side * 0.07];
+        rod(builder, "bronze", shoulder, knee, 0.15, 0.11, 8, inked);
+        rod(builder, "bronze", knee, ankle, 0.105, 0.075, 8, inked);
+        rod(builder, "bronze", ankle, pastern, 0.076, 0.072, 8, inked);
+        blob(builder, "bronze", knee, 0.113, [1, 0.97, 1], { inked: false });
+        cylinder(builder, "hoof", [pastern[0] + 0.025, pastern[1] - 0.06, pastern[2]],
+          0.085, 0.105, 0.15, 8, { rotation: [0, 0, 0.35], inked });
+        continue;
+      }
       cylinder(builder, "bronze", [x + stride * 0.4, 1.62, legZ], 0.15, 0.11, 0.72, 8, {
         rotation: [0, 0, -stride * 0.5],
         inked,
@@ -499,11 +549,12 @@ function buildHorse(builder: Builder, lane: number): void {
     [1.7, 2.0, z],
     { rotation: [0, Math.PI / 2, 0], inked: false },
   );
-  // Rein from the bit back to the driver's hand.
-  box(builder, "harness", [2.2, 2.55, z], [3.0, 0.03, 0.03], {
-    rotation: [0, 0, 0.12],
-    inked: false,
-  });
+  // The reins sag below a straight line from the bit to Victoria's left hand.
+  const bit: Point = [muzzleX - 0.10, muzzleY - 0.02, muzzleZ - Math.sign(lane) * 0.09];
+  const sag: Point = [1.73, 2.82, z * 0.55 + 0.12];
+  const hand: Point = [0.07, 2.89, 0.26];
+  rod(builder, "harness", bit, sag, 0.016, 0.018, 3, false);
+  rod(builder, "harness", sag, hand, 0.018, 0.019, 3, false);
 }
 
 // --- chariot -----------------------------------------------------------
@@ -544,10 +595,9 @@ function buildChariot(builder: Builder): void {
     const wheelZ = side * 1.02;
     push(
       builder,
-      new TorusGeometry(wheelRadius, 0.075, 8, 26),
+      new TorusGeometry(wheelRadius - 0.075, 0.075, 8, 26),
       "bronze",
       [-0.5, wheelRadius, wheelZ],
-      { rotation: [Math.PI / 2, 0, 0] },
     );
     // Hub.
     cylinder(builder, "harness", [-0.5, wheelRadius, wheelZ], 0.13, 0.13, 0.24, 10, {
@@ -570,11 +620,9 @@ function buildChariot(builder: Builder): void {
       );
     }
   }
-  // Draught pole running forward under the team, and the yoke across it.
-  box(builder, "bronze", [1.7, floorY - 0.16, 0], [3.6, 0.1, 0.12], {
-    rotation: [0, 0, 0.03],
-  });
-  box(builder, "harness", [2.9, floorY + 0.02, 0], [0.12, 0.1, 2.1], {
+  // The draught pole slopes up from the car to the inner horses' breast yoke.
+  rod(builder, "bronze", [0.02, floorY, 0], [2.68, 1.94, 0], 0.068, 0.052, 6, true);
+  box(builder, "harness", [2.68, 1.94, 0], [0.12, 0.1, 1.47], {
     inked: false,
   });
 }
@@ -585,24 +633,18 @@ function buildVictoria(builder: Builder): void {
   const feetY = QUADRIGA_DIMENSIONS.chariotFloorY + 0.06;
   const x = -0.55;
   // Torso and hips.
-  blob(builder, "robe", [x, feetY + 1.62, 0], 0.34, [0.82, 1.15, 0.72]);
-  blob(builder, "robe", [x, feetY + 2.36, 0], 0.28, [0.9, 0.95, 0.8]);
+  blob(builder, "robe", [x, feetY + 1.67, 0], 0.36, [0.86, 1.48, 0.76]);
+  blob(builder, "robe", [x, feetY + 2.29, 0], 0.30, [0.76, 1.53, 0.91]);
   // Draped robe to the ankles, with vertical fold ridges. The folds are
   // their own slot: in wind they lift, the body does not.
   cylinder(builder, "robe", [x, feetY + 0.78, 0], 0.42, 0.56, 1.56, 12);
   for (let index = 0; index < 9; index += 1) {
     const angle = (index / 9) * Math.PI * 2;
-    box(
-      builder,
-      "robeFold",
-      [
-        x + Math.cos(angle) * 0.5,
-        feetY + 0.72,
-        Math.sin(angle) * 0.5,
-      ],
-      [0.09, 1.45, 0.09],
-      { rotation: [0, -angle, 0.02], slot: "robe", inked: false },
-    );
+    const cosine = Math.cos(angle), sine = Math.sin(angle);
+    const root: Point = [x + 0.42 * Math.cos(angle + 0.18), feetY + 1.51, 0.42 * Math.sin(angle + 0.18)];
+    const hem: Point = [x + 0.56 * cosine, feetY + 0.03, 0.56 * sine];
+    feather(builder, "robeFold", root, hem, [0.075 * sine, 0, -0.075 * cosine],
+      [0.053 * cosine, 0, 0.053 * sine], false, "robe");
   }
   // Head with its bound hair and diadem.
   blob(builder, "robe", [x, feetY + 2.86, 0], 0.19, [0.9, 1.05, 0.88]);
@@ -616,45 +658,33 @@ function buildVictoria(builder: Builder): void {
     [x, feetY + 2.94, 0],
     { rotation: [Math.PI / 2, 0, 0.12], inked: false },
   );
-  // Arms: the right reaches forward to the standard, the left holds the reins.
-  cylinder(builder, "robe", [x + 0.42, feetY + 2.1, -0.24], 0.085, 0.075, 1.0, 8, {
-    rotation: [0, 0, -0.95],
-  });
-  cylinder(builder, "robe", [x + 0.3, feetY + 1.86, 0.3], 0.085, 0.075, 0.86, 8, {
-    rotation: [0, 0, -0.5],
-  });
+  // One hand holds the staff above her forehead. The other reaches past the
+  // car rim to receive the four reins (Poggemann frontal and Schlaier side views).
+  rod(builder, "robe", [x, 3.55, -0.17], [-0.46, 3.84, -0.38], 0.105, 0.076, 8, true);
+  rod(builder, "robe", [-0.46, 3.84, -0.38], [-0.13, 4.18, -0.24], 0.080, 0.061, 8, true);
+  rod(builder, "robe", [x, 3.55, 0.16], [-0.37, 3.17, 0.31], 0.10, 0.076, 8, true);
+  rod(builder, "robe", [-0.37, 3.17, 0.31], [0.07, 2.89, 0.26], 0.078, 0.062, 8, true);
 
-  // Wings. Three feather courses each, stepping outward and back — the
-  // silhouette that says "Victoria" from a kilometre away.
+  // The tips fold down behind Victoria's back. Three overlapping courses
+  // make the feathers visible in profile with a slender frontal silhouette.
   for (const side of [-1, 1]) {
-    const rows: Array<[number, number, number, number]> = [
-      [-0.18, 2.5, 0.62, 1.15],
-      [-0.42, 2.16, 0.86, 1.5],
-      [-0.66, 1.78, 1.02, 1.75],
-    ];
-    rows.forEach(([dx, dy, dz, span], index) => {
-      box(
-        builder,
-        index === 0 ? "wingUpper" : "wingLower",
-        [x + dx, feetY + dy, side * dz],
-        [0.7 + index * 0.2, 0.16, span],
-        { rotation: [side * 0.24, 0, 0.16 + index * 0.1] },
-      );
-      // Feather separations, so the wing is not a slab.
-      for (let feather = 0; feather < 5; feather += 1) {
-        box(
-          builder,
-          "bronzeShadow",
-          [
-            x + dx - 0.2 + feather * 0.12,
-            feetY + dy + 0.09,
-            side * (dz + 0.1 + feather * 0.09),
-          ],
-          [0.5, 0.03, 0.06],
-          { rotation: [side * 0.24, 0, 0.16], inked: false },
-        );
-      }
+    const rootZ = side * 0.34;
+    blob(builder, "wingUpper", [-0.78, 3.67, rootZ], 0.3, [0.89, 1.43, 0.47], {
+      rotation: [side * 0.10, 0, -0.37], inked: false,
     });
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 5; i++) {
+        const spread = i / 4;
+        const root: Point = [-0.62 - spread * 0.32, 3.71 + spread * 0.14, rootZ + side * (0.03 + row * 0.027)];
+        const tip: Point = [
+          -0.83 - spread * 0.69 + row * 0.09,
+          2.58 - spread * 0.22 + row * 0.28,
+          rootZ + side * (0.21 - row * 0.035),
+        ];
+        feather(builder, row === 0 ? "wingLower" : "wingUpper", root, tip,
+          [0.103, -0.04, 0], [0, 0, 0.036], row === 0 && i === 4);
+      }
+    }
   }
 }
 
@@ -734,7 +764,7 @@ function buildStandard(builder: Builder): void {
   // The Prussian eagle standing on the wreath.
   const eagleY = crossY + span * 0.78;
   blob(builder, "eagle", [x, eagleY + 0.2, crossZ], 0.15, [0.75, 1.25, 0.7]);
-  blob(builder, "eagle", [x, eagleY + 0.46, crossZ], 0.085, [0.85, 0.95, 0.8], {
+  blob(builder, "eagle", [x, eagleY + 0.39, crossZ], 0.085, [0.85, 0.95, 0.8], {
     inked: false,
   });
   // Beak.
@@ -742,19 +772,19 @@ function buildStandard(builder: Builder): void {
     builder,
     new CylinderGeometry(0.004, 0.032, 0.11, 6),
     "eagle",
-    [x + 0.09, eagleY + 0.46, crossZ],
+    [x + 0.09, eagleY + 0.39, crossZ],
     { rotation: [0, 0, -1.35], inked: false },
   );
-  // Spread wings, three feather steps each.
+  // In the frontal photographs the eagle's primaries rise in a V above
+  // the head. Each wing has a full inner vane and three pointed steps.
   for (const side of [-1, 1]) {
-    for (let index = 0; index < 3; index += 1) {
-      box(
-        builder,
-        "eagle",
-        [x, eagleY + 0.3 - index * 0.11, crossZ + side * (0.2 + index * 0.16)],
-        [0.09, 0.19 - index * 0.03, 0.34],
-        { rotation: [side * 0.22, 0, 0], inked: index === 0 },
-      );
+    for (let i = 0; i < 3; i++) {
+      const root: Point = [x, eagleY + 0.14 + i * 0.035, crossZ + side * 0.055];
+      const tip: Point = [
+        x - 0.05, eagleY + 0.28 + i * 0.13, crossZ + side * (0.57 + i * 0.068),
+      ];
+      feather(builder, "eagle", root, tip,
+        [0, -side * 0.106, 0.045], [0.045, 0, 0], i === 2);
     }
   }
   // Tail fan.
@@ -776,15 +806,16 @@ function buildSnow(builder: Builder): void {
   const cap: Placement = { slot: "snow", inked: false };
   for (let lane = -1.5; lane <= 1.5; lane += 1) {
     const z = lane * QUADRIGA_DIMENSIONS.horseSpacingZ;
-    box(builder, "snow", [1.62, 2.5, z], [1.35, 0.055, 0.66], cap);
-    box(builder, "snow", [2.42, 2.52, z], [0.72, 0.05, 0.72], cap);
-    box(builder, "snowShadow", [3.62, 3.16, z], [0.4, 0.045, 0.32], cap);
+    box(builder, "snow", [1.62, 2.46, z], [0.48, 0.045, 0.23], cap);
+    box(builder, "snow", [2.42, 2.45, z], [0.26, 0.04, 0.22], cap);
+    const headZ = z + (Math.abs(lane) > 1 ? Math.sign(lane) * 0.22 * 0.62 : 0);
+    box(builder, "snowShadow", [3.40, 3.81, headZ], [0.22, 0.036, 0.19], cap);
   }
   box(builder, "snow", [-0.4, QUADRIGA_DIMENSIONS.chariotFloorY + 0.88, 0], [1.3, 0.05, 1.66], cap);
   const feetY = QUADRIGA_DIMENSIONS.chariotFloorY + 0.06;
-  box(builder, "snow", [-0.55, feetY + 2.66, 0], [0.5, 0.05, 0.5], cap);
+  box(builder, "snow", [-0.55, feetY + 2.68, 0], [0.20, 0.04, 0.24], cap);
   for (const side of [-1, 1]) {
-    box(builder, "snowShadow", [-0.73, feetY + 2.6, side * 0.62], [0.72, 0.045, 1.1], cap);
+    box(builder, "snowShadow", [-0.67, 4.05, side * 0.35], [0.17, 0.034, 0.12], cap);
   }
   const crossY = QUADRIGA_DIMENSIONS.chariotFloorY + 1.5 + 2.42;
   box(builder, "snow", [-0.13, crossY + QUADRIGA_DIMENSIONS.ironCrossSpan * 0.52, -0.24], [0.1, 0.04, 0.34], cap);
@@ -812,13 +843,20 @@ function mergeSlot(
   let offset = 0;
   const paint = new Color();
   for (const entry of entries) {
-    const count = entry.geometry.getAttribute("position").count;
+    const normals = entry.geometry.getAttribute("normal");
+    const count = normals.count;
     for (let mode = 0; mode < 3; mode += 1) {
       paint.setHex(entry.colours[mode]);
       for (let index = 0; index < count; index += 1) {
-        colours[mode][(offset + index) * 3] = paint.r;
-        colours[mode][(offset + index) * 3 + 1] = paint.g;
-        colours[mode][(offset + index) * 3 + 2] = paint.b;
+        // The side photograph shows pale green sky-facing copper and deep
+        // olive beneath the bellies, feathers and wheel hubs. Use the same
+        // relief in winter; the night material receives the gate lights live.
+        const sky = 0.76 * normals.getY(index) - 0.32 * normals.getX(index) + 0.25 * normals.getZ(index);
+        const relief = mode === 1 || slot === "snow" ? 0 : sky;
+        const k = (offset + index) * 3;
+        colours[mode][k]     = paint.r * (1 + 0.29 * relief);
+        colours[mode][k + 1] = paint.g * (1 + 0.42 * relief);
+        colours[mode][k + 2] = paint.b * (1 + 0.50 * relief);
       }
     }
     offset += count;
@@ -879,8 +917,8 @@ export function createQuadriga(options: QuadrigaOptions = {}): Group {
     const dayMaterial = new MeshBasicMaterial({ vertexColors: true });
     const nightMaterial = new MeshStandardMaterial({
       flatShading: true,
-      metalness: 0.35,
-      roughness: 0.6,
+      metalness: 0.24,
+      roughness: 0.73,
       vertexColors: true,
     });
     const mesh = new Mesh(merged.geometry, dayMaterial);

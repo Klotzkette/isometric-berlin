@@ -114,6 +114,44 @@ describe("Quadriga model", () => {
     expect(box.min.y).toBeGreaterThan(-0.05);
   });
 
+  test("seats both wheel tyres on the plinth and raises the outside forehooves", () => {
+    const positions = meshNamed("Quadriga bodies").geometry.getAttribute("position");
+    const hasVertex = (matches: (x: number, y: number, z: number) => boolean) => {
+      for (let i = 0; i < positions.count; i++) {
+        if (matches(positions.getX(i), positions.getY(i), positions.getZ(i))) return true;
+      }
+      return false;
+    };
+    for (const side of [-1, 1]) {
+      // Below the hub, the curved tyre is wider than a spoke. A horizontal
+      // torus intersects the spokes at hub height and misses this region.
+      expect(hasVertex((x, y, z) => Math.abs(x + 0.5) < 0.25 && y < 0.12
+        && Math.abs(z - side * 1.02) > 0.03 && Math.abs(z - side * 1.02) < 0.08)).toBe(true);
+      const outside = (z: number) => Math.abs(z - side * 1.98) < 0.14;
+      expect(hasVertex((x, y, z) => x > 2.25 && y < 0.24 && outside(z))).toBe(false);
+      expect(hasVertex((x, y, z) => x > 2.82 && y > 0.29 && y < 0.56 && outside(z))).toBe(true);
+    }
+  });
+
+  test("the sky-facing copper is lighter than the underside of the same horse barrel", () => {
+    const geometry = meshNamed("Quadriga bodies").geometry;
+    const positions = geometry.getAttribute("position");
+    const colours = geometry.getAttribute("color");
+    const barrelGreen = (y: number) => {
+      const centreZ = -1.5 * QUADRIGA_DIMENSIONS.horseSpacingZ;
+      for (let i = 0; i < positions.count; i++) {
+        if (Math.abs(positions.getX(i) - 1.62) < 0.001 && Math.abs(positions.getZ(i) - centreZ) < 0.001
+          && Math.abs(positions.getY(i) - y) < 0.001) return colours.getY(i);
+      }
+      throw new Error("Missing barrel sample");
+    };
+    for (const mode of ["day", "winter"] as const) {
+      setQuadrigaMode(group, mode);
+      expect(barrelGreen(2.47)).toBeGreaterThan(1.3 * barrelGreen(1.57));
+    }
+    setQuadrigaMode(group, "day");
+  });
+
   test("separates the sway parts from the static body", () => {
     // Wind must be able to lift a mane without dragging the horse with
     // it, so those parts are their own meshes with a stated pivot.
@@ -217,6 +255,9 @@ describe("Quadriga model", () => {
     });
     expect(triangles).toBeGreaterThan(4_000);
     // …but it is still one landmark, not a photogrammetry tile.
-    expect(triangles).toBeLessThan(60_000);
+    expect(triangles).toBeLessThanOrEqual(13_280);
+    const ink = group.getObjectByName("Quadriga ink lines") as LineSegments;
+    expect(ink.geometry.getAttribute("position").count / 2).toBeLessThanOrEqual(5_132);
+    expect(group.children).toHaveLength(6);
   });
 });

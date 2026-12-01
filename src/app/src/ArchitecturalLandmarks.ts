@@ -1,6 +1,8 @@
+import { atticProcession } from "./BrandenburgGateAttic";
 import { staticTriangleEdges } from "./staticTriangleEdges";
 import { gatePavementTopV374 } from "./BrandenburgGatehouseSourceV374";
-import { addBrandenburgGateWingsV374, gateDoricShaftV374 } from "./BrandenburgGateWingsV374";
+import { addBrandenburgGateOrder, gateOrderEchinus, gateOrderShaft } from "./BrandenburgGateOrder";
+import { addBrandenburgGateWingsV374 } from "./BrandenburgGateWingsV374";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -149,7 +151,7 @@ export type BrandenburgGateModelSignature = SignatureBase & {
  */
 export const BRANDENBURG_GATE_PHOTO_DETAIL_PROFILE = {
   architraveFaceCourseCount: 12,
-  atticReliefFigureCount: 18,
+  atticReliefFigureCount: 20,
   capitalAnnuletCount: 36,
   ceilingCofferCount: 25,
   centralPassageWidthM: 5.65,
@@ -160,7 +162,7 @@ export const BRANDENBURG_GATE_PHOTO_DETAIL_PROFILE = {
   mainBodyWidthM: 33.2,
   metopePanelCount: GATE_RELIEFS.metopeCount,
   passageDividerCount: 4,
-  passageMedallionCount: 8,
+  passageMedallionCount: 10,
   pavilionHeightM: 10.8,
   pavilionExposedGableCount: 4,
   pavilionPorticoColumnCount: 56,
@@ -7365,7 +7367,7 @@ function createBrandenburgGateModel(
     0x8d6d4b,
     0.38,
   );
-  const recess = modelMaterial(0x716c63, { opacity: 0.82, roughness: 0.92 });
+  const recess = modelMaterial(0x9e9383, { roughness: 0.96 });
   const paving = modelMaterial(0xb6b6b1, { roughness: 0.96 });
   // The metal sheets are physically above the attic. The generic projecting
   // facade offset pulled their stone substrates forward in the depth buffer.
@@ -7424,7 +7426,8 @@ function createBrandenburgGateModel(
     );
   }
 
-  const shaft = gateDoricShaftV374(columnBaseRadius, columnTopRadius, signature.column_height_m);
+  const shaft = gateOrderShaft(columnBaseRadius, columnTopRadius, signature.column_height_m);
+  const echinus = gateOrderEchinus();
   for (let row = 0; row < rowX.length; row += 1) {
     const x = rowX[row];
     for (let index = 0; index < columnAxes.length; index += 1) {
@@ -7434,6 +7437,7 @@ function createBrandenburgGateModel(
       column.name = `Brandenburg Gate Doric column ${row + 1}:${index + 1}`;
       column.position.set(x, signature.column_height_m / 2, z);
       column.castShadow = true;
+      column.receiveShadow = true;
       group.add(column);
       const base = new Mesh(
         new CylinderGeometry(1.02, 1.08, 0.42, 40),
@@ -7442,10 +7446,7 @@ function createBrandenburgGateModel(
       base.name = `Brandenburg Gate column base ${row + 1}:${index + 1}`;
       base.position.set(x, gatePavementTopV374(x, z) + 0.19, column.position.z);
       group.add(base);
-      const capital = new Mesh(
-        new CylinderGeometry(1.14, 0.76, 0.68, 40),
-        sandstone,
-      );
+      const capital = new Mesh(echinus, shaftStone);
       capital.name = `Brandenburg Gate Doric capital ${row + 1}:${index + 1}`;
       capital.position.set(
         x,
@@ -7545,42 +7546,7 @@ function createBrandenburgGateModel(
     );
   }
 
-  const passageDividers = columnAxes.slice(1, -1);
-  const medallions: InstanceTransform[] = [];
-  const reliefPanels: InstanceTransform[] = [];
-  for (const dividerZ of passageDividers) {
-    addBox(
-      photoDetails,
-      "Brandenburg Gate passage masonry divider",
-      [8.2, 13.18, 1.42],
-      [0, 6.59, dividerZ],
-      sandstoneShadow,
-      0.7,
-    );
-    for (const passageSide of [-1, 1]) {
-      medallions.push({
-        position: [0, 8.2, dividerZ + passageSide * 0.72],
-        rotation: [0, passageSide < 0 ? Math.PI : 0, 0],
-      });
-      reliefPanels.push({
-        position: [0, 3.75, dividerZ + passageSide * 0.725],
-      });
-    }
-  }
-  addInstancedGeometry(
-    photoDetails,
-    "Brandenburg Gate passage round relief medallions",
-    new CircleGeometry(0.76, 24),
-    sandstoneShadow,
-    medallions,
-  );
-  addInstancedBoxes(
-    photoDetails,
-    "Brandenburg Gate passage rectangular bas-reliefs",
-    [3.75, 2.05, 0.09],
-    sandstoneShadow,
-    reliefPanels,
-  );
+  addBrandenburgGateOrder(group, photoDetails, columnAxes, signature.depth_m, mainBodyWidth, sandstone);
 
   const ceilingCoffers: InstanceTransform[] = [];
   for (let passage = 0; passage < passageCenters.length; passage += 1) {
@@ -7601,38 +7567,62 @@ function createBrandenburgGateModel(
     ceilingCoffers,
   );
 
+  // These ledges have real front faces and soffits. Coplanar ink strokes
+  // used to break into short black dashes at the grazing angle of the plaza.
+  const ledgeMaterials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+  function addStoneLedge(
+    parent: Group, name: string, size: [number, number, number],
+    position: [number, number, number], stone: MeshStandardMaterial,
+  ): void {
+    let finish = ledgeMaterials.get(stone);
+    if (!finish) {
+      finish = stone.clone();
+      finish.vertexColors = true;
+      finish.polygonOffset = false;
+      ledgeMaterials.set(stone, finish);
+    }
+    const ledge = addBox(parent, name, size, position, finish);
+    const normals = ledge.geometry.getAttribute("normal");
+    const vertices = ledge.geometry.getAttribute("position");
+    const tones: number[] = [];
+    for (let i = 0; i < vertices.count; i++) {
+      const up = normals.getY(i);
+      const vertical = 1 - Math.abs(up);
+      const nearCoping = vertices.getY(i) / size[1] + 0.5;
+      const light = 0.87 + up * 0.23 + vertical * (0.03 * normals.getX(i) - 0.12 * nearCoping);
+      tones.push(light, light, light);
+    }
+    ledge.geometry.setAttribute("color", new Float32BufferAttribute(tones, 3));
+  }
+
   addBrandenburgGateWingsV374(group);
-  addBox(
+  addStoneLedge(
     group,
     "Brandenburg Gate entablature",
     [signature.depth_m, 1.42, mainBodyWidth],
     [0, 14.48, 0],
     sandstone,
-    0.9,
   );
-  addBox(
+  addStoneLedge(
     group,
     "Brandenburg Gate attic",
     [signature.depth_m - 0.42, 1.52, mainBodyWidth - 0.2],
     [0, 18.14, 0],
     roofBearingStone,
-    0.9,
   );
-  addBox(
+  addStoneLedge(
     group,
     "Brandenburg Gate upper lintel",
     [signature.depth_m, 1.16, mainBodyWidth + 0.48],
     [0, 15.76, 0],
     sandstone,
-    0.88,
   );
-  addBox(
+  addStoneLedge(
     group,
     "Brandenburg Gate sculpted frieze band",
     [signature.depth_m, 0.78, mainBodyWidth - 0.35],
     [0, 16.73, 0],
     sandstone,
-    0.8,
   );
 
   // Real projecting geometry, rather than line-width-dependent strokes,
@@ -7648,31 +7638,28 @@ function createBrandenburgGateModel(
   ] as const;
   for (const xSide of [-1, 1]) {
     architraveCourses.forEach(([y, height, width, material], index) => {
-      addBox(
+      addStoneLedge(
         photoDetails,
         `Brandenburg Gate facade architrave course ${xSide}:${index + 1}`,
         [0.14, height, width],
         [xSide * (signature.depth_m / 2 + 0.045), y, 0],
         material,
-        0.5,
       );
     });
   }
-  addBox(
+  addStoneLedge(
     group,
     "Brandenburg Gate stepped attic shoulder",
     [signature.depth_m - 0.55, 0.72, 23.8],
     [0, 19.26, 0],
     roofBearingShadow,
-    0.82,
   );
-  addBox(
+  addStoneLedge(
     group,
     "Brandenburg Gate central Quadriga plinth",
     [signature.depth_m - 0.72, 0.68, 14.8],
     [0, 19.96, 0],
     roofBearingStone,
-    0.88,
   );
   const triglyphs: InstanceTransform[] = [];
   const triglyphCount = GATE_RELIEFS.metopeCount / 2;
@@ -7739,18 +7726,15 @@ function createBrandenburgGateModel(
     ["attic base crown", 18.94, 10.72, mainBodyWidth - 0.02],
     ["Quadriga plinth crown", 20.28, 10.42, 15.22],
   ] as const) {
-    addBox(
+    addStoneLedge(
       photoDetails,
       `Brandenburg Gate stepped ${name}`,
       [depth, 0.18, width],
       [0, y, 0],
       name === "attic base crown" || name === "Quadriga plinth crown" ? roofBearingStone : sandstone,
-      0.54,
     );
   }
 
-  const atticFigures: InstanceTransform[] = [];
-  const atticHeads: InstanceTransform[] = [];
   const friezeFigures: InstanceTransform[] = [];
   // Only the eastern attic carries the executed Peace procession. The western
   // companion was planned but never carved. Poses remain procedural, not a scan.
@@ -7762,15 +7746,7 @@ function createBrandenburgGateModel(
     sandstoneShadow,
     0.42,
   );
-  for (let index = 0; index < BRANDENBURG_GATE_PHOTO_DETAIL_PROFILE.atticReliefFigureCount; index += 1) {
-    const z = -3.45 + (index / 17) * 6.9;
-    atticFigures.push({
-      position: [signature.depth_m / 2 - 0.06, 19.38 + (index % 3) * 0.07, z],
-      rotation: [(index % 2 === 0 ? -1 : 1) * 0.18, 0, 0],
-      scale: [0.8, 1.45, 1],
-    });
-    atticHeads.push({ position: [signature.depth_m / 2 - 0.045, 19.88 + (index % 3) * 0.03, z] });
-  }
+  photoDetails.add(atticProcession(signature.depth_m, sandstone));
   for (const xSide of [-1, 1]) {
     for (let index = 0; index < triglyphCount; index += 1) {
       const z = -mainBodyWidth / 2 + ((index + 0.5) / triglyphCount) * mainBodyWidth;
@@ -7785,20 +7761,6 @@ function createBrandenburgGateModel(
   }
   addInstancedGeometry(
     photoDetails,
-    "Brandenburg Gate central attic relief figures",
-    new CapsuleGeometry(0.085, 0.32, 3, 7),
-    sandstoneRelief,
-    atticFigures,
-  );
-  addInstancedGeometry(
-    photoDetails,
-    "Brandenburg Gate central attic relief heads",
-    new SphereGeometry(0.105, 8, 6),
-    sandstoneRelief,
-    atticHeads,
-  );
-  addInstancedGeometry(
-    photoDetails,
     "Brandenburg Gate metope relief figures",
     new CapsuleGeometry(0.06, 0.2, 3, 6),
     sandstoneRelief,
@@ -7811,19 +7773,6 @@ function createBrandenburgGateModel(
       const z = -mainBodyWidth / 2 + index / triglyphCount * mainBodyWidth;
       const x = xSide * (signature.depth_m / 2 + 0.225);
       for (const offset of [-0.23, 0, 0.23]) entablatureProfiles.push([[x, 16.28, z + offset], [x, 17.18, z + offset]]);
-    }
-    const faceX = xSide * (signature.depth_m / 2 - 0.01);
-    for (const y of [13.72, 14.48, 15.18, 15.76, 16.34, 17.28]) {
-      entablatureProfiles.push([
-        [faceX, y, -mainBodyWidth / 2],
-        [faceX, y, mainBodyWidth / 2],
-      ]);
-    }
-    for (const z of columnAxes) {
-      entablatureProfiles.push([
-        [faceX, 13.35, z],
-        [faceX, 17.28, z],
-      ]);
     }
   }
   addVectorSegments(
