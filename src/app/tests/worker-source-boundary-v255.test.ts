@@ -29,7 +29,9 @@ test("the actual progressive worker excludes unused packet constructors and comp
   expect(retained.some(id => id.endsWith("/IsometricCityWorld.ts"))).toBe(true);
   // Since v1.0.276 the building worker carries the building facades, while
   // the terrain lane owns the water boundary checked by drawn-water-boundary.
-  expect(retained.some(id => id.endsWith("/data/westKiezV302.json"))).toBe(true);
+  for (const name of ["westKiezV302", "moabitMitteV300", "ostHousingV301", "berlinSenateV321"]) {
+    expect(retained.some(id => id.endsWith("/data/" + name + ".json"))).toBe(false);
+  }
   expect(retained.some(id => id.endsWith("/data/drawnWaterBoundary.json"))).toBe(false);
   expect(retained.filter(id =>
     /\/data\/altMitteV169(?:Drawn|Native)\/packet-\d+\.json$/.test(id) ||

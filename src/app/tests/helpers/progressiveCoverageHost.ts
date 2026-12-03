@@ -6,6 +6,7 @@ import { showArrivalPavingPreviewV376, takeMittePathPreviewV375 } from "../../sr
 import { compactStaticGeometry } from "../../src/compactStaticGeometry";
 import type { ArrivalRoadV376, createArrivalRoadViewV376 } from "../../src/arrivalRoadViewV376";
 import { createMobileProgressiveWorker } from "../../src/mobileProgressiveWorker";
+import { resumedBuildingWorker } from "../../src/resumedBuildingWorker";
 import { createMobileRoadDemand } from "../../src/mobileRoadDemand";
 import { ProgressiveRoadFrameSource } from "../../src/progressiveRoadFrameSource";
 import { createVisibleArrivalRoads } from "../../src/visibleArrivalRoads";
@@ -25,6 +26,7 @@ import {
 } from "../../src/progressiveBuildingCoverage";
 import {
   progressiveWorldStopPolicy,
+  PROGRESSIVE_RETRY_DELAYS_MS,
   tryProgressiveWorkerOperation, type ProgressiveWorldWorkerOutput,
   type ProgressiveWorldState, type ProgressiveWorldWorkerInput,
 } from "../../src/progressiveWorld";
@@ -57,7 +59,8 @@ export function progressiveCoverageHost(
   const names = [
     "cancelScheduledProgressiveAttachment", "clearProgressiveAttachmentQueue",
     "cancelScheduledProgressiveWorld", "cancelIdleWorkerRetirement", "retireSettledMobileWorker", "failProgressiveWorld",
-    "markProgressiveWorldUnavailable", "stopProgressiveWorld",
+    "scheduleProgressiveRetry", "cancelProgressiveRetry", "resumeProgressiveRetry",
+    "markProgressiveWorldUnavailable", "stopProgressiveWorld", "terminateProgressiveWorker",
     "startProgressiveWorld", "prepareArrivalRoadViewV376",
     "attachProgressiveWorldMessage", "acknowledgeParkedBatch", "releaseBuiltWorldPayloads",
     "disposeObject3D", "updateMobileBuildingDetails", "invalidateScenePresentation",
@@ -79,6 +82,7 @@ export function progressiveCoverageHost(
   let terminated = 0, scheduled = 0;
   let failAcknowledgement = false;
   const createWorker = () => ({
+    onmessageerror: null as ((event: MessageEvent) => void) | null,
     terminate: () => { terminated += 1; },
     postMessage: (message: ProgressiveWorldWorkerInput | { id: string; type: "batch-attached" }) => {
       if (message.type === "build") {
@@ -92,9 +96,11 @@ export function progressiveCoverageHost(
   });
   let worker = createWorker();
   const document = { hidden: false };
+  const timers = new Map<number, { run: () => void; delay: number }>();
+  let nextTimer = 0;
   const pendingBacking: Array<() => void> = [];
   const bindings = {
-    claimAttachedArrivalRoads, createMobileProgressiveWorker, createMobileRoadDemand, ProgressiveRoadFrameSource, Matrix4,
+    claimAttachedArrivalRoads, createMobileProgressiveWorker, resumedBuildingWorker, createMobileRoadDemand, ProgressiveRoadFrameSource, Matrix4,
     createArrivalRoadViewV376: (hooks: ArrivalHooks) => hooks, createVisibleArrivalRoads,
     parkCompletedGeometry: () => ({ then: (ready: () => void) => { if (deferBacking) pendingBacking.push(ready); else ready(); } }),
     interleaveStaticGeometry, compactStaticGeometry, takeMittePathPreviewV375, showArrivalPavingPreviewV376,
@@ -119,6 +125,12 @@ export function progressiveCoverageHost(
     Worker: function () { worker = createWorker(); return worker; },
     URL, document,
     PROGRESSIVE_WORLD_WARNING: "coverage worker unavailable",
+    PROGRESSIVE_RETRY_DELAYS_MS,
+    setTimeout: (run: () => void, delay: number) => {
+      timers.set(++nextTimer, { run, delay });
+      return nextTimer;
+    },
+    clearTimeout: (id: number) => timers.delete(id),
     performance: { clearMarks: () => {}, mark: () => {}, now: () => performance.now() },
   };
   const functions = new Function(...Object.keys(bindings), `${compiled}; return { ${names.join(", ")} };`)(
@@ -130,6 +142,8 @@ export function progressiveCoverageHost(
     startProgressiveWorld: (runtime: unknown, warn: (message: string) => void) => void;
     failProgressiveWorld: (runtime: unknown, worker: unknown, warn: (message: string) => void) => void;
     markProgressiveWorldUnavailable: (runtime: unknown, warn: (message: string) => void) => void;
+    cancelProgressiveRetry: (runtime: unknown) => void;
+    resumeProgressiveRetry: (runtime: unknown, warn: (message: string) => void) => void;
     disposeObject3D: (runtime: unknown, root: Object3D) => void;
     updateMobileBuildingDetails: (runtime: unknown, time: number, warn: (message: string) => void) => void;
   };
@@ -168,7 +182,14 @@ export function progressiveCoverageHost(
   };
   const warn = (message: string) => { warnings.push(message); };
   return {
-    runtime, warnings, acknowledged, builds, views, document,
+    runtime, warnings, acknowledged, builds, views, document, timers,
+    nextTimeout: () => {
+      const [id, job] = timers.entries().next().value!;
+      timers.delete(id);
+      job.run();
+      return job.delay;
+    },
+    recover: () => functions.resumeProgressiveRetry(runtime, warn),
     finishBacking: () => { for (const ready of pendingBacking.splice(0)) ready(); },
     get worker() { return worker; },
     get terminated() { return terminated; },
@@ -187,6 +208,8 @@ export function progressiveCoverageHost(
     failAcknowledgement: () => { failAcknowledgement = true; },
     restart: () => functions.startProgressiveWorld(runtime, warn),
     dispose: () => {
+      runtime.disposed = true;
+      functions.cancelProgressiveRetry(runtime);
       functions.disposeObject3D(runtime, isoWorld);
       disposeMinecraftMaterialState(runtime.minecraftMaterialState);
     },

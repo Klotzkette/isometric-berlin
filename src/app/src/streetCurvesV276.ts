@@ -1,3 +1,4 @@
+import { surroundingLineFingerprint, surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
 import data from "./data/streetCurvesV276.json";
 import type { SurroundingBuilding, SurroundingCityChunk, SurroundingNavigation, SurroundingPackedLines, SurroundingPackedMesh, SurroundingPolygon } from "./SurroundingCityGeometry";
 
@@ -14,15 +15,6 @@ type Prepared = SurroundingCityChunk & { streetCurvesV276?: Plan };
 const source = data as StreetCurvesSourceV276;
 const known = /* @__PURE__ */ (() => new Set(source.keys))();
 const bytes = (s: string) => s.length / 4 * 3 - (s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0);
-
-function* fingerprint(parts: readonly string[]): Generator<void, number> {
-  let hash = 2166136261;
-  for (const text of parts) for (let start = 0; start < text.length; start += 65536) {
-    for (let i = start; i < Math.min(text.length, start + 65536); i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
-    yield;
-  }
-  return hash;
-}
 
 /** Complete source-ground, road and neighbour identity, without a full JSON copy. */
 export function* streetCurvesNavigationGuardV276(nav: SurroundingNavigation): Generator<void, number> {
@@ -84,9 +76,9 @@ export function* prepareStreetCurvesV276(
   for (const record of plan.records) {
     const mesh = chunk.meshes[record.mesh];
     if (!mesh || mesh.kind !== record.kind || mesh.positionType !== "u16cm" ||
-        (yield* fingerprint([mesh.positions, mesh.colors, mesh.indices])) !== record.fingerprint) return chunk;
+        (yield* surroundingPacketFingerprint(mesh)) !== record.fingerprint) return chunk;
   }
-  if (!chunk.lines || (yield* fingerprint([chunk.lines.positions, chunk.lines.colors ?? ""])) !== plan.lineFingerprint) return chunk;
+  if (!chunk.lines || (yield* surroundingLineFingerprint(chunk.lines)) !== plan.lineFingerprint) return chunk;
   const prepared: Prepared = { ...chunk, meshes: [...chunk.meshes, plan.mesh],
     nav: { ...chunk.nav, roads: [...(chunk.nav.roads ?? []), ...plan.roads] }, streetCurvesV276: plan };
   return prepared;

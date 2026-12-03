@@ -1,5 +1,5 @@
 import { freezeSnapshot, isParsedNetworkPlan } from "./networkPlanSnapshot";
-import { surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
+import { surroundingLineFingerprint, surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
 import {validRoofUndersideV345} from "./roofUndersideV345";
 import type { SurroundingBuilding, SurroundingCityChunk, SurroundingNavigation, SurroundingPackedLines, SurroundingPackedMesh } from "./SurroundingCityGeometry";
 
@@ -38,7 +38,7 @@ function buildingValid(b:SurroundingBuilding):boolean{
 }
 function replaceNav(nav:SurroundingNavigation,p:SourceQuarterPlanV303):SurroundingNavigation|undefined{
   const remaining=nav.buildings.slice();
-  for(const old of p.retireNav){const key=JSON.stringify(old),at=remaining.findIndex(b=>JSON.stringify(b)===key);if(at<0)return undefined;remaining.splice(at,1);}
+  for(const old of p.retireNav){const key=JSON.stringify(old),at=remaining.findIndex(b=>b.sourceId===old.sourceId&&JSON.stringify(b)===key);if(at<0)return undefined;remaining.splice(at,1);}
   if(remaining.length+p.appendNav.length>20000)return undefined;
   return {...nav,buildings:[...remaining,...p.appendNav]};
 }
@@ -61,8 +61,8 @@ export function* captureSourceQuarterPacketV303(raw:SurroundingCityChunk,id:stri
   const original=raw.meshes.map(part=>({...part})),origin=raw.origin.slice(),rawNav=JSON.stringify(raw.nav),rawLines=raw.lines?{...raw.lines}:undefined;
   if(!p||raw.schemaVersion!==1||!Array.isArray(p.origin)||p.origin.length!==3||raw.origin.some((n,i)=>!Number.isFinite(n)||n!==p.origin[i])||!Array.isArray(p.records)||p.records.length!==raw.meshes.length||!Array.isArray(p.preparedRecords)||p.preparedRecords.length>16||!Array.isArray(p.owners)||!p.owners.length||p.owners.length>512||p.owners.some(o=>typeof o!=="string"||!o)||!Array.isArray(p.retire)||!Array.isArray(p.retireLines)||!Array.isArray(p.retireNav)||!Array.isArray(p.appendNav)||p.retireNav.length>20000||p.appendNav.length>20000||![...p.retireNav,...p.appendNav].every(buildingValid)||(!p.append&&!requiredReplacement))return undefined;
   if(p.append&&(!partValid(p.append)||p.append.kind!==kind||!bytes(p.append.indices)||(yield*surroundingPacketFingerprint(p.append))!==p.appendFingerprint))return undefined;
-  for(let i=0;i<original.length;i++){const pin=p.records[i];if(!partValid(original[i])||!pin||pin.mesh!==i||pin.kind!==original[i].kind||(yield*surroundingPacketFingerprint(original[i]))!==pin.fingerprint)return undefined;}
-  if((yield*hash([rawNav]))!==p.navGuard||(p.lineGuard===null?!!rawLines:!rawLines||(yield*hash([rawLines.positions,rawLines.colors??""]))!==p.lineGuard))return undefined;
+  for(let i=0;i<original.length;i++){const pin=p.records[i];if(!partValid(original[i])||!pin||pin.mesh!==i||pin.kind!==original[i].kind||(yield*surroundingPacketFingerprint(original[i],raw.meshes[i]))!==pin.fingerprint)return undefined;}
+  if((yield*hash([rawNav]))!==p.navGuard||(p.lineGuard===null?!!rawLines:!rawLines||(yield*surroundingLineFingerprint(rawLines,raw.lines))!==p.lineGuard))return undefined;
   if(p.append)for(let start=0;start<p.append.indices.length;start+=65536){const s=atob(p.append.indices.slice(start,start+65536));for(let at=0;at<s.length;at+=4)if(((s.charCodeAt(at)|s.charCodeAt(at+1)<<8|s.charCodeAt(at+2)<<16|s.charCodeAt(at+3)<<24)>>>0)>=bytes(p.append.positions)/6)return undefined;yield;}
   const rawRemains=()=>raw.origin.length===3&&raw.origin.every((n,i)=>n===origin[i])&&raw.meshes.length===original.length&&original.every((part,i)=>!!raw.meshes[i]&&samePart(part,raw.meshes[i]))&&JSON.stringify(raw.nav)===rawNav&&lineSame(raw.lines,rawLines);
   if(!rawRemains())return undefined;
@@ -71,8 +71,8 @@ export function* captureSourceQuarterPacketV303(raw:SurroundingCityChunk,id:stri
     if(!rawRemains()||prepared.origin.length!==3||prepared.origin.some((n,i)=>n!==origin[i])||!original.every((p,i)=>prepared.meshes[i]&&samePart(p,prepared.meshes[i]))||prepared.meshes.length!==plan.preparedRecords.length||prepared.meshes.some(p=>p.kind===kind))return prepared;
     const preparedOriginal=prepared.meshes.map(part=>({...part})),navText=JSON.stringify(prepared.nav),lines=prepared.lines?{...prepared.lines}:undefined;
     const preparedRemains=()=>rawRemains()&&prepared.origin.length===3&&prepared.origin.every((n,i)=>n===origin[i])&&prepared.meshes.length===preparedOriginal.length&&preparedOriginal.every((part,i)=>!!prepared.meshes[i]&&samePart(part,prepared.meshes[i]))&&JSON.stringify(prepared.nav)===navText&&lineSame(prepared.lines,lines);
-    for(let i=0;i<preparedOriginal.length;i++){const pin=plan.preparedRecords[i],part=preparedOriginal[i];if(!partValid(part)||!pin||pin.mesh!==i||pin.kind!==part.kind||(yield*surroundingPacketFingerprint(part))!==pin.fingerprint)return prepared;}
-    if((yield*hash([navText]))!==plan.preparedNavGuard||(plan.preparedLineGuard===null?!!lines:!lines||(yield*hash([lines.positions,lines.colors??""]))!==plan.preparedLineGuard)||!replaceNav(prepared.nav,plan))return prepared;
+    for(let i=0;i<preparedOriginal.length;i++){const pin=plan.preparedRecords[i],part=preparedOriginal[i];if(!partValid(part)||!pin||pin.mesh!==i||pin.kind!==part.kind||(yield*surroundingPacketFingerprint(part,prepared.meshes[i]))!==pin.fingerprint)return prepared;}
+    if((yield*hash([navText]))!==plan.preparedNavGuard||(plan.preparedLineGuard===null?!!lines:!lines||(yield*surroundingLineFingerprint(lines,prepared.lines))!==plan.preparedLineGuard)||!replaceNav(prepared.nav,plan))return prepared;
     let lastMesh=-1;for(const r of plan.retire){if(!r||!Number.isSafeInteger(r.mesh)||r.mesh<=lastMesh||!prepared.meshes[r.mesh]||!sortedOrdinals(r.triangles,bytes(prepared.meshes[r.mesh].indices)/12))return prepared;lastMesh=r.mesh;}
     if(!sortedOrdinals(plan.retireLines,prepared.lines?bytes(prepared.lines.positions)/12:0))return prepared;
     if(plan.appendLines&&(!prepared.lines||!encoded(plan.appendLines.positions)||bytes(plan.appendLines.positions)%12!==0||!!plan.appendLines.colors!==!!prepared.lines.colors||plan.appendLines.colors&&(!encoded(plan.appendLines.colors)||bytes(plan.appendLines.colors)!==bytes(plan.appendLines.positions)/2)))return prepared;

@@ -39,8 +39,12 @@ test("each compressed district contains exactly its original owners and family",
   compare("roofHouseV233","roofHouse");
   compare("stralauSisyphosV299Packets","stralau");
   compare("clusterFacadesV320","clusterFacades");
+  compare("moabitMitteV300", "moabit");
+  compare("westKiezV302", "westKiez");
+  compare("ostHousingV301", "eastHousing");
+  compare("berlinSenateV321", "berlinSenate");
   expect(new Set([...tiles].flatMap(([key, owners]) => Object.keys(owners).map(owner => key + ":" + owner)))).toEqual(used);
-  expect(tiles.size).toBe(2084);
+  expect(tiles.size).toBe(2106);
 }, 60_000);
 
 test("canceling an active detail body permits a fresh visit in current and older WebKit", async () => {

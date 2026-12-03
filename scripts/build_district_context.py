@@ -150,6 +150,16 @@ def main():
         atlases[0].append(images[0])
         atlases[1].append(images[1])
   (OUT / "owners.json").write_text(json.dumps(boxes, separators=(",", ":")) + "\n")
+  # Eight one-byte rows per tile for cheap screen coverage estimates. A cell
+  # counts only when at least half its texels have ground in both families.
+  masks = bytearray()
+  for drawn, native in zip(*atlases, strict=True):
+    alpha = np.minimum(drawn[:, :, 3], native[:, :, 3])
+    mapped = alpha.reshape(8, 4, 8, 4).sum(axis=(1, 3)) >= 8 * 255
+    masks.extend(np.packbits(mapped, axis=1, bitorder="little").tobytes())
+  (OUT / "coverage.json").write_text(
+    json.dumps(base64.b64encode(masks).decode()) + "\n"
+  )
   for family, tiles in zip(("drawn", "native"), atlases):
     image = Image.new("RGBA", (COLS * SIDE, ((len(boxes) + COLS - 1) // COLS) * SIDE))
     for i, tile in enumerate(tiles):

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { promisify } from "node:util";
 import proof from "./fixtures/source-history-v399.json";
 import { sourceHistoryV399 } from "./helpers/sourceHistoryV399";
+import { sourceHistoryV400 } from "./helpers/sourceHistoryV400";
 import { expectedExactSourceRejection } from "./helpers/expectedExactSourceRejection";
 
 const runGit = promisify(execFile);
@@ -14,7 +15,7 @@ const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest(
 
 test("the startup and distant city update restores each changed source to its v1.0.278 Git blob", async () => {
   for (const [path, hashes] of Object.entries(proof.changes)) {
-    const current = readFileSync(new URL(path, repository));
+    const current = sourceHistoryV400.restore(path, readFileSync(new URL(path, repository)));
     const { stdout: previous } = await runGit("git", ["show", baseline + ":" + path], { cwd: repository, encoding: "buffer", maxBuffer: 32 * 1024 * 1024 });
     expect(digest(current)).toBe(hashes.after);
     expect(digest(previous)).toBe(hashes.before);
@@ -22,7 +23,7 @@ test("the startup and distant city update restores each changed source to its v1
     expect(() => sourceHistoryV399.restore(path, Buffer.concat([current, Buffer.from(" ")]))).toThrow(expectedExactSourceRejection(path));
   }
   for (const [path, hash] of Object.entries(proof.additions)) {
-    expect(digest(readFileSync(new URL(path, repository)))).toBe(hash);
+    expect(digest(sourceHistoryV400.restore(path, readFileSync(new URL(path, repository))))).toBe(hash);
     expect(sourceHistoryV399.isAddition(path)).toBeTrue();
     expect(execFileSync("git", ["ls-tree", "--name-only", baseline, "--", path], { cwd: repository }).length).toBe(0);
   }

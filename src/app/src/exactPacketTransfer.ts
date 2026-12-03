@@ -1,3 +1,4 @@
+import { surroundingLineFingerprint, surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
 import type { SurroundingPackedLines, SurroundingPackedMesh } from "./SurroundingCityGeometry";
 
 export type ExactTriangleTransfer = {
@@ -6,20 +7,6 @@ export type ExactTriangleTransfer = {
 export type ExactLineTransfer = {
   tile: string; mode: string; fingerprint: number; segments: number[];
 };
-
-/** Immutable encoded packet identity; bounded work shares the decode scheduler. */
-function* packetFingerprint(parts: readonly string[]): Generator<void, number> {
-  let value = 2166136261;
-  for (const text of parts) {
-    for (let start = 0; start < text.length; start += 65536) {
-      for (let i = start; i < Math.min(text.length, start + 65536); i++) {
-        value = Math.imul(value ^ text.charCodeAt(i), 16777619) >>> 0;
-      }
-      yield;
-    }
-  }
-  return value;
-}
 
 /** Transfer only audited triangles to required complete replacement models.
  * Every source attribute and unrelated index is retained. A changed packet
@@ -32,7 +19,7 @@ export function* transferExactPacketTriangles(
   const selected = records.filter(r => r.tile === tile && r.kind === part.kind &&
     r.mode === (native ? "minecraft" : "drawn"));
   if (!selected.length) return 0;
-  const fingerprint = yield* packetFingerprint([part.positions, part.colors, part.indices]);
+  const fingerprint = yield* surroundingPacketFingerprint(part);
   const triangleCount = (part.indices.length / 4 * 3 - (part.indices.endsWith("==") ? 2 : part.indices.endsWith("=") ? 1 : 0)) / 12;
   let transferred = 0;
   for (const record of selected) {
@@ -57,7 +44,7 @@ export function* transferExactPacketLines(
 ): Generator<void, number> {
   const selected = records.filter(r => r.tile === tile && r.mode === "drawn");
   if (!selected.length) return 0;
-  const fingerprint = yield* packetFingerprint([part.positions, part.colors ?? ""]);
+  const fingerprint = yield* surroundingLineFingerprint(part);
   let transferred = 0;
   for (const record of selected) {
     if (record.fingerprint !== fingerprint) continue;

@@ -58,6 +58,7 @@ export const PARK_POLYGON_BATCH_SIZE = 320;
 export const PAVING_POLYGON_BATCH_SIZE = 100;
 export const PROGRESSIVE_WORLD_IDLE_TIMEOUT_MS = 360;
 export const PROGRESSIVE_WORLD_FALLBACK_DELAY_MS = 30;
+export const PROGRESSIVE_RETRY_DELAYS_MS = [1_000, 4_000, 16_000] as const;
 export const PROGRESSIVE_ATTACHMENT_MIN_IDLE_BUDGET_MS = 4;
 export const PROGRESSIVE_ATTACHMENT_MAX_DEFERRAL_MS = 900;
 
@@ -198,7 +199,7 @@ export type ProgressiveWorldWorkerMessage =
   | ProgressiveRoadFrameControl;
 
 export type ProgressiveWorldBatchKind = "buildings" | "surfaces";
-export type ProgressiveWorldState = "complete" | "failed" | "idle" | "loading";
+export type ProgressiveWorldState = "complete" | "failed" | "idle" | "loading" | "waiting";
 export type ProgressiveWorldTransition = "none" | "pause" | "resume";
 export type ProgressiveWorldStopReason = "complete" | "error" | "pause";
 

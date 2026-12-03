@@ -27,7 +27,7 @@ import civicFacilitiesIndexV350 from "./src/data/civicFacilitiesV350Index.json";
 // JSON imports. Geometry still expands weakly, only for the requested host.
 const CIVIC_COMPACT_SOURCES_V350 = new Set(civicFacilitiesIndexV350.sources.map(({ file }) => file));
 
-export const STREAMED_TILE_DATA_V362 = /\/(?:primaryColoursV273_\d{2}|northElevatedV238Replacement|venuesV238Replacement|roofHouseV233|stralauSisyphosV299Packets|clusterFacadesV320|ostHousingV301|mauerparkTerrainV298)\.json$/;
+export const STREAMED_TILE_DATA_V362 = /\/(?:primaryColoursV273_\d{2}|northElevatedV238Replacement|venuesV238Replacement|roofHouseV233|stralauSisyphosV299Packets|clusterFacadesV320|berlinSenateV321|moabitMitteV300|westKiezV302|ostHousingV301|mauerparkTerrainV298)\.json$/;
 
 export const LOSSLESS_JSON_FIELD_BYTES = 64 * 1024;
 

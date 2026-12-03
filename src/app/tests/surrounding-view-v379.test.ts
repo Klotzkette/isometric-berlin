@@ -59,6 +59,28 @@ test("spatial ground queries match the real municipal footprint and respect the 
   const real=indexSurroundingFootprintV379([shape]);expect([real(512,512),real(80,80),real(-1,500)]).toEqual([true,false,false]);
 });
 
+test("the settled shallow lens brings the visible 7_0 parcel forward without displacing the mobile opening", () => {
+  const camera = new PerspectiveCamera(40, 393 / 659, .25, 16000);
+  const focus = new Vector3(2740, 12, -80);
+  camera.position.set(2140, 150, -230); camera.lookAt(focus); camera.updateMatrixWorld();
+  const projection = camera.projectionMatrix.clone();
+  projection.elements[0] /= 1.18; projection.elements[5] /= 1.18;
+  const frustum = new Frustum().setFromProjectionMatrix(projection.multiply(camera.matrixWorldInverse));
+  const select = createSurroundingViewPlanV379(manifest.chunks, () => 410, () => false, tile => !tile.detailCompanionOf);
+  const ids = (settled: boolean) => select(camera, frustum, camera.position, focus, settled).map(tile => tile.id);
+  const opening = ids(false);
+  expect(opening.indexOf("7_0")).toBeGreaterThan(15);
+  // With the camera stationary, leaving the memory-limited opening must
+  // still enable the screen-coverage pass. The original packets stay intact.
+  const settled = ids(true);
+  expect(settled.slice(0, 8)).toEqual(opening.slice(0, 8));
+  expect(new Set(settled.slice(8, 10))).toEqual(new Set(["6_-1", "7_0"]));
+  expect(settled.filter(id => id !== "6_-1" && id !== "7_0")).toEqual(
+    opening.filter(id => id !== "6_-1" && id !== "7_0"),
+  );
+  expect(ids(false)).toEqual(opening);
+});
+
 test("the early desktop camera recognises represented exterior terrain and excludes the central city and beyond-Berlin views",()=>{
   for (const native of [false,true]) {
     expect(cameraNeedsSurroundingGroundV379(-3980,535,native)).toBeTrue();

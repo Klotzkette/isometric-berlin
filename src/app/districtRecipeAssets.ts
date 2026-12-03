@@ -4,13 +4,14 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { Plugin } from "vite";
 
-type Kind = "primaryColours" | "namedSite" | "roofHouse" | "stralau" | "clusterFacades";
+type Kind = "primaryColours" | "namedSite" | "roofHouse" | "stralau" | "clusterFacades" | "moabit" | "eastHousing" | "westKiez" | "berlinSenate";
 type Source = { keys: string[]; schema?: number; schemaVersion?: number; packets: Record<string, unknown> };
 
 const replacements: readonly [Kind, string][] = [
   ["namedSite", "northElevatedV238Replacement"], ["namedSite", "southElevatedV238Replacement"],
   ["namedSite", "venuesV238Replacement"], ["roofHouse", "roofHouseV233"], ["stralau", "stralauSisyphosV299Packets"],
-  ["clusterFacades", "clusterFacadesV320"],
+  ["clusterFacades", "clusterFacadesV320"], ["moabit", "moabitMitteV300"],
+  ["eastHousing", "ostHousingV301"], ["westKiez", "westKiezV302"], ["berlinSenate", "berlinSenateV321"],
 ];
 
 /** Combine independently guarded owners for the same tile into one HTTP request.
@@ -53,9 +54,11 @@ export function districtRecipeAssets(): Plugin {
       if (recipes.size !== Object.keys(index).length) throw new Error("Incomplete district colour index");
       for (const [kind, name] of replacements) add(kind, name);
       const locations: Record<string, [string, number, number]> = {};
+      const westKiezKeys: string[] = [];
       let firstRef: string | undefined;
       for (const [key, records] of recipes) {
         const json = "{" + Object.entries(records).map(([kind, body]) => JSON.stringify(kind) + ":" + body).join(",") + "}";
+        if (records.westKiez) westKiezKeys.push(key);
         const compressed = gzipSync(json, { level: 9 });
         const hash = createHash("sha256").update(compressed).digest("hex").slice(0, 16);
         const fileName = "assets/district-" + key.replace(":", "-") + "-" + hash + ".bin";
@@ -66,6 +69,10 @@ export function districtRecipeAssets(): Plugin {
       return {
         code: `import { readDistrictRecipes } from "./districtRecipeTransport";
 const locations = ${JSON.stringify(locations)};
+const westKiezKeys = new Set(${JSON.stringify(westKiezKeys)});
+export function westKiezPacketCandidateV302(id, native = false) {
+  return westKiezKeys.has((native ? "minecraft:" : "drawn:") + id);
+}
 const base = new URL(".", ${JSON.stringify("__VITE_ASSET__" + firstRef + "__")});
 export function loadDistrictRecipes(id, native, signal) {
   const key = (native ? "minecraft:" : "drawn:") + id;

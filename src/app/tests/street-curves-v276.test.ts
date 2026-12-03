@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { LineSegments, Mesh } from "three";
 import data from "../src/data/streetCurvesV276.json";
 import { applyStreetCurveLinesV276, prepareStreetCurvesV276, streetCurveExtraLineVerticesV276, STREET_CURVES_KIND_V276, type StreetCurvesSourceV276 } from "../src/streetCurvesV276";
 import type { SurroundingCityChunk } from "../src/SurroundingCityGeometry";
@@ -106,6 +107,8 @@ describe("v276 exact road-arc ownership",()=>{
 test("every selected production packet admits the arc after all older preparations, with navigation and the same batches",async()=>{
   const {createSurroundingCityChunk}=await import("../src/SurroundingCityGeometry");
   const {disposeSurroundingCityRoot}=await import("../src/SurroundingCity");
+  // These two pre-existing dense facades use one finish byte per body vertex.
+  const denseFacades = new Set(["2_6", "ring182-1_9"]);
   let total=0;
   for(const id of source.keys) {
     const input=packet(id),snapshot=JSON.stringify(input),plan=source.chunks[id];
@@ -114,7 +117,15 @@ test("every selected production packet admits the arc after all older preparatio
       expect(result.root.userData.sourceKinds.filter((v:string)=>v===STREET_CURVES_KIND_V276)).toHaveLength(1);
       expect(result.root.userData.streetCurveSegmentsV276).toBe(plan.segments.length);
       expect(result.root.children).toHaveLength(2);
-      expect(result.bufferCount).toBe(3);
+      const [body, ink] = result.root.children;
+      if (!(body instanceof Mesh) || !(ink instanceof LineSegments)) throw new Error(`Unexpected street batches in ${id}`);
+      const tags = body.geometry.getAttribute("architecturalFinishId");
+      expect(Boolean(tags), id).toBe(denseFacades.has(id));
+      if (tags) {
+        expect(tags.array, id).toBeInstanceOf(Uint8Array);
+        expect(tags.array.byteLength, id).toBe(body.geometry.getAttribute("position").count);
+      }
+      expect(result.bufferCount, id).toBe(denseFacades.has(id) ? 4 : 3);
       for(const road of plan.roads)expect(result.nav.roads).toContainEqual(road);
       expect(JSON.stringify(input)).toBe(snapshot);
       total+=plan.segments.length;

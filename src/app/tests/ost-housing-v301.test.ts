@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import data from "../src/data/ostHousingV301.json";
@@ -10,7 +11,24 @@ import { buildSurroundingCityChunk, type SurroundingCityChunk } from "../src/Sur
 const source=data as unknown as NeighbourhoodSourceV300;
 const directory=new URL("../public/mesh/surrounding-berlin-v159/",import.meta.url);
 function done<T>(g:Generator<void,T>):T { let n=g.next();while(!n.done)n=g.next();return n.value; }
-function packet(key:string):SurroundingCityChunk { const [family,id]=key.split(":");return JSON.parse(gunzipSync(readFileSync(new URL(`${id}.${family}.json.gz`,directory))).toString()); }
+function packet(key: string, historical = true): SurroundingCityChunk {
+  const [family, id] = key.split(":");
+  const file = `${id}.${family}.json.gz`;
+  // Later surveyed road work replaced the two 8_4 packets. Exercise their
+  // original v301 guards against the exact published source they certify.
+  const bytes = historical && id === "8_4"
+    ? execFileSync("git", ["show", "8ab885c894768234d2198b56366fc1ba638c6f84:src/app/public/mesh/surrounding-berlin-v159/" + file],
+      { cwd: new URL("../../..", import.meta.url) })
+    : readFileSync(new URL(file, directory));
+  return JSON.parse(gunzipSync(bytes).toString());
+}
+
+test("the historical 8_4 plans leave both newer surveyed road packets untouched", () => {
+  for (const native of [false, true]) {
+    const current = packet((native ? "minecraft:" : "drawn:") + "8_4", false);
+    expect(done(captureNeighbourhoodPacketV300(current, "8_4", native, true, source, "ost-housing-v301"))).toBeUndefined();
+  }
+});
 const options={schlossplatzV239:true,staatsoperV240:true,architectureV241:true,mitteEnsembleV281:true,prenzlbergV264:true,chariteBridgesV265:true,operaTheatresV274:true,northernSitesV266:true,golgathaV270:true,tachelesFrontsV270:true,southFidelityV294:true,littenStadthausV297:true,wallGalleryV298:true,stralauSisyphosV299:true,westKiezV302:true,neighbourhoodV300:true};
 
 test("all 32 exact eastern source guards admit the complete fronts after their real older nav preparers",()=>{

@@ -1,3 +1,4 @@
+import { surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
 import data from "./data/eastStadtbahnV288.json";
 import type { SurroundingCityChunk, SurroundingNavigation } from "./SurroundingCityGeometry";
 export const EAST_STADTBAHN_V288_KIND = "east-stadtbahn-raised-v288";
@@ -30,10 +31,13 @@ export function* prepareEastStadtbahnV288(chunk: SurroundingCityChunk,id: string
   if(!Object.prototype.hasOwnProperty.call(data.packets,key)||chunk.meshes.some(m=>m.kind===EAST_STADTBAHN_V288_KIND))return chunk;
   const p=data.packets[key as keyof typeof data.packets] as Packet;
   if(chunk.meshes.length>=16||chunk.origin.some((v,i)=>v!==p.origin[i])||!p.records.length)return chunk;
-  for(const owner of p.owners)if(!chunk.nav.buildings.some(b=>JSON.stringify(b)===JSON.stringify(owner)))return chunk;
-  for(const r of p.records){const m=chunk.meshes[r.mesh];if(!m||m.kind!=="alt-mitte-v169")return chunk;
-    let h=2166136261;for(const text of [m.positions,m.colors,m.indices])for(let at=0;at<text.length;at+=65536){for(let i=at;i<Math.min(at+65536,text.length);i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;yield;}
-    if(h!==r.fingerprint)return chunk;
+  for (const owner of p.owners) {
+    const expected = JSON.stringify(owner);
+    if (!chunk.nav.buildings.some(building => building.sourceId === owner.sourceId && JSON.stringify(building) === expected)) return chunk;
+  }
+  for (const record of p.records) {
+    const mesh = chunk.meshes[record.mesh];
+    if (!mesh || mesh.kind !== "alt-mitte-v169" || (yield* surroundingPacketFingerprint(mesh)) !== record.fingerprint) return chunk;
   }
   const position:number[]=[],rgb:number[]=[],indices:number[]=[];
   const floors: NonNullable<SurroundingNavigation['spreeBridgesV242']>['floors']=[];

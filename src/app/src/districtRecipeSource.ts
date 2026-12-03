@@ -1,5 +1,7 @@
 import type { NeighbourhoodSourceV300 } from "./NeighbourhoodPacketV300";
 import { districtSourceDefaults } from "./districtSourceDefaults";
+import east from "./data/ostHousingV301.json";
+export { westKiezPacketCandidateV302 } from "./NeighbourhoodFidelityV300";
 import { loadPrimaryColourBankV362, primaryColourBankIndexV362 } from "./primaryColourBankV362";
 import type { GreyClusterColourSourceV263 } from "./greyClusterColoursV263";
 import type { NamedSiteSourceV238 } from "./namedSiteReplacementsV238";
@@ -12,6 +14,10 @@ export type DistrictRecipes = {
   roofHouse?: RoofHouseSourceV233;
   stralau?: StralauPacketSourceV299;
   clusterFacades?: NeighbourhoodSourceV300;
+  moabit?: NeighbourhoodSourceV300;
+  eastHousing?: NeighbourhoodSourceV300;
+  westKiez?: NeighbourhoodSourceV300;
+  berlinSenate?: NeighbourhoodSourceV300;
 };
 
 /** Original sources in development. The production plugin supplies the same
@@ -21,5 +27,7 @@ export async function loadDistrictRecipes(id: string, native: boolean, signal?: 
   const bank = primaryColourBankIndexV362(id, native);
   const primaryColours = bank === undefined ? undefined : await loadPrimaryColourBankV362(bank);
   signal?.throwIfAborted();
-  return { ...districtSourceDefaults(id, native), primaryColours };
+  const key = (native ? "minecraft:" : "drawn:") + id;
+  return { ...districtSourceDefaults(id, native), primaryColours,
+    eastHousing: east.keys.includes(key) ? east as unknown as NeighbourhoodSourceV300 : undefined };
 }

@@ -18,7 +18,7 @@ import {attachPacketUbahnAccessV326Steps,ubahnCandidatesV326,ubahnGroundMaskByte
 import {createPublicMonumentsPacketV326Steps,type PublicMonumentsPacketV326} from "./PublicMonumentsPacketV326";
 import {northEastPublicSiteGroundAtV326,northEastPublicSiteWaterAtV326,northEastPublicSiteSolidAtV326} from "./NorthEastPublicSitesV326";
 import { disposeSurroundingCityRoot } from "./disposeSurroundingCityRootV323";
-import { westKiezPacketCandidateV302 } from "./NeighbourhoodFidelityV300";
+import { westKiezPacketCandidateV302 } from "./districtRecipeSource";
 import { fetchSurroundingTransport, readSurroundingJson, SURROUNDING_TRANSPORT_IDLE_MS } from "./surroundingTransport";
 import { fetchSurroundingManifest, type SurroundingManifestPreload } from "./surroundingManifestTransport";
 import { yieldSurroundingTask } from "./surroundingTaskYield";
@@ -151,6 +151,7 @@ export type SurroundingCityOptions = {
   neighbourhoodV300?:boolean;
   clusterFacadesV320?:SurroundingOwnershipOptions["clusterFacadesV320"];
   streamClusterFacadesV320?: boolean;
+  streamBerlinSenateV321?: boolean;
   berlinSenateV321?:SurroundingOwnershipOptions["berlinSenateV321"];
   governmentOfficesV321?:(native:boolean)=>boolean;
   universitiesV322?:(native:boolean)=>boolean;
@@ -844,7 +845,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
             packet!, descriptor.id, minecraft, { signal: task.signal },
             {
               cullPackedSurroundingDraws: true,
-              groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,streamClusterFacadesV320:options.streamClusterFacadesV320,berlinSenateV321:options.berlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360
+              groundFinishV348:options.groundFinishV348, riverFinishV348:options.riverFinishV348, operaTheatresV274: options.operaTheatresV274 === true, schlossplatzV239: options.schlossplatzV239 === true, staatsoperV240: options.staatsoperV240 === true, architectureV241: options.architectureV241 === true, mitteEnsembleV281: options.mitteEnsembleV281 === true, prenzlbergV264: options.prenzlbergV264 === true, chariteBridgesV265: options.chariteBridgesV265 === true, northernSitesV266: options.northernSitesV266 === true, golgathaV270: options.golgathaV270 === true, tachelesFrontsV270: options.tachelesFrontsV270 === true, southFidelityV294: southOwnersReady, littenStadthausV297:littenReadyV297, wallGalleryV298:wallReadyV298,stralauSisyphosV299:options.stralauSisyphosV299===true,neighbourhoodV300:options.neighbourhoodV300===true,clusterFacadesV320:options.clusterFacadesV320,streamClusterFacadesV320:options.streamClusterFacadesV320,berlinSenateV321:options.berlinSenateV321,streamBerlinSenateV321:options.streamBerlinSenateV321,governmentOfficesV321:governmentReadyV321,universitiesV322:universitiesReadyV322,wilhelmHousingV324:wilhelmReadyV324,wilhelmStreetFrontsV325:wilhelmStreetReadyV325,southWestSitesV326:southwestReadyV326,westKiezV302:westReadyV302,sourceQuartersV303:options.sourceQuartersV303===true,sourceQuarterSourcesV303,groundOverlaysV329,separateParkPathAccessV373:!groundOverlaysV329,transportDetailsV334:options.transportDetailsV334,neukoellnLandmarksV305:neukoellnReadyV305,northFidelityV309:northReadyV309,treptowWaterfrontV317:treptowReadyV317,allotmentDetailsV360
             },
             { tierpark, geometry },
           );
@@ -1096,7 +1097,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
         if (descriptor) want(descriptor, true);
       }
     }
-    for (const descriptor of selectView!(options.camera, frustum, cameraPosition, focusPoint)) {
+    for (const descriptor of selectView!(options.camera, frustum, cameraPosition, focusPoint, !earlyCamera && !openingParcelOnly)) {
       if (earlyCamera && desired.size >= MOBILE_EARLY_TILES) break;
       // A linked arrival needs its requested owners and every overlapping local
       // parcel, including split meshes at the existing 20 m opening boundary.

@@ -1,5 +1,7 @@
 import { Box3, Matrix4, Vector3, type Camera, type Frustum } from "three";
 import type { SurroundingChunkDescriptor } from "./SurroundingCity";
+import owners from "./data/districtContext/owners.json";
+import coverage from "./data/districtContext/coverage.json";
 
 type Tile = SurroundingChunkDescriptor;
 type Point = { x: number; z: number };
@@ -10,6 +12,73 @@ function distanceToBox(box: Box3, x: number, z: number): number {
   const dx = Math.max(box.min.x - x, 0, x - box.max.x);
   const dz = Math.max(box.min.z - z, 0, z - box.max.z);
   return dx * dx + dz * dz;
+}
+
+// Estimate the share of the actual screen covered by each mapped ground owner.
+// Several district packets can have identical bounds but contain different
+// parcels. Their independently baked footprint masks distinguish those cases.
+function createGroundCoverageOrder() {
+  const rows = atob(coverage);
+  const slots = new Map<string, number>();
+  const columns = new Map<number, Map<number, number[]>>();
+  const tiles = owners as [string, number, number][];
+  for (let i = 0; i < tiles.length; i++) {
+    const [id, west, north] = tiles[i];
+    slots.set(id, i);
+    let column = columns.get(west);
+    if (!column) { column = new Map(); columns.set(west, column); }
+    const cell = column.get(north);
+    if (cell) cell.push(i); else column.set(north, [i]);
+  }
+  const hits = new Uint16Array(tiles.length);
+  const worldFromClip = new Matrix4(), point = new Vector3();
+  return (camera: Camera, ordered: Tile[]) => {
+    hits.fill(0);
+    worldFromClip.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    const m = worldFromClip.elements;
+    // At ground level homogeneous world Y equals 3 * W. Solve that linear
+    // equation for clip depth once per screen position, including rolled or
+    // orthographic lenses. The resulting depth must lie in the actual frustum.
+    const divisor = m[9] - 3 * m[11];
+    if (!divisor) return;
+    const depthX = (3 * m[3] - m[1]) / divisor, depthY = (3 * m[7] - m[5]) / divisor;
+    const depthOrigin = (3 * m[15] - m[13]) / divisor;
+    for (let row = 0; row < 15; row++) for (let col = 0; col < 25; col++) {
+      // Stagger the rays within their screen cells. A thin band at the
+      // horizon must not receive the weight of an entire row of samples.
+      const x = (col + ((row * 7) % 15 + .5) / 15) * 2 / 25 - 1;
+      const y = (row + ((col * 11) % 25 + .5) / 25) * 2 / 15 - 1;
+      const depth = depthX * x + depthY * y + depthOrigin;
+      if (!(depth >= -1 && depth <= 1)) continue;
+      point.set(x, y, depth).applyMatrix4(worldFromClip);
+      const west = Math.floor(point.x / 512) * 512, north = Math.floor(point.z / 512) * 512;
+      const cell = columns.get(west)?.get(north);
+      if (!cell) continue;
+      const mask = 1 << Math.floor((point.x - west) / 64);
+      const maskRow = Math.floor((point.z - north) / 64);
+      for (const owner of cell) {
+        if (rows.charCodeAt(owner * 8 + maskRow) & mask) hits[owner]++;
+      }
+    }
+    // Keep the entire first eight requests. Only two additional visible
+    // districts can jump ahead of the ordinary nearest-first queue. Four
+    // samples correspond to about one percent of the whole viewport.
+    for (let position = 8; position < Math.min(10, ordered.length); position++) {
+      let best = position, bestHits = 3;
+      for (let i = position; i < ordered.length; i++) {
+        const owner = slots.get(ordered[i].id);
+        if (owner !== undefined && hits[owner] > bestHits) {
+          best = i; bestHits = hits[owner];
+        }
+      }
+      const current = slots.get(ordered[position].id);
+      const currentHits = current === undefined ? 0 : hits[current];
+      if (best === position || bestHits < currentHits + Math.max(4, currentHits * .25)) continue;
+      const tile = ordered[best];
+      ordered.copyWithin(position + 1, position, best);
+      ordered[position] = tile;
+    }
+  };
 }
 
 /** The broad phase uses the union of the actual member boxes, including roofs.
@@ -34,11 +103,14 @@ export function createSurroundingViewPlanV379(
   const wideSamples = [[-.62, .28], [.62, .28], [-.62, -.28], [.62, -.28]];
   const shallowSamples = [[-.8,.33],[.8,.33],[0,.33],[-.65,.59],[0,.59],[.65,.59]];
   const promoted = new Set<Item>();
+  let orderGround: ReturnType<typeof createGroundCoverageOrder> | undefined;
+  let previousDetailPhase = false;
   let focusX = NaN, focusZ = NaN;
 
-  return (camera: Camera, frustum: Frustum, position: Vector3, focus: Point): readonly Tile[] => {
-    if (focusX === focus.x && focusZ === focus.z && projection.equals(camera.projectionMatrix) &&
+  return (camera: Camera, frustum: Frustum, position: Vector3, focus: Point, detailPhase = true): readonly Tile[] => {
+    if (previousDetailPhase === detailPhase && focusX === focus.x && focusZ === focus.z && projection.equals(camera.projectionMatrix) &&
         view.equals(camera.matrixWorldInverse)) return ordered;
+    previousDetailPhase = detailPhase;
     focusX = focus.x; focusZ = focus.z;
     projection.copy(camera.projectionMatrix); view.copy(camera.matrixWorldInverse);
     const range = Math.hypot(position.x - focus.x, position.y, position.z - focus.z);
@@ -80,6 +152,10 @@ export function createSurroundingViewPlanV379(
     }
     for (const item of promoted) ordered.push(item.tile);
     for (let i = nearest; i < visible.length; i++) if (!promoted.has(visible[i])) ordered.push(visible[i].tile);
+    if (shallow && detailPhase && ordered.length > 8) {
+      orderGround ??= createGroundCoverageOrder();
+      orderGround(camera, ordered);
+    }
     return ordered;
   };
 }

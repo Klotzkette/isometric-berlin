@@ -414,15 +414,80 @@ describe("production preview replacement lifecycle", () => {
     expect(disposals).toBe(1);
   });
 
-  test("Worker API unavailable preserves complete startup coverage", () => {
+  test("worker startup failure waits between attempts and a later lifecycle signal restores the same city", () => {
     const f = fixture();
     try {
       f.host.unavailable();
+      for (const delay of [1_000, 4_000, 16_000]) {
+        expect(f.host.runtime.progressiveWorldState).toBe("waiting");
+        f.host.recover(); f.host.recover();
+        expect(f.host.timers.size).toBe(1);
+        expect(f.host.nextTimeout()).toBe(delay);
+        expect(f.host.runtime.progressiveWorldState).toBe("loading");
+        f.host.fail();
+      }
+      expect(f.host.timers.size).toBe(0);
       expect(f.host.runtime.progressiveWorldState).toBe("failed");
       expect(f.host.deferredStarts).toBe(1);
       expect(f.host.warnings).toHaveLength(1);
+      f.host.recover();
+      expect(f.host.nextTimeout()).toBe(1_000);
+      expect(f.host.builds).toHaveLength(4);
+      expect(f.host.runtime.isoWorld).toBe(f.world);
       f.assertCoverage();
     } finally { f.host.dispose(); }
+  });
+
+  for (const mobile of [false, true]) {
+    test(`${mobile ? "mobile" : "desktop"}: an unreadable Worker transfer waits and resumes only missing detail`, () => {
+      const f = fixture(mobile);
+      try {
+        f.host.attach(packet(f.partition.remaining[0], 0));
+        f.host.pause();
+        const input = f.host.runtime.progressiveWorldInput;
+        if (input.detailProfile === "mobile") {
+          input.mobileSource = {
+            prisms: { ...payload, buildings: [] }, defaultWanted: ["buildings-1"], packets: new Map(),
+            chancelleryCanopySourceV289: false, moabitMitteV300: false, westKiezV302: false,
+            historicDomV288: false, potsdamerCorridorV288: false, stationPhotoAdmitted: false, northPavilionAdmitted: false,
+          };
+        }
+        f.host.restart();
+        const physical = f.host.worker;
+        const lateError = physical.onmessageerror!;
+        lateError(new MessageEvent("messageerror"));
+        expect(physical.onmessageerror).toBeNull();
+        expect(f.host.runtime.progressiveWorldState).toBe("waiting");
+        expect(f.host.nextTimeout()).toBe(1_000);
+        lateError(new MessageEvent("messageerror"));
+        expect(f.host.timers.size).toBe(0);
+        expect(f.host.runtime.progressiveWorldState).toBe("loading");
+        expect(f.host.runtime.progressiveWorldInput).toBe(input);
+        expect(f.host.builds[1].completedBatchIds).toEqual(["buildings-1"]);
+        f.assertCoverage();
+      } finally { f.host.dispose(); }
+    });
+  }
+
+  test("background, replaced input and disposal prevent a delayed worker restart", () => {
+    const f = fixture();
+    try {
+      f.host.fail();
+      f.host.document.hidden = true;
+      f.host.nextTimeout();
+      expect(f.host.builds).toHaveLength(0);
+      f.host.document.hidden = false;
+      f.host.recover();
+      f.host.runtime.progressiveWorldInput = { ...f.host.runtime.progressiveWorldInput };
+      f.host.nextTimeout();
+      expect(f.host.builds).toHaveLength(0);
+      f.host.recover();
+      const stale = [...f.host.timers.values()][0].run;
+      f.host.dispose();
+      stale();
+      expect(f.host.timers.size).toBe(0);
+      expect(f.host.builds).toHaveLength(0);
+    } finally { if (!f.host.runtime.disposed) f.host.dispose(); }
   });
 
   for (const failure of ["decode", "acknowledgement", "worker"]) {
@@ -438,9 +503,16 @@ describe("production preview replacement lifecycle", () => {
           f.host.failAcknowledgement();
           f.host.attach(packet(f.partition.remaining[1], 1));
         } else f.host.fail();
-        expect(f.host.runtime.progressiveWorldState).toBe("failed");
+        expect(f.host.runtime.progressiveWorldState).toBe("waiting");
         expect(f.host.runtime.progressiveWorldWorker).toBeUndefined();
-        expect(f.host.warnings).toHaveLength(1);
+        expect(f.host.warnings).toHaveLength(0);
+        const published = [...f.host.runtime.progressiveWorldBatches];
+        const input = f.host.runtime.progressiveWorldInput;
+        expect(f.host.nextTimeout()).toBe(1_000);
+        expect(f.host.runtime.progressiveWorldInput).toBe(input);
+        expect(f.host.builds[0].completedBatchIds).toEqual(failure === "acknowledgement"
+          ? ["buildings-1", "buildings-2"] : ["buildings-1"]);
+        expect(f.host.runtime.progressiveWorldBatches).toEqual(published);
         f.assertCoverage();
       } finally { f.host.dispose(); }
     });
@@ -466,7 +538,7 @@ test("startup owns each completed district between cancellable construction step
   expect(coverage.children).toHaveLength(2);
 });
 
-test("a settled mobile worker releases its realm and reopens only for missing selected geometry", () => {
+function mobileRouteFixture() {
   const buildings = Array.from({ length: 35 }, (_, i) => ({
     id: `parked-preview-${i}`, class: 0, y0_dm: 0, h_dm: 100,
     ring: [[i * 4000, 80000], [i * 4000 + 80, 80000], [i * 4000, 80080]],
@@ -474,8 +546,35 @@ test("a settled mobile worker releases its realm and reopens only for missing se
   const partition = { initial: [], omitted: [], remaining: buildings.map(b => [b]) };
   const world = new Group().add(createProgressiveBuildingCoverage(payload, partition));
   const host = progressiveCoverageHost(viewerSource, world);
+  host.runtime.mobileBuildingDistricts = buildingDetailDistricts(partition.remaining);
+  return { host, partition };
+}
+
+test("moving during a worker outage requests the latest view when the retry becomes due", () => {
+  const { host, partition } = mobileRouteFixture();
   try {
-    host.runtime.mobileBuildingDistricts = buildingDetailDistricts(partition.remaining);
+    host.view(0, 8000, 1000);
+    const initial = host.runtime.mobileBuildingWanted!;
+    const index = Number(initial[0].slice("buildings-".length)) - 1;
+    host.attach(packet(partition.remaining[index], index));
+    host.fail();
+    host.view(12800, 8000, 2000);
+    expect(host.runtime.mobileBuildingWanted).not.toEqual(initial);
+    expect(host.builds).toHaveLength(0);
+    expect(host.scheduled).toBe(0);
+    expect(host.timers.size).toBe(1);
+    expect(host.nextTimeout()).toBe(1_000);
+    expect(host.builds[0]).toMatchObject({
+      requestedBatchIds: host.runtime.mobileBuildingWanted,
+      viewRevision: host.runtime.mobileBuildingViewRevision,
+      completedBatchIds: host.runtime.progressiveWorldBatches.map(batch => batch.userData.progressiveWorldBatchId),
+    });
+  } finally { host.dispose(); }
+});
+
+test("a settled mobile worker releases its realm and reopens only for missing selected geometry", () => {
+  const { host, partition } = mobileRouteFixture();
+  try {
     host.view(0, 8000, 1000);
     const wanted = host.runtime.mobileBuildingWanted!;
     for (const id of wanted) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.280
+
+- Keep the city and camera in place during a WebGL context loss. The drawing loop sleeps until the browser restores graphics. A restoration in a hidden tab waits for the tab to return to the foreground.
+- Retry failed building workers after one, four and sixteen seconds, preserving the original sources and batches already drawn. If the failures persist, the viewer waits for a browser recovery event. Moving while it waits updates the destination for the next worker.
+- Load the Westkiez, Moabit, Berlin Senate and eastern housing recipes by district and visual family. The 58 affected final meshes matched the earlier output for geometry and navigation.
+- In shallow views, use the mapped ground footprints to choose two distant districts immediately after the established first eight requests. In 1,202 tested views, 582 showed more ground in full detail after ten requests and 620 showed the same area.
+- Reuse exact checksums when several street, rail and building refinements inspect the same packet. Constructing six measured districts required 26.5 million checksum steps, down from 82.1 million, with identical geometry and navigation.
+
 ## 1.0.279
 
 - Show the mapped ground beneath distant buildings while full districts stream. The overview samples the original roads, water, vegetation and buildings for 1,760 district tiles in each visual family. The active overview downloads about 251–263 KiB and yields each tile to its full geometry as soon as it arrives.

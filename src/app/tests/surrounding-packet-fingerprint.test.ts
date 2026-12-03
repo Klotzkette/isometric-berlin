@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { surroundingPacketFingerprint } from "../src/surroundingPacketFingerprint";
+import { surroundingLineFingerprint, surroundingPacketFingerprint } from "../src/surroundingPacketFingerprint";
 import { applyOuterMaterialsV232 } from "../src/outerMaterialsV232";
 import type { AltMitteAppearanceSourceV213 } from "../src/altMitteAppearanceV213";
 
@@ -44,6 +44,18 @@ test("every changed source string invalidates a warm receipt", () => {
     expect(result.yields).toBe(3);
     expect(result.value).toBe(reference(part));
   }
+});
+
+test("overlapping ink guards reuse a completed scan and still detect replaced colours", () => {
+  const lines: { positions: string; colors?: string } = { positions: "xyz".repeat(25_000) };
+  const original = finish(surroundingLineFingerprint(lines));
+  expect(original.value).toBe(reference({ ...lines, colors: "", indices: "" }));
+  expect(original.yields).toBe(2);
+  expect(finish(surroundingLineFingerprint({ ...lines }, lines)).yields).toBe(0);
+  lines.colors = "ink";
+  const changed = finish(surroundingLineFingerprint(lines));
+  expect(changed.yields).toBe(3);
+  expect(changed.value).toBe(reference({ positions: lines.positions, colors: "ink", indices: "" }));
 });
 
 test("real drawn and native packet receipts retain the former hash values", () => {

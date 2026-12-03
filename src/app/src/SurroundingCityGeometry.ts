@@ -11,7 +11,7 @@ import { decodeGardenTerrainV330 } from "./GardenTerrainV330";
 import { measuredTerrainOwnersV342 } from "./MeasuredTerrainOwnersV342";
 import { prepareNeukoellnBuildingsV342 } from "./NeukoellnBuildingsV342";
 import { applySourceQuarterTrianglesV303, applySourceQuarterLinesV303, sourceQuarterExtraLineVerticesV303, sourceQuarterNavigationV303, sourceQuarterOwnersV303, captureSourceQuarterPacketV303, prepareSourceQuarterPacketV303, type SourceQuarterSourceV303, type SourceQuarterTicketV303 } from "./SourceQuarterPacketV303";
-import { captureNeighbourhoodFromSourcesV362 as captureNeighbourhoodFidelityV300, prepareNeighbourhoodFidelityV300 } from "./NeighbourhoodFidelityV300";
+import { captureDistrictNeighbourhoods as captureNeighbourhoodFidelityV300, prepareNeighbourhoodFidelityV300 } from "./NeighbourhoodFidelityV300";
 import { applyNeighbourhoodTrianglesV300, neighbourhoodPacketAdmittedV300, captureNeighbourhoodPacketV300, prepareNeighbourhoodPacketV300, neighbourhoodPacketCandidateV300, type NeighbourhoodSourceV300 } from "./NeighbourhoodPacketV300";
 import { prepareChinaEmbassyV288 } from "./MitteEmbassiesV288";
 import { preparePotsdamerCorridorV288 } from "./PotsdamerCorridorV288";
@@ -345,6 +345,7 @@ export type SurroundingOwnershipOptions = {
   clusterFacadesV320?: NeighbourhoodSourceV300;
   streamClusterFacadesV320?: boolean;
   berlinSenateV321?: NeighbourhoodSourceV300;
+  streamBerlinSenateV321?: boolean;
   governmentOfficesV321?:boolean;
   universitiesV322?:boolean;
   /** Complete resident Wilhelm housing fittings, proved by the main-thread owner. */
@@ -368,7 +369,7 @@ function* prepareSurroundingQuarterFromSourcesV362(
 ): Generator<void, SurroundingCityChunk> {
   // Add source-bound ordinary-house fittings inside the existing tile lifetime.
   // Cancellation can discard preparation before any scene/GPU object is made.
-  const neighbourhoodTicketsV300=yield* captureNeighbourhoodFidelityV300(chunk,id,minecraft,ownership.neighbourhoodV300===true,ownership.westKiezV302===true,sources.eastHousing);
+  const neighbourhoodTicketsV300=yield* captureNeighbourhoodFidelityV300(chunk,id,minecraft,ownership.neighbourhoodV300===true,ownership.westKiezV302===true,sources);
   const stralauTicketV299=yield* captureStralauSisyphosV299(chunk,id,minecraft,ownership.stralauSisyphosV299===true,sources.stralau);
   chunk = yield* prepareNordMauerparkV266(chunk, id, minecraft);
   chunk = yield* prepareFriedrichshainV266(chunk, id, minecraft);
@@ -447,8 +448,9 @@ function* buildCityChunkWithPaletteV362(
   }
   // The main viewer supplies its finite weak catalogue. Core workers that do
   // not render these fronts retain no copy of that catalogue.
-  const senateTicketV321 = ownership.berlinSenateV321
-    ? yield* captureNeighbourhoodPacketV300(chunk, id, minecraft, true, ownership.berlinSenateV321, "berlin-senate-v321")
+  const berlinSenate = ownership.berlinSenateV321 ?? (ownership.streamBerlinSenateV321 ? sources.berlinSenate : undefined);
+  const senateTicketV321 = berlinSenate
+    ? yield* captureNeighbourhoodPacketV300(chunk, id, minecraft, true, berlinSenate, "berlin-senate-v321")
     : undefined;
   const clusterFacades = ownership.clusterFacadesV320 ?? (ownership.streamClusterFacadesV320 ? sources.clusterFacades : undefined);
   const clusterTicketV320 = clusterFacades

@@ -625,6 +625,24 @@ button:active:not(:disabled) {
   }
 }
 
+.viewer-graphics-wait {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #242b28;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+
 .three-viewer-error {
   /* Recovery must remain actionable above the mobile overflow sheet (z 26). */
   z-index: 30;

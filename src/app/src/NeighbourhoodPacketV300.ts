@@ -1,5 +1,5 @@
 import parkPathSportsHosts from "./data/parkPathSportsHostsV368.json";
-import { surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
+import { surroundingLineFingerprint, surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
 import type { SurroundingCityChunk, SurroundingPackedMesh } from "./SurroundingCityGeometry";
 
 export type NeighbourhoodPlanV300 = {
@@ -94,7 +94,7 @@ export function* captureNeighbourhoodPacketV300(
     (yield* fingerprint([JSON.stringify(original.nav)])) !== plan.navGuard) return undefined;
   for (const record of records) if ((yield* surroundingPacketFingerprint(original.meshes[record.mesh])) !== record.fingerprint) return undefined;
   if (plan.lineGuard === null ? !!original.lines : !original.lines || !encoded(original.lines.positions) ||
-    !encoded(original.lines.colors ?? "") || (yield* fingerprint([original.lines.positions, original.lines.colors ?? ""])) !== plan.lineGuard) return undefined;
+    !encoded(original.lines.colors ?? "") || (yield* surroundingLineFingerprint(original.lines)) !== plan.lineGuard) return undefined;
   if ((yield* surroundingPacketFingerprint(plan.append)) !== plan.appendFingerprint) return undefined;
   let priorMesh = -1;
   const retire: NeighbourhoodPlanV300["retire"] = [];
@@ -132,7 +132,7 @@ export function* captureNeighbourhoodPacketV300(
     const navText = JSON.stringify(prepared.nav);
     if ((yield* fingerprint([navText])) !== preparedNavGuard ||
       (preparedLineGuard === null ? !!prepared.lines : !prepared.lines ||
-        (yield* fingerprint([prepared.lines.positions, prepared.lines.colors ?? ""])) !== preparedLineGuard)) return prepared;
+        (yield* surroundingLineFingerprint(prepared.lines)) !== preparedLineGuard)) return prepared;
     const v = prepared.meshes.reduce((n, p) => n + bytes(p.positions) / 6, bytes(append.positions) / 6);
     const i = prepared.meshes.reduce((n, p) => n + bytes(p.indices) / 4, bytes(append.indices) / 4);
     if (prepared.meshes.length >= 16 || v > 400000 || i > 2400000) return prepared;

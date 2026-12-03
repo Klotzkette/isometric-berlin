@@ -21,6 +21,25 @@ def owner_index():
   return {name: (i, west, north) for i, (name, west, north) in enumerate(owners)}
 
 
+def test_ground_priority_masks_match_both_shipped_footprints():
+  masks = base64.b64decode(json.loads((ATLAS / "coverage.json").read_bytes()))
+  assert len(masks) == len(owner_index()) * 8
+  with (
+    Image.open(ATLAS / "district-context-drawn.webp") as drawn,
+    Image.open(ATLAS / "district-context-native.webp") as native,
+  ):
+    alpha = np.minimum(
+      np.asarray(drawn.getchannel("A")), np.asarray(native.getchannel("A"))
+    )
+    for i, _, _ in owner_index().values():
+      x, y = i % 48 * 32, i // 48 * 32
+      covered = alpha[y : y + 32, x : x + 32].reshape(8, 4, 8, 4).sum(axis=(1, 3))
+      actual = np.unpackbits(
+        np.frombuffer(masks, dtype=np.uint8, count=8, offset=i * 8), bitorder="little"
+      )
+      assert np.array_equal(actual.reshape(8, 8), covered >= 8 * 255)
+
+
 def source_at(packet, x, z):
   """Independently intersect one vertical ray with the original indexed meshes."""
   top = -np.inf

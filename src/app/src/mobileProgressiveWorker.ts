@@ -9,6 +9,7 @@ type MobileInput = Extract<ProgressiveWorldWorkerInput, {detailProfile: "mobile"
 export type CityWorkerOutput = Extract<ProgressiveWorldWorkerOutput, {type: "batch" | "complete" | "settled" | "error"}>;
 export type CityWorker = {
   onmessage: ((event: MessageEvent<CityWorkerOutput>) => void) | null;
+  onmessageerror: ((event: MessageEvent) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;
   postMessage(message: ProgressiveWorldWorkerMessage): void;
   terminate(): void;
@@ -56,7 +57,7 @@ export function createMobileProgressiveWorker(
   function retire() {
     generation++;
     if (worker) {
-      worker.onmessage = null; worker.onerror = null;
+      worker.onmessage = null; worker.onmessageerror = null; worker.onerror = null;
       worker.terminate(); worker = undefined;
     }
     atRoadBoundary = false;
@@ -138,6 +139,11 @@ export function createMobileProgressiveWorker(
         if (stopped || worker !== nextWorker) return;
         if (role === "roads" || snapshot.preludeComplete && role !== "direct") recover(event.message);
         else port.onerror?.(event);
+      };
+      nextWorker.onmessageerror = event => {
+        // A lost transfer has no batch ID to acknowledge. Waiting for open
+        // receipts or switching immediately to another producer can deadlock.
+        if (!stopped && worker === nextWorker) port.onmessageerror?.(event);
       };
       if (next === "roads") {
         nextWorker.postMessage({type:"road-start",terrain:input.surfaceTerrain!,invalidenGroundV371:input.invalidenGroundV371});
@@ -241,7 +247,7 @@ export function createMobileProgressiveWorker(
   }
 
   const port: CityWorker = {
-    onmessage:null, onerror:null,
+    onmessage:null, onmessageerror:null, onerror:null,
     postMessage(message) {
       if (stopped) return;
       if (message.type === "build") {

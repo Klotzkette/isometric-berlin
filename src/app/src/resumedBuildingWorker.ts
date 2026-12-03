@@ -2,7 +2,7 @@ import type {
   MobileBuildingSource, ProgressiveRoadStart, ProgressiveWorldWorkerMessage,
 } from "./progressiveWorld";
 
-export type PhysicalCityWorker = Pick<Worker, "onmessage" | "onerror" | "terminate"> & {
+export type PhysicalCityWorker = Pick<Worker, "onmessage" | "onmessageerror" | "onerror" | "terminate"> & {
   postMessage(message: ProgressiveWorldWorkerMessage | ProgressiveRoadStart, transfer?: Transferable[]): void;
 };
 
@@ -14,6 +14,8 @@ export function resumedBuildingWorker(worker: Worker, source: MobileBuildingSour
   return {
     get onmessage() { return worker.onmessage; },
     set onmessage(handler) { worker.onmessage = handler; },
+    get onmessageerror() { return worker.onmessageerror; },
+    set onmessageerror(handler) { worker.onmessageerror = handler; },
     get onerror() { return worker.onerror; },
     set onerror(handler) { worker.onerror = handler; },
     terminate() { worker.terminate(); },

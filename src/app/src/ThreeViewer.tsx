@@ -11,7 +11,6 @@ import {createCoreUbahnLifecycleV326} from "./CoreUbahnLifecycleV326";
 import {governmentPreviousPrismV321,universitiesPreviousPrismV322} from "./GovernmentOfficeOwnershipV323";
 import type {GovernmentOfficesV321,GovernmentOfficesOptionsV321,GovernmentCentralV321} from "./GovernmentOfficesV321";
 import {prepareFederalMinistryPressQuarterSourceV321} from "./FederalMinistryPressQuarterV321";
-import {berlinSenateSourceV321} from "./BerlinSenateV321";
 import {createStateRepresentationFittingsV321} from "./StateRepresentationsV321";
 import {prepareMemorialPreviousV322} from "./MemorialPreviousV322";
 import {createMemorialRuntimeV322Steps} from "./MemorialRuntimeV322";
@@ -496,6 +495,7 @@ import {
   MOBILE_INITIAL_BUILDING_COUNT,
   progressiveAttachmentRemainingMs,
   PROGRESSIVE_WORLD_FALLBACK_DELAY_MS,
+  PROGRESSIVE_RETRY_DELAYS_MS,
   PROGRESSIVE_WORLD_IDLE_TIMEOUT_MS,
   progressiveAttachmentReady,
   progressiveWorldStopPolicy,
@@ -985,6 +985,8 @@ type Runtime = {
   progressiveWorldMessages: ProgressiveWorldQueuedMessage[];
   progressiveWorldState: ProgressiveWorldState;
   progressiveWorldStartCancel?: () => void;
+  progressiveRetryAttempts?: number;
+  progressiveRetryTimer?: ReturnType<typeof setTimeout>;
   progressiveWorkerIdleTimer?: ReturnType<typeof setTimeout>;
   progressiveWorldWorker?: CityWorker;
   mobileRoadSnapshot?: MobileRoadSnapshot;
@@ -2368,7 +2370,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     stralauSisyphosV299:true,
     neighbourhoodV300:true,
     streamClusterFacadesV320: true,
-    berlinSenateV321:berlinSenateSourceV321,
+    streamBerlinSenateV321: true,
     governmentOfficesV321:native=>!!currentGovernmentOfficesV321(runtime,native),
     universitiesV322:native=>publicOfficesAdmissionV322(runtime,native).universities,
     wilhelmHousingV324:native=>{
@@ -3807,7 +3809,7 @@ function restoreProgressiveWorld(
     runtime.progressiveWorldWorker !== snapshot.worker
   ) {
     cancelIdleWorkerRetirement(runtime);
-    runtime.progressiveWorldWorker.terminate();
+    terminateProgressiveWorker(runtime.progressiveWorldWorker);
   }
   const retained = new Set(snapshot.batches);
   for (const batch of [...runtime.progressiveWorldBatches]) {
@@ -4029,7 +4031,7 @@ function primeRequestedWorldPayloads(
 }
 
 const PROGRESSIVE_WORLD_WARNING =
-  "Die Gebäudedetails konnten nicht vollständig ergänzt werden; die gesamte Stadt bleibt als 3D-Ansicht sichtbar und bedienbar.";
+  "Das Nachladen der Stadtdetails pausiert. Die Stadt bleibt bedienbar.";
 
 function cancelScheduledProgressiveAttachment(runtime: Runtime): void {
   runtime.progressiveWorldAttachCancel?.();
@@ -4074,7 +4076,7 @@ function retireSettledMobileWorker(runtime: Runtime): void {
   cancelIdleWorkerRetirement(runtime);
   const input = runtime.progressiveWorldInput;
   if (runtime.progressiveWorldState !== "complete" || input?.detailProfile !== "mobile" || !input.mobileSource) return;
-  runtime.progressiveWorldWorker?.terminate();
+  terminateProgressiveWorker(runtime.progressiveWorldWorker);
   runtime.progressiveWorldWorker = undefined;
 }
 
@@ -4088,7 +4090,8 @@ function updateMobileBuildingDetails(
   const worker = runtime.progressiveWorldWorker;
   const input = runtime.progressiveWorldInput;
   const dormant = !worker && input?.detailProfile === "mobile" && input.mobileSource && input.surfacesComplete;
-  if (!districts || (!worker && !dormant) || !runtime.isoWorld || !isoWorldIntentActive(runtime) ||
+  const recovering = runtime.progressiveWorldState === "waiting" || runtime.progressiveWorldState === "failed";
+  if (!districts || (!worker && !dormant && !(recovering && input?.detailProfile === "mobile")) || !runtime.isoWorld || !isoWorldIntentActive(runtime) ||
       document.hidden || runtime.contextLost || runtime.disposed) return;
   const previous = runtime.mobileBuildingLastView;
   if (previous && now - previous.at < 200) return;
@@ -4140,6 +4143,7 @@ function updateMobileBuildingDetails(
   }
   cancelIdleWorkerRetirement(runtime);
   if (!worker) {
+    if (recovering) return; // Remember the latest view without bypassing the retry delay.
     const attached = new Set(runtime.progressiveWorldBatches.map(batch => batch.userData.progressiveWorldBatchId));
     if (wanted.some(id => !attached.has(id))) {
       runtime.progressiveWorldState = "idle";
@@ -4178,18 +4182,47 @@ function failProgressiveWorld(
   warn: (message: string) => void,
 ): void {
   if (worker !== runtime.progressiveWorldWorker) return;
-  clearProgressiveAttachmentQueue(runtime, true);
+  terminateProgressiveWorker(worker);
+  markProgressiveWorldUnavailable(runtime, warn);
+}
+
+function terminateProgressiveWorker(worker: CityWorker | undefined): void {
+  if (!worker) return;
+  worker.onmessage = null;
+  worker.onmessageerror = null;
+  worker.onerror = null;
   worker.terminate();
-  runtime.progressiveWorldWorker = undefined;
-  runtime.progressiveWorldState = progressiveWorldStopPolicy("error").nextState;
-  delete runtime.progressiveWorldInput;
-  releaseBuiltWorldPayloads(runtime);
-  // Successfully attached exact batches stay visible. They are now owned by
-  // isoWorld and will be disposed with it; only the restart bookkeeping ends.
-  runtime.progressiveWorldBatches = [];
-  runtime.renderInvalidated = true;
-  if (runtime.coarsePointer) runtime.startDeferredDetails();
-  warn(PROGRESSIVE_WORLD_WARNING);
+}
+
+function cancelProgressiveRetry(runtime: Runtime): void {
+  clearTimeout(runtime.progressiveRetryTimer);
+  runtime.progressiveRetryTimer = undefined;
+}
+
+function scheduleProgressiveRetry(runtime: Runtime, warn: (message: string) => void): void {
+  const input = runtime.progressiveWorldInput;
+  const attempts = runtime.progressiveRetryAttempts ?? 0;
+  if (!input || runtime.progressiveWorldState !== "waiting" || runtime.progressiveRetryTimer !== undefined ||
+      runtime.disposed || runtime.contextLost || document.hidden || !isoWorldIntentActive(runtime)) return;
+  const timer = setTimeout(() => {
+    if (runtime.progressiveRetryTimer !== timer) return;
+    runtime.progressiveRetryTimer = undefined;
+    if (runtime.progressiveWorldInput !== input || runtime.progressiveWorldState !== "waiting" ||
+        runtime.disposed || runtime.contextLost || document.hidden || !isoWorldIntentActive(runtime)) return;
+    runtime.progressiveRetryAttempts = attempts + 1;
+    runtime.progressiveWorldState = "idle";
+    startProgressiveWorld(runtime, warn);
+  }, PROGRESSIVE_RETRY_DELAYS_MS[attempts]);
+  runtime.progressiveRetryTimer = timer;
+}
+
+/** Restore an exhausted retry budget only after an actual browser lifecycle change. */
+function resumeProgressiveRetry(runtime: Runtime, warn: (message: string) => void): void {
+  if (runtime.progressiveWorldState === "failed" && runtime.progressiveWorldInput) {
+    runtime.progressiveRetryAttempts = 0;
+    runtime.progressiveWorldState = "waiting";
+  }
+  scheduleProgressiveRetry(runtime, warn);
 }
 
 function markProgressiveWorldUnavailable(
@@ -4198,10 +4231,17 @@ function markProgressiveWorldUnavailable(
 ): void {
   clearProgressiveAttachmentQueue(runtime, true);
   runtime.progressiveWorldWorker = undefined;
-  runtime.progressiveWorldState = progressiveWorldStopPolicy("error").nextState;
-  delete runtime.progressiveWorldInput;
+  // Only release uncommitted transfers and the failed realm. The next worker
+  // gets the exact original input plus the IDs already attached to this city,
+  // including a batch whose acknowledgement failed after it became visible.
   releaseBuiltWorldPayloads(runtime);
   runtime.renderInvalidated = true;
+  if (runtime.progressiveWorldInput && (runtime.progressiveRetryAttempts ?? 0) < PROGRESSIVE_RETRY_DELAYS_MS.length) {
+    runtime.progressiveWorldState = "waiting";
+    scheduleProgressiveRetry(runtime, warn);
+    return;
+  }
+  runtime.progressiveWorldState = progressiveWorldStopPolicy("error").nextState;
   if (runtime.coarsePointer) runtime.startDeferredDetails();
   warn(PROGRESSIVE_WORLD_WARNING);
 }
@@ -4214,7 +4254,7 @@ function cancelScheduledProgressiveWorld(runtime: Runtime): void {
 function stopProgressiveWorld(runtime: Runtime): void {
   cancelScheduledProgressiveWorld(runtime);
   clearProgressiveAttachmentQueue(runtime);
-  runtime.progressiveWorldWorker?.terminate();
+  terminateProgressiveWorker(runtime.progressiveWorldWorker);
   runtime.progressiveWorldWorker = undefined;
   runtime.progressiveWorldState = progressiveWorldStopPolicy("pause").nextState;
   // Keep completed geometry and its GPU buffers resident. Restarting passes
@@ -4244,6 +4284,7 @@ async function attachProgressiveWorldMessage(
       if (input.detailProfile === "mobile") delete input.surfaceTerrain;
     }
     runtime.progressiveWorldState = "complete";
+    runtime.progressiveRetryAttempts = 0;
     if (input?.detailProfile === "mobile" && input.mobileSource) {
       cancelIdleWorkerRetirement(runtime);
       // The first settled city immediately hands memory to the pending park
@@ -4259,12 +4300,13 @@ async function attachProgressiveWorldMessage(
     return;
   }
   if (message.type === "complete") {
-    worker?.terminate();
+    terminateProgressiveWorker(worker);
     runtime.arrivalRoadViewV376?.stop();
     runtime.arrivalRoadViewV376 = undefined;
     runtime.progressiveWorldWorker = undefined;
     runtime.progressiveWorldState =
       progressiveWorldStopPolicy("complete").nextState;
+    runtime.progressiveRetryAttempts = 0;
     delete runtime.progressiveWorldInput;
     releaseBuiltWorldPayloads(runtime);
     collectFarZoomAntiFlickerTargets(runtime);
@@ -4625,9 +4667,11 @@ function startProgressiveWorld(
     });
     scheduleProgressiveAttachment(runtime, worker, warn);
   };
-  worker.onerror = (): void => {
+  worker.onerror = (error): void => {
+    error.preventDefault();
     failProgressiveWorld(runtime, worker, warn);
   };
+  worker.onmessageerror = () => failProgressiveWorld(runtime, worker, warn);
   const completedBatchIds = retained();
   const posted = tryProgressiveWorkerOperation(() =>
     worker.postMessage({ ...input, completedBatchIds,
@@ -4708,6 +4752,11 @@ function applyProgressiveWorldMode(
   warn: (message: string) => void,
 ): void {
   if(runtime.firstUploadParkingV323?.pending)return;
+  if (runtime.progressiveWorldState === "waiting") {
+    if (mode === "minecraft") cancelProgressiveRetry(runtime);
+    else scheduleProgressiveRetry(runtime, warn);
+    return;
+  }
   const transition = progressiveWorldTransition(
     mode,
     runtime.progressiveWorldState,
@@ -7500,6 +7549,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
     const [sectionViewV319, setSectionViewV319] = useState<ReichstagSectionViewV319>(reichstagSectionView);
     const [startupWork, setStartupWork] = useState<StartupWorkV309 | null>(null);
     const [presentationReady, setPresentationReady] = useState(false);
+    const [waitingForGraphics, setWaitingForGraphics] = useState(false);
     const [liftPanel, setLiftPanel] = useState<HbfLiftPanel | null>(null);
     const liftPanelRef = useRef<HbfLiftPanel | null>(null);
     const lastLiftCabinY = useRef<number | null>(null);
@@ -8210,9 +8260,10 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         return;
       }
       setPresentationReady(false);
+      setWaitingForGraphics(false);
       setStartupWork(null);
       let disposed = false;
-      let frame = 0;
+      let frame: number | null = null;
       let resizeObserver: ResizeObserver | null = null;
       const loadController = new AbortController();
       const coarsePointer = browserUsesMobileViewerProfile();
@@ -9652,6 +9703,11 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         onError: message => onWarningRef.current(message),
       });
       let recoveryPageHidden = false;
+      const onProgressiveRecovery = () => {
+        if (!recoveryPageHidden && !document.hidden && !runtime.contextLost) {
+          resumeProgressiveRetry(runtime, onWarningRef.current);
+        }
+      };
       let mobileFrameTargetsSuspended = false;
       let contextRecovery: ReturnType<typeof createViewerContextRecovery> | undefined;
       const onVisibilityChange = () => {
@@ -9660,6 +9716,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         if (contextRecovery?.setActive(!hidden)) return;
         runtime.mobileConstruction?.setActive(!hidden && !runtime.contextLost);
         if (hidden || runtime.contextLost) {
+          cancelProgressiveRetry(runtime);
           runtime.arrivalRoadViewV376?.suspend();
           if (hidden && coarsePointer && !runtime.contextLost && appliedWidth > 0 && !mobileFrameTargetsSuspended) {
             // Resizing releases Three's city colour/depth and SMAA targets.
@@ -9681,6 +9738,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
             stopProgressiveWorld(runtime);
           }
         } else {
+          onProgressiveRecovery();
           if (mobileFrameTargetsSuspended) {
             composer.setSize(appliedWidth * appliedPixelRatio, appliedHeight * appliedPixelRatio);
             mobileFrameTargetsSuspended = false;
@@ -9792,6 +9850,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       window.addEventListener("blur", resetTouchGesture);
       window.addEventListener("pagehide", onPageHide);
       window.addEventListener("pageshow", onPageShow);
+      window.addEventListener("online", onProgressiveRecovery);
       document.addEventListener("visibilitychange", onVisibilityChange);
       const onControlsStart = () => {
         lastDirectControlCamera.copy(camera.position);
@@ -9830,6 +9889,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         pause: () => {
           if (disposed) return;
           runtime.contextLost = true;
+          setWaitingForGraphics(true);
           // Keep the scene, navigation and immutable backing. A second city
           // during a GPU reset would amplify the memory peak that caused it.
           onVisibilityChange();
@@ -9843,6 +9903,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         resume: () => {
           if (disposed || runtime.worldFailureReported) return;
           runtime.contextLost = false;
+          setWaitingForGraphics(false);
           cityFrames?.reset();
           lastAnimateAt = Number.NEGATIVE_INFINITY;
           lastRenderedAt = Number.NEGATIVE_INFINITY;
@@ -9858,11 +9919,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           runtime.startDeferredDetails();
           runtime.surroundingCity?.refresh();
           notifyPresentationReadyWhenPossible(runtime);
-        },
-        fail: () => {
-          if (disposed || runtime.worldFailureReported) return;
-          runtime.worldFailureReported = true;
-          onErrorRef.current("Die Grafik konnte nicht wiederhergestellt werden. Die Ansicht wird an derselben Position neu aufgebaut.");
+          if (frame === null) frame = window.requestAnimationFrame(animate);
         },
       });
       const onContextLost = (event: Event) => contextRecovery?.lost(event);
@@ -10224,7 +10281,9 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         if (disposed) {
           return;
         }
-        frame = window.requestAnimationFrame(animate);
+        // Run the suspension hooks once, then sleep until a real context
+        // restoration. The restore callback restarts this exact animation loop.
+        frame = runtime.contextLost ? null : window.requestAnimationFrame(animate);
         if (!activeRef.current || document.hidden || recoveryPageHidden || runtime.contextLost) {
           cityFrames?.reset();
           runtime.hbfStationV291?.update(timestamp, camera, runtime.lightingMode === "minecraft", reducedMotion, true);
@@ -11415,7 +11474,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
             if(!runtime.isoWorld)return;
             if (
               runtime.coarsePointer && !runtime.mobileRoadSnapshot?.viewReady &&
-              (runtime.progressiveWorldState === "loading" ||
+              (runtime.progressiveWorldState === "waiting" || runtime.progressiveWorldState === "loading" ||
                 runtime.progressiveWorldStartCancel !== undefined ||
                 (runtime.progressiveWorldInput !== undefined &&
                   runtime.progressiveWorldState === "idle"))
@@ -11731,13 +11790,14 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         runtime.geometryResidency = undefined;
         runtime.scheduleGpuWarmup = undefined;
         loadController.abort();
+        cancelProgressiveRetry(runtime);
         cancelScheduledProgressiveWorld(runtime);
         clearProgressiveAttachmentQueue(runtime, true);
-        runtime.progressiveWorldWorker?.terminate();
+        terminateProgressiveWorker(runtime.progressiveWorldWorker);
         runtime.progressiveWorldWorker = undefined;
         runtime.progressiveWorldState = "idle";
         runtime.progressiveWorldBatches = [];
-        window.cancelAnimationFrame(frame);
+        if (frame !== null) window.cancelAnimationFrame(frame);
         resizeObserver?.disconnect();
         renderer.domElement.removeEventListener(
           "pointerdown",
@@ -11775,6 +11835,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         window.removeEventListener("blur", resetTouchGesture);
         window.removeEventListener("pagehide", onPageHide);
         window.removeEventListener("pageshow", onPageShow);
+        window.removeEventListener("online", onProgressiveRecovery);
         document.removeEventListener("visibilitychange", onVisibilityChange);
         renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
         controls.removeEventListener("start", onControlsStart);
@@ -11815,6 +11876,13 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         className={`${active ? "three-viewer is-active" : "three-viewer"}${presentationReady ? " is-presentation-ready" : ""}`}
         aria-hidden={!active}
       >
+        {active && waitingForGraphics && (
+          <p className="viewer-graphics-wait" role="status">
+            {startupLanguage === "de"
+              ? "Grafik pausiert. Sobald der Browser bereit ist, geht es an dieser Stelle weiter."
+              : "Graphics paused. This view will resume when the browser is ready."}
+          </p>
+        )}
         {active && presentationReady && liftPanel && (
           <div className="hbf-lift-panel" role="group" aria-label={startupLanguage === "de" ? "Panoramaaufzug" : "Panoramic lift"}>
             {liftPanel.ride ? (

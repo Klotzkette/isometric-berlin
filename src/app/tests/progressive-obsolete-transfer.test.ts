@@ -94,8 +94,8 @@ test("failed stale ACK keeps successful exact geometry and unreplaced coverage",
     f.host.attach(unreadPacket("buildings-1"));
     expect(f.host.acknowledged).toEqual(["buildings-2"]);
     expect(f.host.terminated).toBe(1);
-    expect(f.host.warnings).toHaveLength(1);
-    expect(f.host.runtime.progressiveWorldState).toBe("failed");
+    expect(f.host.warnings).toHaveLength(0);
+    expect(f.host.runtime.progressiveWorldState).toBe("waiting");
     expect(f.host.runtime.progressiveWorldWorker).toBeUndefined();
     expect(exact.parent).toBe(f.world);
     expect(f.previews.map(preview => preview.visible)).toEqual([true, false]);
@@ -168,13 +168,25 @@ test("a parked batch awaiting GPU credit releases its transferred packet", async
       const packetRef = new WeakRef(message);
       const transferredPositions = new WeakRef(geometry.attributes.position.array);
       f.host.attach(message);
+      const mesh = f.host.runtime.progressiveWorldBatches[0].children[0] as Mesh;
+      expect(mesh.geometry.getAttribute("position").array === geometry.attributes.position.array).toBeFalse();
       return {packetRef, transferredPositions};
     }
     const {packetRef, transferredPositions} = transfer();
+    // Both independent worker lanes may be awaiting GPU credit. Advance the
+    // second one so JSC's conservative roots from the last interleave call
+    // cannot be mistaken for a reference owned by the first receipt.
+    const surface = packet("surface-fixture", "surfaces");
+    surface.transferBytes = 2_000_000;
+    surface.object.children[0].geometry!.userData.exactIndexPending = false;
+    f.host.attach(surface);
     f.host.finishBacking();
-    // Weak references created during this JS job stay live until it ends.
-    await Bun.sleep(0);
-    Bun.gc(true);
+    // WeakRef targets stay live through the current job. Give the JS engine
+    // separate collection turns for the packet and its backing views.
+    for (let turn = 0; turn < 3; turn++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      Bun.gc(true);
+    }
     expect(packetRef.deref()).toBeUndefined();
     expect(transferredPositions.deref()).toBeUndefined();
     const mesh = f.host.runtime.progressiveWorldBatches[0].children[0] as Mesh;

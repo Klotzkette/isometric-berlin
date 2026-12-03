@@ -25,7 +25,6 @@ export async function loadPrimaryColourBankV362(bank: number) {
   return module.default as import("./greyClusterColoursV263").GreyClusterColourSourceV263;
 }
 
-import type { NeighbourhoodSourceV300 } from "./NeighbourhoodPacketV300";
 import type { MauerparkTerrainEvidenceV298 } from "./MauerparkTerrainV298Packets";
 import type { SurroundingOwnershipOptions } from "./SurroundingCityGeometry";
 
@@ -33,25 +32,17 @@ export type SurroundingDetailSourcesV362 = DistrictRecipes & {
   crossingPaving?: CrossingPavingPlan;
   crossingKerbs?: CrossingKerbPlan;
   surveyedPaving?: SurveyedPavingPlan;
-  eastHousing?: NeighbourhoodSourceV300;
   mauerpark?: MauerparkTerrainEvidenceV298;
 };
 
-const eastTiles = new Set([
-  "6_-1", "6_0", "6_4", "7_0",
-  "7_1", "8_-1", "8_0", "8_1",
-  "8_4", "district188-7_1", "district188-8_-1", "district188-8_4",
-  "district188-ring182-12_1", "district188-ring182-5_5", "ring182-11_0", "ring182-5_5",
-]);
 const mauerparkTiles = new Set(["3_-6", "3_-5", "4_-6", "4_-5"]);
 
 export async function loadSurroundingDetailSourcesV362(id: string, native: boolean, ownership: SurroundingOwnershipOptions, signal?: AbortSignal): Promise<SurroundingDetailSourcesV362> {
   const crossingBank = native ? undefined : crossingPavingTiles[id];
   const surveyedBank = native ? undefined : surveyedBanks[id];
-  const [paving, recipes, east, mauerpark, kerbs, surveyed] = await Promise.all([
+  const [paving, recipes, mauerpark, kerbs, surveyed] = await Promise.all([
     crossingBank === undefined ? undefined : import(`./data/crossingPavingV368_${crossingBank}.json`),
     loadDistrictRecipes(id, native, signal),
-    ownership.neighbourhoodV300 && eastTiles.has(id) ? import("./eastHousingSourceV362") : undefined,
     ownership.wallGalleryV298 && mauerparkTiles.has(id) ? import("./mauerparkSourceV362") : undefined,
     kerbTiles.has(id) ? import("./cityKerbCrossingSourceV365") : undefined,
     surveyedBank === undefined ? undefined : import(`./data/surveyedPavingV368_${surveyedBank}.json`),
@@ -61,7 +52,6 @@ export async function loadSurroundingDetailSourcesV362(id: string, native: boole
     ...recipes,
     surveyedPaving: (surveyed?.default as SurveyedPavingBank | undefined)?.[id],
     crossingKerbs: kerbs?.default[`${native ? "minecraft" : "drawn"}:${id}`],
-    eastHousing: east?.default as unknown as NeighbourhoodSourceV300 | undefined,
     mauerpark: mauerpark?.default as unknown as MauerparkTerrainEvidenceV298 | undefined,
   };
 }

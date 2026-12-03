@@ -33,3 +33,11 @@ export function* surroundingPacketFingerprint(
   fingerprints.set(owner, { positions, colors, indices, value });
   return value;
 }
+
+/** Ink packets use the same receipt over their two encoded streams. Reuse an
+ * exact completed scan when several building and street owners inspect them. */
+export function surroundingLineFingerprint(
+  lines: { positions: string; colors?: string }, owner: object = lines,
+): Generator<void, number> {
+  return surroundingPacketFingerprint({ positions: lines.positions, colors: lines.colors ?? "", indices: "" }, owner);
+}

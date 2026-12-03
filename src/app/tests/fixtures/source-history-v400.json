@@ -1,0 +1,99 @@
+{
+  "additions": {
+    "src/app/src/data/districtContext/coverage.json": "e126f1a465a1af2e2e8ee806df7a9f6b8b56c2ea966e9b8c2ee3b3c1f8028eb5"
+  },
+  "changes": {
+    "src/app/districtRecipeAssets.ts": {
+      "after": "d8a1339c711a74f0d3f381c8fe59c1e478379490671cd4b361b531a5ca087dab",
+      "before": "a84d1c1f295b067fd1961f62c71342e5787cb8fae3eda48c49ff0b2fd6157d08"
+    },
+    "src/app/losslessJsonData.ts": {
+      "after": "4947e2b7c79ab59e8d65516419fe6bd3ba221ea2e25c75594c0b6411e0c3d0f7",
+      "before": "27c00eae3b7dbccc4d204f903e3f0ef0ea6de0d4eaa1112e513e2c2ee7080fcf"
+    },
+    "src/app/package.json": {
+      "after": "5400b2c683f60c505a0a471bfb0975793c5b8386856de5a2cda040566fd52436",
+      "before": "0b3769735178bd4bcaa89691b5802dc55450d1c04078f0c6034d59ec5f0879a8"
+    },
+    "src/app/src/EastStadtbahnV288.ts": {
+      "after": "af54d00e4acb7505d57619ebf6c3b5e4c0a6b8c0fc49dbb2f34f695c1824ee36",
+      "before": "e4c1533a41c35ae98393808c61975c851f872ba398a41d85c25f5d7cb6e44b69"
+    },
+    "src/app/src/NeighbourhoodFidelityV300.ts": {
+      "after": "b00d5d8416f26b390958791d6baa2dca16f086f43626164132b63b1497e6d85b",
+      "before": "fa9d3f6463fa61b83ec39f1d676c2c9b6acc6813e14ab5da9c96066ef0ef2ec8"
+    },
+    "src/app/src/NeighbourhoodPacketV300.ts": {
+      "after": "5c0d88f8d44f32e1a8620b7637d33ea7eafdb0ae25ccb3387528be93cd0d5739",
+      "before": "bfcc7004d96749f4103284e25abf646d3e6d7a80769a47c54d073b7fbdc056b9"
+    },
+    "src/app/src/SourceQuarterPacketV303.ts": {
+      "after": "370e22db15deffb4802568ceeed28e9c311b4c1be43135214f98490168c55555",
+      "before": "99ba87cc03b072f7fda31aa335bd65bbb98bff8c2e823d3cb9a49f2458cf4fb7"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "1b7e79003c8ad16dd6d89c4b1d3a58bbfc59c56aa4624cce8c5b2e9758e417be",
+      "before": "2f256dc31d2ea7603387962b2960b9768e826f0c8bc1272bef0fb7f419af5821"
+    },
+    "src/app/src/SurroundingCityGeometry.ts": {
+      "after": "1771131f45764c338064d22cd92effe3932e7fee4cd9c030ed22775c4794d0c9",
+      "before": "c450c1afe4665c0dd09712d0d1920e14a887bee3d4cddaf4f06d57f663b59b26"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "1d7090327d789f14ba365d1a851d35960fb3288ece4856d82cf2662e44092add",
+      "before": "d3559997b9ce3e03e7a4a3e0758d90dc3dbb6633cb87f734fb603791dbda0d15"
+    },
+    "src/app/src/districtRecipeSource.ts": {
+      "after": "0d05dd03727b87d4cc00fbc6909e205efee8efa0795f69390f04e14b3f81d8df",
+      "before": "82ca91bb89b2ee835fcd49cd100c3d4534d52cd0b9d68e110f4b056282b91f37"
+    },
+    "src/app/src/districtRecipeTransport.ts": {
+      "after": "13bd8f1b0d3bf707d1ff2222ac1145f34c21803a464fa2c8093d2847b7fa42fb",
+      "before": "f2d01d8cb11170998563b9c772de002e4db82a1645b22febe29b9c36b9cdea4a"
+    },
+    "src/app/src/districtSourceDefaults.ts": {
+      "after": "79fa1643d4a10799e269ff0dbcb2b4eb74993605fd78d4f7fc6da4e35c7dd13c",
+      "before": "f21aa3cfb2dc144ce613739fed95b0618d96aed90c3ba35ab11eb8eec9070b23"
+    },
+    "src/app/src/exactPacketTransfer.ts": {
+      "after": "88828f80de4f15de5c9147f678ca650826bb420b8a3b2e9a0fdca4a99afe7941",
+      "before": "8c294a5367828596ac3d068ad6ad2126bc2a4d49df88784ca08e0fcbab459477"
+    },
+    "src/app/src/mobileProgressiveWorker.ts": {
+      "after": "3b2f2c4abb132d3866467dda2e25569f42063cc2462826e3a39e25384e76b6db",
+      "before": "9685d76cac274fdc03ec31c61a5b4b87503d3ddf5cbd86a0237558b5d6ebaf04"
+    },
+    "src/app/src/primaryColourBankV362.ts": {
+      "after": "5195a41c884b9df142c4b515209fe8f39d0807662a42aee93a6975198c644e91",
+      "before": "94367ce4ca2ebed18301036c5fcb34b5c3ad95718b6cbc54c6c45a04cb0e233a"
+    },
+    "src/app/src/progressiveWorld.ts": {
+      "after": "35ddcc4a0fbabbafd78d95933a3325f43d5824db3567fc3522dbdfd126213f91",
+      "before": "1138b7318220a03d67dddcc8fc7b21702cccf2fd029586e2dc18cfab2c3e287a"
+    },
+    "src/app/src/resumedBuildingWorker.ts": {
+      "after": "11fa8465647c2ce9b1a74420bc249907dde0b93cff09dbd01f91901b779607ea",
+      "before": "08dc40f838f11c7bbb8fa4d39e2a6a981a1e3b5c26a846b4123b6321ab28d240"
+    },
+    "src/app/src/streetCurvesV276.ts": {
+      "after": "18501af2ceb7bec952747b0f1be8527c809af2f43f452ae536c224069740c18c",
+      "before": "a8433acf675a905c47cdc7a6ac1c7aaa01cc7f77a47960a7f250f5b6e10d3337"
+    },
+    "src/app/src/styles.css": {
+      "after": "d0480e9b17c126d709bcf1b5f1fcef70eff888a4084f0de291176764b8ad4dbe",
+      "before": "1ece184344d46b27ffc8e87111f5c4034d57c23e61fb0735299b171332b77888"
+    },
+    "src/app/src/surroundingPacketFingerprint.ts": {
+      "after": "db0c1a8d899b79de6c85c7e060253c60ddc3de091af839dfac27653f74834b18",
+      "before": "75c39fc99117eadb006b53309254bf06db5e42a33af038b0c026a7e6aa438e75"
+    },
+    "src/app/src/surroundingViewPlanV379.ts": {
+      "after": "beae834ad256d4ed5624f2d41df180ce44ee813f59d29041faa4ae61bf32df2f",
+      "before": "e0c237019dc77c4b0c7bef7725e643b3e402ce027e5a8f1b2d20769623fc2cdf"
+    },
+    "src/app/src/viewerContextRecovery.ts": {
+      "after": "40f45fdb06c567b092e8c887eeac80dd49f18d494920e40cc67169198576d236",
+      "before": "358204bbafabe340e944ccba347cbfa37906017d5505cfd3094840289d2d4b88"
+    }
+  }
+}
