@@ -454,12 +454,11 @@ describe("production preview replacement lifecycle", () => {
         }
         f.host.restart();
         const physical = f.host.worker;
-        const lateError = physical.onmessageerror!;
-        lateError(new MessageEvent("messageerror"));
-        expect(physical.onmessageerror).toBeNull();
+        expect("onmessageerror" in physical).toBeFalse();
+        physical.dispatchEvent(new MessageEvent("messageerror"));
         expect(f.host.runtime.progressiveWorldState).toBe("waiting");
         expect(f.host.nextTimeout()).toBe(1_000);
-        lateError(new MessageEvent("messageerror"));
+        physical.dispatchEvent(new MessageEvent("messageerror"));
         expect(f.host.timers.size).toBe(0);
         expect(f.host.runtime.progressiveWorldState).toBe("loading");
         expect(f.host.runtime.progressiveWorldInput).toBe(input);

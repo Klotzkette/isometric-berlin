@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.281
+
+- Listen for worker message decoding failures through the browser event listener API. On browsers that do not implement a worker property for this event, the city can now resume missing detail work after the same bounded wait.
+
 ## 1.0.280
 
 - Keep the city and camera in place during a WebGL context loss. The drawing loop sleeps until the browser restores graphics. A restoration in a hidden tab waits for the tab to return to the foreground.

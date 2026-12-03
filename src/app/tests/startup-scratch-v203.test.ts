@@ -56,13 +56,14 @@ test("exact indexing releases large lookup scratch, never original or final geom
 
 test("early no-saving exit also releases index scratch", () => {
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(Array.from({ length: 90_000 }, (_, i) => i), 3));
+  // Even the smaller 16-bit remap exceeds the 64 KiB release threshold with 40,000 vertices.
+  geometry.setAttribute("position", new Float32BufferAttribute(Array.from({ length: 120_000 }, (_, i) => i), 3));
   const original = geometry.getAttribute("position").array;
   const transfer = spyOn(ArrayBuffer.prototype, "transfer");
   try {
     expect(indexGeometryExactly(geometry).changed).toBeFalse();
     expect(transfer).toHaveBeenCalledTimes(2);
     expect(geometry.getAttribute("position").array).toBe(original);
-    expect(original.byteLength).toBe(360_000);
+    expect(original.byteLength).toBe(480_000);
   } finally { transfer.mockRestore(); geometry.dispose(); }
 });

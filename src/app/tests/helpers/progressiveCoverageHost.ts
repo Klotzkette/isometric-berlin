@@ -6,7 +6,7 @@ import { showArrivalPavingPreviewV376, takeMittePathPreviewV375 } from "../../sr
 import { compactStaticGeometry } from "../../src/compactStaticGeometry";
 import type { ArrivalRoadV376, createArrivalRoadViewV376 } from "../../src/arrivalRoadViewV376";
 import { createMobileProgressiveWorker } from "../../src/mobileProgressiveWorker";
-import { resumedBuildingWorker } from "../../src/resumedBuildingWorker";
+import { resumedBuildingWorker, setWorkerMessageErrorHandler } from "../../src/resumedBuildingWorker";
 import { createMobileRoadDemand } from "../../src/mobileRoadDemand";
 import { ProgressiveRoadFrameSource } from "../../src/progressiveRoadFrameSource";
 import { createVisibleArrivalRoads } from "../../src/visibleArrivalRoads";
@@ -81,8 +81,7 @@ export function progressiveCoverageHost(
   const views: unknown[] = [];
   let terminated = 0, scheduled = 0;
   let failAcknowledgement = false;
-  const createWorker = () => ({
-    onmessageerror: null as ((event: MessageEvent) => void) | null,
+  const createWorker = () => Object.assign(new EventTarget(), {
     terminate: () => { terminated += 1; },
     postMessage: (message: ProgressiveWorldWorkerInput | { id: string; type: "batch-attached" }) => {
       if (message.type === "build") {
@@ -100,7 +99,7 @@ export function progressiveCoverageHost(
   let nextTimer = 0;
   const pendingBacking: Array<() => void> = [];
   const bindings = {
-    claimAttachedArrivalRoads, createMobileProgressiveWorker, resumedBuildingWorker, createMobileRoadDemand, ProgressiveRoadFrameSource, Matrix4,
+    claimAttachedArrivalRoads, createMobileProgressiveWorker, resumedBuildingWorker, setWorkerMessageErrorHandler, createMobileRoadDemand, ProgressiveRoadFrameSource, Matrix4,
     createArrivalRoadViewV376: (hooks: ArrivalHooks) => hooks, createVisibleArrivalRoads,
     parkCompletedGeometry: () => ({ then: (ready: () => void) => { if (deferBacking) pendingBacking.push(ready); else ready(); } }),
     interleaveStaticGeometry, compactStaticGeometry, takeMittePathPreviewV375, showArrivalPavingPreviewV376,

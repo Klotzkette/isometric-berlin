@@ -1,5 +1,5 @@
 import type { ProgressiveRoadFrameSource } from "./progressiveRoadFrameSource";
-import type { PhysicalCityWorker } from "./resumedBuildingWorker";
+import { setWorkerMessageErrorHandler, type PhysicalCityWorker } from "./resumedBuildingWorker";
 import type {
   ProgressiveWorldWorkerInput, ProgressiveWorldWorkerMessage,
   ProgressiveWorldWorkerOutput,
@@ -57,7 +57,7 @@ export function createMobileProgressiveWorker(
   function retire() {
     generation++;
     if (worker) {
-      worker.onmessage = null; worker.onmessageerror = null; worker.onerror = null;
+      worker.onmessage = null; setWorkerMessageErrorHandler(worker, null); worker.onerror = null;
       worker.terminate(); worker = undefined;
     }
     atRoadBoundary = false;
@@ -140,11 +140,11 @@ export function createMobileProgressiveWorker(
         if (role === "roads" || snapshot.preludeComplete && role !== "direct") recover(event.message);
         else port.onerror?.(event);
       };
-      nextWorker.onmessageerror = event => {
+      setWorkerMessageErrorHandler(nextWorker, event => {
         // A lost transfer has no batch ID to acknowledge. Waiting for open
         // receipts or switching immediately to another producer can deadlock.
         if (!stopped && worker === nextWorker) port.onmessageerror?.(event);
-      };
+      });
       if (next === "roads") {
         nextWorker.postMessage({type:"road-start",terrain:input.surfaceTerrain!,invalidenGroundV371:input.invalidenGroundV371});
       } else {

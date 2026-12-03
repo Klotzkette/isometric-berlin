@@ -1,0 +1,21 @@
+{
+  "additions": {},
+  "changes": {
+    "src/app/package.json": {
+      "after": "ba86d16a662939bfb4d4287767e14e3b0295b64b62386ec94be4b943e9b1f690",
+      "before": "5400b2c683f60c505a0a471bfb0975793c5b8386856de5a2cda040566fd52436"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "44c037d2ce7739f8794c06dae1f614e7c3d22dccc90f2bf17d37680492595006",
+      "before": "1d7090327d789f14ba365d1a851d35960fb3288ece4856d82cf2662e44092add"
+    },
+    "src/app/src/mobileProgressiveWorker.ts": {
+      "after": "afddd5fdad8fe0564503e162f056f79a2744e3a2a759d114ae5f6b541d7d00e0",
+      "before": "3b2f2c4abb132d3866467dda2e25569f42063cc2462826e3a39e25384e76b6db"
+    },
+    "src/app/src/resumedBuildingWorker.ts": {
+      "after": "20640380dc270cc76eae5ddbb8dc95e68ef7af99b4c68e7ab91f296cfd3fba17",
+      "before": "11fa8465647c2ce9b1a74420bc249907dde0b93cff09dbd01f91901b779607ea"
+    }
+  }
+}

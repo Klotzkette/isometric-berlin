@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { createMobileProgressiveWorker, type MobileRoadSnapshot } from "../src/mobileProgressiveWorker";
+import { setWorkerMessageErrorHandler } from "../src/resumedBuildingWorker";
 
 const entry = (id: string) => [id, "asphalt", 8, 12, 26] as const;
 const frame = (id: string) => ({entry:entry(id),bytes:new Uint8Array([1,2,3])});
@@ -19,8 +20,8 @@ function fixture() {
   function makeWorker(kind:string) {
     if (kind === "roads" && rejectRoadWorker) throw Error("road constructor failed");
     const sent:any[] = [];
-    const w = {kind,sent,dead:false,onmessage:null as any,onmessageerror:null as ((event:MessageEvent)=>void)|null,onerror:null as any,
-      terminate(){this.dead=true;},postMessage(m:any){sent.push(m);},send(data:any){this.onmessage?.({data});}};
+    const w = Object.assign(new EventTarget(), {kind,sent,dead:false,onmessage:null as any,onerror:null as any,
+      terminate(){this.dead=true;},postMessage(m:any){sent.push(m);},send(data:any){this.onmessage?.({data});}});
     physical.push(w); return w;
   }
   function mount() {
@@ -37,6 +38,18 @@ function fixture() {
   };
 }
 
+test("replacing and clearing a native Worker event listener releases its previous handler", () => {
+  const raw = new EventTarget() as Worker;
+  const received: string[] = [];
+  setWorkerMessageErrorHandler(raw, () => received.push("first"));
+  raw.dispatchEvent(new MessageEvent("messageerror"));
+  setWorkerMessageErrorHandler(raw, () => received.push("second"));
+  raw.dispatchEvent(new MessageEvent("messageerror"));
+  setWorkerMessageErrorHandler(raw, null);
+  raw.dispatchEvent(new MessageEvent("messageerror"));
+  expect(received).toEqual(["first", "second"]);
+});
+
 test("either physical realm reports an unreadable transfer to the viewer without waiting for a lost ACK", () => {
   for (const kind of ["full", "roads"]) {
     const h = fixture(), port = h.mount();
@@ -46,13 +59,12 @@ test("either physical realm reports an unreadable transfer to the viewer without
     physical.send({type:"batch", kind:"surfaces", id:"unacknowledged"});
     let errors = 0;
     port.onmessageerror = () => { errors++; port.terminate(); };
-    const deliver = physical.onmessageerror!;
-    deliver(new MessageEvent("messageerror"));
+    expect("onmessageerror" in physical).toBeFalse();
+    physical.dispatchEvent(new MessageEvent("messageerror"));
     expect(errors).toBe(1);
-    expect(physical.onmessageerror).toBeNull();
     expect(h.physical.every(w => w.dead)).toBeTrue();
     expect(h.snapshot.fallback).toBeUndefined();
-    deliver(new MessageEvent("messageerror"));
+    physical.dispatchEvent(new MessageEvent("messageerror"));
     expect(errors).toBe(1);
   }
 });

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -130,14 +130,22 @@ describe("audited constructor source cache ownership", () => {
   test("packed Alt-Mitte complements decode lazily once and retain exact strongly owned strings", async () => {
     const source = { cells_u32: "AbCD".repeat(20000), triangles_f32: "EfGH".repeat(20000) };
     const code = await compilePayload("altMitteGroundSeamsV206.json", source);
-    const result = execute(code);
-    expect(result.parses).toBe(0);
-    expect(result.window.fixture).toEqual(source);
-    expect(result.parses).toBe(2);
-    CollectableReference.collect();
-    expect(result.window.fixture).toEqual(source);
-    expect(result.parses).toBe(2);
     expect(code).not.toContain(source.cells_u32);
     expect(code).not.toContain(source.triangles_f32);
+    // Both survey fields restore packed bytes directly, bypassing JSON.parse.
+    const decode = spyOn(Uint8Array, "fromBase64");
+    try {
+      const result = execute(code);
+      const fixture = result.window.fixture as unknown as typeof source;
+      expect(decode).toHaveBeenCalledTimes(0);
+      expect(fixture.cells_u32).toBe(source.cells_u32);
+      expect(decode).toHaveBeenCalledTimes(1);
+      expect(fixture.triangles_f32).toBe(source.triangles_f32);
+      expect(decode).toHaveBeenCalledTimes(2);
+      CollectableReference.collect();
+      expect(fixture).toEqual(source);
+      expect(decode).toHaveBeenCalledTimes(2);
+      expect(result.parses).toBe(0);
+    } finally { decode.mockRestore(); }
   });
 });

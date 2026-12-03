@@ -153,7 +153,7 @@ import { completeCooperatively } from "./cooperativeWork";
 import { createCityFrameSubmission } from "./cityFrameSubmission";
 import { createMobileRoadDemand } from "./mobileRoadDemand";
 import { createMobileProgressiveWorker, type CityWorker, type CityWorkerOutput, type MobileRoadSnapshot } from "./mobileProgressiveWorker";
-import { resumedBuildingWorker } from "./resumedBuildingWorker";
+import { resumedBuildingWorker, setWorkerMessageErrorHandler } from "./resumedBuildingWorker";
 import { ProgressiveRoadFrameSource } from "./progressiveRoadFrameSource";
 import { outsideRestoredAsphalt } from "./offscreenRestoredRoad";
 import { createProgressiveUploadPacer } from "./progressiveUploadPacer";
@@ -4189,7 +4189,7 @@ function failProgressiveWorld(
 function terminateProgressiveWorker(worker: CityWorker | undefined): void {
   if (!worker) return;
   worker.onmessage = null;
-  worker.onmessageerror = null;
+  setWorkerMessageErrorHandler(worker, null);
   worker.onerror = null;
   worker.terminate();
 }
@@ -4671,7 +4671,7 @@ function startProgressiveWorld(
     error.preventDefault();
     failProgressiveWorld(runtime, worker, warn);
   };
-  worker.onmessageerror = () => failProgressiveWorld(runtime, worker, warn);
+  setWorkerMessageErrorHandler(worker, () => failProgressiveWorld(runtime, worker, warn));
   const completedBatchIds = retained();
   const posted = tryProgressiveWorkerOperation(() =>
     worker.postMessage({ ...input, completedBatchIds,
