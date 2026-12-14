@@ -1,0 +1,52 @@
+{
+  "additions": {
+    "src/app/drawnRoofCoordinates.ts": "7ca319f64e18e06dcf328b21edf6ba838e30d265f07951b8f6be76d6e6ef873b",
+    "src/app/src/data/readDrawnRoofCoordinates.ts": "6fba2a162b3014384e2c14b6b121dbcf071d3f56446f0ccc8b81ccb0be584036"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "46c01d11e8df61e4fcca52c11f6e8b6eace6c2a7316368b03de1c15908458728",
+      "before": "ba86d16a662939bfb4d4287767e14e3b0295b64b62386ec94be4b943e9b1f690"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "055ce6c2401a70cfc99751fb7a441ffbc2a034522e73c259e408be1c14f85288",
+      "before": "44c037d2ce7739f8794c06dae1f614e7c3d22dccc90f2bf17d37680492595006"
+    },
+    "src/app/src/altMitteV169NavigationIndex.ts": {
+      "after": "4e6810e4f88fc9bdeafea00037bc4d7f856e76d97d9b1bfea5a0428be1c68dfc",
+      "before": "b99b8541fbecb9fd48bdc7195d41b9b610e89bc90520a489a92f3ef23e769d99"
+    },
+    "src/app/src/altMitteV169Profile.ts": {
+      "after": "a53d48ecf04dab1eaf5b4610e7664b795b2031ec5bc9198e2bae771949e70fca",
+      "before": "0bb773b73f3f280751322ec9ea1426d967e7730832f396c930c2ee1b9213366e"
+    },
+    "src/app/src/data/altMitteV169DrawnNavigationData.ts": {
+      "after": "51edf348785d8f338beebd8bcf88d0c33d8f68cb113924b6408743c1f7e6511b",
+      "before": "725c49af006862218f7fc6525a0c2d392a4c09a2d80b0ec71397bd133ed581df"
+    },
+    "src/app/src/districtDrawCullingV383.ts": {
+      "after": "210cc69da54481ae763498de24b37fa4b80b204f8d25fc66280c896ac09a01e6",
+      "before": "acb804399a3ecc078255c3e8c69e4d708a377936a2646bc3c429e47f798b0bc9"
+    },
+    "src/app/src/groundDrawRangesV383.ts": {
+      "after": "2f771dbaafbefc8acb7067c9c718d6d599189921c97e68909b4639df74e96238",
+      "before": "efeed7e1a2dbaa5daf310464a6b3a21f1ba401085bd98ed1e130e357cdc404db"
+    },
+    "src/app/src/justicePalaceV183Batches.ts": {
+      "after": "49c47d5ac86b5df2d9941e7e99d953194bf864a268285426f8df546c0a3b3236",
+      "before": "c6b9437d8dd73c010908505fb533d5f189d16beb80ba549a92780192eb03fb5e"
+    },
+    "src/app/src/losslessRoofCoordinates.ts": {
+      "after": "3b8084e6cbdfe2979a02ae42a097d62bb5e50218230310eed0906ecefddb4640",
+      "before": "606b2bff6693fe3b500c15e68cb9f66924a028bdbedf091904122cbcd99d4815"
+    },
+    "src/app/src/stableInkRenderOrderV310.ts": {
+      "after": "846b886e0c5f9a53201328b732e472eb1374ebb007a45745933b134ce8f6c596",
+      "before": "8f12f4dd18439f7552ac0a115160f2bf7464b46151fddc428c7269fa39c3da0c"
+    },
+    "src/app/vite.config.ts": {
+      "after": "fb41781d9c61d9b3b6bdc687a04233dab8ff776f3de551058f2295c20c4eefe5",
+      "before": "fef61185bd047b772f5731b7659fff14d7742f87bdb445b86d540762575eb322"
+    }
+  }
+}

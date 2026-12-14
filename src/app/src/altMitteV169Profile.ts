@@ -28,7 +28,9 @@ const preparedNativeData = (): NativeNavigation => {
   return nativeData;
 };
 const navigationData: AltMitteV169Navigation = /*#__PURE__*/ (() => ({
-  ...source,
+  parts: source.parts,
+  roofTriangles: source.roofTriangles,
+  get roofTriangleCoordinates() { return source.roofTriangleCoordinates; },
   get legacyPrisms() {
     return preparedNativeData().legacyPrisms;
   },

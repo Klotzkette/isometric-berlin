@@ -37,8 +37,14 @@ const key = (x: number, z: number): string => `${x},${z}`;
 const ringContains = (x: number, z: number, ring: Ring): boolean =>
   pointInWorldRing(x, z, ring as WorldRing);
 
+type CellIndex = Map<number, Map<number, number[]>>;
+function candidatesAt(index: CellIndex, x: number, z: number) {
+  const size = ALT_MITTE_V169_INDEX_CELL_M;
+  return index.get(Math.floor(x / size))?.get(Math.floor(z / size));
+}
+
 function indexBounds(
-  index: Map<string, number[]>,
+  index: CellIndex,
   id: number,
   x0: number,
   z0: number,
@@ -46,13 +52,17 @@ function indexBounds(
   z1: number,
 ): void {
   const cell = ALT_MITTE_V169_INDEX_CELL_M;
-  for (let x = Math.floor(x0 / cell); x <= Math.floor(x1 / cell); x++)
-    for (let z = Math.floor(z0 / cell); z <= Math.floor(z1 / cell); z++) {
-      const address = key(x, z),
-        bucket = index.get(address);
+  const lastX = Math.floor(x1 / cell), lastZ = Math.floor(z1 / cell);
+  const firstZ = Math.floor(z0 / cell);
+  for (let x = Math.floor(x0 / cell); x <= lastX; x++) {
+    let column = index.get(x);
+    if (!column) index.set(x, column = new Map());
+    for (let z = firstZ; z <= lastZ; z++) {
+      const bucket = column.get(z);
       if (bucket) bucket.push(id);
-      else index.set(address, [id]);
+      else column.set(z, [id]);
     }
+  }
 }
 
 /** Construct once from committed data; every query visits only its 16m bucket.
@@ -68,7 +78,7 @@ export function createAltMitteV169NavigationIndex(
       top: p.y0_dm / 10 + Math.ceil(p.h_dm / 40) * 4,
       tier: ROOF_TIERS.has(p.roof),
     }));
-    const columnIndex = new Map<string, number[]>();
+    const columnIndex: CellIndex = new Map();
     for (let i = 0; i < columns.length; i++) {
       let x0 = Infinity,
         z0 = Infinity,
@@ -105,7 +115,7 @@ export function createAltMitteV169NavigationIndex(
     if (coordinates.length % 9 !== 0) throw new Error("Incomplete navigation roof triangle");
     const count = coordinates.length / 9;
     const bounds = new Float64Array(count * 5);
-    const roofIndex = new Map<string, number[]>();
+    const roofIndex: CellIndex = new Map();
     const retired = options.retiredDrawnRoofs?.filter(([ordinal, ...xyz]) =>
       Number.isInteger(ordinal) && ordinal >= 0 && ordinal < count && xyz.length === 9 &&
       xyz.every((value, j) => value === coordinates[ordinal * 9 + j])
@@ -146,7 +156,7 @@ export function createAltMitteV169NavigationIndex(
       );
     }
     const nativeSpans = data.nativeRoofSpans ?? [];
-    const nativeSpanIndex = new Map<string, number[]>();
+    const nativeSpanIndex: CellIndex = new Map();
     for (let i = 0; i < nativeSpans.length; i++) {
       const [x0, z0, x1, z1] = nativeSpans[i];
       if (x1 > x0 && z1 > z0)
@@ -181,12 +191,7 @@ export function createAltMitteV169NavigationIndex(
     )
       return false;
     const { columns, columnIndex } = prepareColumns();
-    const candidates = columnIndex.get(
-      key(
-        Math.floor(x / ALT_MITTE_V169_INDEX_CELL_M),
-        Math.floor(z / ALT_MITTE_V169_INDEX_CELL_M),
-      ),
-    );
+    const candidates = candidatesAt(columnIndex, x, z);
     if (!candidates) return false;
     for (const i of candidates) {
       const c = columns[i];
@@ -212,12 +217,7 @@ export function createAltMitteV169NavigationIndex(
       const cellX = Math.floor(x),
         cellZ = Math.floor(z);
       let highest = nativeRoof.get(key(cellX, cellZ)) ?? null;
-      const candidates = nativeSpanIndex.get(
-        key(
-          Math.floor(cellX / ALT_MITTE_V169_INDEX_CELL_M),
-          Math.floor(cellZ / ALT_MITTE_V169_INDEX_CELL_M),
-        ),
-      );
+      const candidates = candidatesAt(nativeSpanIndex, cellX, cellZ);
       if (candidates)
         for (const i of candidates) {
           const [x0, z0, x1, z1, y] = nativeSpans[i];
@@ -227,12 +227,7 @@ export function createAltMitteV169NavigationIndex(
       return highest;
     }
     const { coordinates, bounds, roofIndex } = prepareDrawnRoofs();
-    const candidates = roofIndex.get(
-      key(
-        Math.floor(x / ALT_MITTE_V169_INDEX_CELL_M),
-        Math.floor(z / ALT_MITTE_V169_INDEX_CELL_M),
-      ),
-    );
+    const candidates = candidatesAt(roofIndex, x, z);
     if (!candidates) return null;
     let highest: number | null = null;
     for (const i of candidates) {

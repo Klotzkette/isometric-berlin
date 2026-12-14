@@ -53,6 +53,28 @@ test("drawn preparation never reads native data and native queries never prepare
   expect([legacyReads, nativeReads]).toEqual(prepared);
 });
 
+test("importing ownership and navigation metadata does not expand the drawn roof buffer", () => {
+  const profile = fileURLToPath(new URL("../src/altMitteV169Profile.ts", import.meta.url));
+  const script = `
+    import { plugin } from "bun";
+    let reads=0;
+    globalThis.readRoof=()=>{ reads++; return new Float64Array(0); };
+    plugin({name:"count-drawn-roofs",setup(build){
+      build.onLoad({filter:/readDrawnRoofCoordinates\\.ts$/},()=>({
+        loader:"js",contents:"export const readDrawnRoofCoordinates=globalThis.readRoof;",
+      }));
+    }});
+    const profile=await import(${JSON.stringify(profile)});
+    if(reads!==0) throw new Error("Drawn roofs expanded during import");
+    profile.prepareAltMitteV169Navigation();
+    profile.prepareAltMitteV169Navigation();
+    if(reads!==1) throw new Error("Expected one expansion");
+  `;
+  const result = Bun.spawnSync([process.execPath, "--eval", script]);
+  expect(result.stderr.toString()).toBe("");
+  expect(result.exitCode).toBe(0);
+});
+
 test("Day module evaluation and preparation cannot import native navigation packets", () => {
   const profile = fileURLToPath(
     new URL("../src/altMitteV169Profile.ts", import.meta.url),

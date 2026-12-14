@@ -1,7 +1,10 @@
 /** Exact renderer-authored ink order with a private source-identity witness. */
 import type {BufferGeometry,LineBasicMaterial,LineSegments} from "three";
-type Assignment={authored:number;base:number;assigned:number};
-const assignments=new WeakMap<LineSegments,Assignment>();
+type InkLine = LineSegments<BufferGeometry, LineBasicMaterial>;
+type Assignment = { id: number; authored: number; base: number; assigned: number };
+const assignments = new WeakMap<LineSegments, Assignment>();
+// These receipts contain numbers, so a previous layout cannot retain detached lines.
+const lastLayout = new WeakMap<readonly InkLine[], Assignment[]>();
 /**
  * Lock transparent ink to a deterministic order inside its authored layer.
  *
@@ -14,13 +17,24 @@ const assignments=new WeakMap<LineSegments,Assignment>();
 export const STABLE_INK_RENDER_ORDER_SPAN = 1e-4;
 
 export function assignStableInkRenderOrder(
-  lines: ReadonlyArray<LineSegments<BufferGeometry, LineBasicMaterial>>,
+  lines: readonly InkLine[],
 ): void {
-  const layers = new Map<
-    number,
-    Array<LineSegments<BufferGeometry, LineBasicMaterial>>
-  >();
-  for (const line of lines) {
+  const previousLayout = lastLayout.get(lines);
+  // Ordinary surface and building arrivals can leave all ink untouched. A
+  // different list may have reranked a shared line since the last call.
+  if (previousLayout?.length === lines.length) {
+    let i = 0;
+    for (; i < lines.length; i++) {
+      const line = lines[i], proof = previousLayout[i];
+      if (assignments.get(line) !== proof || line.id !== proof.id ||
+          line.userData.stableInkBaseRenderOrder !== proof.base || line.renderOrder !== proof.assigned) break;
+    }
+    if (i === lines.length) return;
+  }
+  const layout = new Array<Assignment>(lines.length);
+  const layers = new Map<number, InkLine[]>();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const storedOrder = line.userData.stableInkBaseRenderOrder;
     const baseOrder =
       typeof storedOrder === "number" && Number.isFinite(storedOrder)
@@ -28,8 +42,15 @@ export function assignStableInkRenderOrder(
         : Number.isFinite(line.renderOrder)
           ? line.renderOrder
           : 0;
-    const previous=assignments.get(line);
-    assignments.set(line,{authored:previous?.authored??(Number.isFinite(line.renderOrder)?line.renderOrder:0),base:baseOrder,assigned:line.renderOrder});
+    const previous = assignments.get(line);
+    const proof = {
+      id: line.id,
+      authored: previous?.authored ?? (Number.isFinite(line.renderOrder) ? line.renderOrder : 0),
+      base: baseOrder,
+      assigned: line.renderOrder,
+    };
+    assignments.set(line, proof);
+    layout[i] = proof;
     line.userData.stableInkBaseRenderOrder = baseOrder;
     const layer = layers.get(baseOrder) ?? [];
     layer.push(line);
@@ -41,9 +62,10 @@ export function assignStableInkRenderOrder(
     layer.forEach((line, index) => {
       line.renderOrder =
         baseOrder + (STABLE_INK_RENDER_ORDER_SPAN * (index + 1)) / denominator;
-      const proof=assignments.get(line)!;proof.assigned=line.renderOrder;
+      assignments.get(line)!.assigned = line.renderOrder;
     });
   }
+  lastLayout.set(lines, layout);
 }
 
 

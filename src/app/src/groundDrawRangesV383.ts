@@ -180,7 +180,7 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
   frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
   if (layout.sparse) {
     const triangles = (mesh.geometry.index?.count ?? layout.positions.count) / 3;
-    return layout.ranges = sparseRanges(layout.batches, triangles);
+    return layout.ranges = limitDraws(sparseRanges(layout.batches, triangles), mesh.count);
   }
   const ranges: Range[] = [];
   for (const batch of layout.batches) {
@@ -196,10 +196,10 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
     // In that case preserve its draw-call budget, including on wide views.
     if (narrowed.length > 1 && requiresFullDraw(ranges, mesh.count))
       return layout.ranges = [{start: narrowed[0].start, end: narrowed[narrowed.length - 1].end}];
-    return layout.ranges = narrowed;
+    return layout.ranges = limitDraws(narrowed, mesh.count);
   }
-  layout.ranges = mesh.name === "Voxel building columns" ? boundedColumnRanges(ranges) : ranges;
-  return layout.ranges;
+  const selected = mesh.name === "Voxel building columns" ? boundedColumnRanges(ranges) : ranges;
+  return layout.ranges = limitDraws(selected, mesh.count);
 }
 
 // WebGL2 vertexAttribPointer supports a byte offset into an already uploaded
@@ -240,6 +240,16 @@ function requiresFullDraw(ranges: Range[], count: number): boolean {
   return ranges.length > 48 || ranges.reduce((n, r) => n + r.end - r.start, 0) > count * 0.75;
 }
 
+// Retain the single-draw budget for wide views. Invisible outer runs can
+// still be omitted without splitting, reordering or copying any instances.
+function limitDraws(ranges: Range[], count: number): Range[] {
+  if (ranges.length > 1 && requiresFullDraw(ranges, count)) {
+    ranges[0].end = ranges[ranges.length - 1].end;
+    ranges.length = 1;
+  }
+  return ranges;
+}
+
 export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
   if (installed.has(renderer)) return;
   installed.add(renderer);
@@ -263,9 +273,14 @@ export function installGroundDrawCullingV383(renderer: WebGLRenderer): void {
     if (!layout) return draw(camera, scene, geometry, material, mesh, group);
     const ranges = visibleRanges(layout, camera, mesh);
     const count = mesh.count;
-    if (requiresFullDraw(ranges, count))
-      return draw(camera, scene, geometry, material, mesh, group);
     if (!ranges.length) return;
+    if (ranges.length === 1 && ranges[0].start === 0) {
+      // A prefix uses the ordinary instance and colour bindings directly.
+      if (ranges[0].end === count) return draw(camera, scene, geometry, material, mesh, group);
+      mesh.count = ranges[0].end;
+      try { return draw(camera, scene, geometry, material, mesh, group); }
+      finally { mesh.count = count; }
+    }
     const matrix = mesh.instanceMatrix, color = mesh.instanceColor;
     if (!canBind(matrix) || color && !canBind(color)) return draw(camera, scene, geometry, material, mesh, group);
     bindStride(matrix);

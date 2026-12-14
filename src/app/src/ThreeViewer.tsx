@@ -126,7 +126,7 @@ import { createVisibleArrivalRoads } from "./visibleArrivalRoads";
 import { compactStaticGeometry, compactStaticGeometrySteps } from "./compactStaticGeometry";
 import { queueOpeningShaderProgramsV383, queueOpeningSmaaProgramsV383 } from "./openingShaderProgramsV383";
 import { installGroundDrawCullingV383, prepareGroundDrawRangesV383 } from "./groundDrawRangesV383";
-import { installDistrictDrawCullingV383 } from "./districtDrawCullingV383";
+import { installDistrictDrawCullingV383, prepareParkLawnDraws } from "./districtDrawCullingV383";
 import { parkAttachedWorldBuffers, parkOpeningWorldBuffers, parkStaticInstancesSteps } from "./losslessStaticStorage";
 import {collectFirstUploadParkingV323,type FirstUploadParkingV323} from "./firstUploadParkingV323";
 import {createFirstUploadScheduleV323,type FirstUploadScheduleV323} from "./firstUploadScheduleV323";
@@ -2535,6 +2535,10 @@ function parkCompletedGeometry(runtime: Runtime, root: Object3D, instances = fal
         const task = queue.roots.shift()!;
         const isCancelled = () => !task.root.parent || runtime.disposed || runtime.loadSignal.aborted;
         try {
+          // Streamed parks are already on screen. Prepare their bounds while
+          // their CPU geometry is still resident, before lossless parking.
+          if (!isCancelled() && String(task.root.userData.progressiveWorldBatchId ?? "").startsWith("surface-parks-"))
+            await completeCooperatively(prepareParkLawnDraws(task.root), {yieldTask: yieldConstruction, isCancelled, budgetMs: 4});
           // A camera turn may have already retired this complete chunk.
           if (!isCancelled()) await parkAttachedWorldBuffers(task.root,
             task.root.userData.progressiveWorldBatch === true, task.instances,
@@ -5974,6 +5978,8 @@ function ensureIsoWorld(
         yield*governmentV323.prepareWilhelmHousingRuntimePreviousV324Steps(isoWorld,false,governmentSwapHooksV321(runtime,isoWorld));
         yield*governmentV323.prepareWilhelmStreetFrontsRuntimePreviousV325Steps(isoWorld,false,governmentSwapHooksV321(runtime,isoWorld));
         provisionalGovernmentV321=yield*preparePublicOfficesV322Steps(runtime,isoWorld,{sourcePrisms:prisms.buildings,voxels:ground??undefined,native:false,mobileLike:runtime.coarsePointer},governmentV323);
+        // A non-streamed desktop city already owns its final, resident lawn.
+        yield* prepareParkLawnDraws(isoWorld);
         // The first GPU pass needs these exact original arrays. Park every
         // other field now; avoid deflating then immediately inflating this
         // camera subset before its first upload. Gallery arrival retains its

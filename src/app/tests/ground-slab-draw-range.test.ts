@@ -45,3 +45,35 @@ test("spatial slab bounds retain all intersecting original instances across came
     expect(slabs.count).toBe(count); expect(geometry.getAttribute("instanceMatrix")).toBeUndefined();
   }
 });
+
+test("a wide single draw keeps its original instance envelope and restores bindings on failure", () => {
+  const count = 8192, geo = new BoxGeometry(), material = new MeshBasicMaterial();
+  const mesh = new InstancedMesh(geo, material, count);
+  mesh.name = "Voxel ground runs";
+  const camera = new PerspectiveCamera(45, 1, .1, 200);
+  const scene = new Scene(), transform = new Matrix4();
+  const calls: [number, number][] = [];
+  let interrupted = false;
+  const renderer = {renderBufferDirect() {
+    const attribute = geo.getAttribute("instanceMatrix") as InterleavedBufferAttribute | undefined;
+    calls.push([(attribute?.offset ?? 0) / 16, mesh.count]);
+    if (interrupted) throw Error("context lost");
+  }} as unknown as WebGLRenderer;
+  installGroundDrawCullingV383(renderer);
+  for (const first of [512, 0]) {
+    for (let i = 0; i < count; i++) {
+      const visible = i >= first && i < count - 512 && (i < 3584 || i >= 4096);
+      mesh.setMatrixAt(i, transform.makeTranslation(visible ? 0 : 800, 0, -20));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    const draw = () => renderer.renderBufferDirect(camera, scene, geo, material, mesh, geo.groups[0]);
+    calls.length = 0;
+    draw();
+    expect(calls).toEqual([[first, count - 512 - first]]);
+    interrupted = true;
+    expect(draw).toThrow("context lost");
+    expect(mesh.count).toBe(count);
+    expect(geo.getAttribute("instanceMatrix")).toBeUndefined();
+    interrupted = false;
+  }
+});

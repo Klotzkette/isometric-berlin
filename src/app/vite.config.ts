@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { drawnRoofCoordinates } from "./drawnRoofCoordinates";
 import { districtRecipeAssets } from "./districtRecipeAssets";
 import { nativeRoofRows } from "./nativeRoofRows";
 import { networkPacketAssets } from "./networkPacketAssets";
@@ -130,7 +131,7 @@ function startupBudget(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [nativeRoofRows(), districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget()],
+  plugins: [drawnRoofCoordinates(), nativeRoofRows(), districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget()],
   worker: { plugins: () => [losslessRestoredRoadSurfacesV346(), losslessJsonData(), progressiveWorkerBudget()] },
   build: {
     sourcemap: false,

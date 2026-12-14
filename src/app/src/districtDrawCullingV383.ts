@@ -2,7 +2,7 @@ import {
   BufferAttribute, Frustum, InterleavedBufferAttribute, Matrix4, type BufferGeometry, type Camera, type GeometryGroup,
   type LineBasicMaterial, type LineSegments, type Material, type Mesh, type Object3D, type WebGLRenderer,
 } from "three";
-import {staticStorageInfo} from "./losslessStaticStorage";
+import {isParkedStaticStorageV321, staticStorageInfo} from "./losslessStaticStorage";
 import {inkLineViewBias} from "./inkDrawVisibility";
 import {groundRangeShaderSafeV383} from "./groundRangeShaderProvenanceV383";
 
@@ -26,6 +26,8 @@ type PartialMesh = Material & {wireframe?: boolean; displacementMap?: unknown};
 type Position = BufferAttribute | InterleavedBufferAttribute;
 const positionStorage = (position: Position) =>
   position instanceof InterleavedBufferAttribute ? position.data : position;
+const LAWN = "smooth parkland lawns";
+const lawnBounds = new WeakMap<BufferGeometry, IndexedBounds>();
 const packedTiles = new WeakMap<BufferGeometry, {size: 2 | 3; bounds: IndexedBounds}>();
 
 function supportedMesh(object: Object3D, material: PartialMesh, geometry: BufferGeometry) {
@@ -56,7 +58,7 @@ class IndexedBounds {
   private lastReversed = false;
   private count = 0;
 
-  constructor(position: Position, index: BufferAttribute | null) {
+  constructor(position: Position, index: BufferAttribute | null, private readonly blockSize = BLOCK) {
     const storage = positionStorage(position);
     this.positionVersion = storage.version;
     this.indexVersion = index?.version ?? -1;
@@ -65,14 +67,14 @@ class IndexedBounds {
     this.positionCount = position.count;
     this.primitiveCount = index?.count ?? position.count;
     this.stride = position instanceof InterleavedBufferAttribute ? position.data.stride : 3;
-    this.boxes = new Float32Array(Math.ceil(this.primitiveCount / BLOCK) * 6);
+    this.boxes = new Float32Array(Math.ceil(this.primitiveCount / this.blockSize) * 6);
   }
 
   *build(position: Position, index: BufferAttribute | null, margin: number): Generator<void> {
-    const xyz = position.array, indices = index?.array;
-    for (let start = 0, k = 0; start < this.primitiveCount; start += BLOCK, k += 6) {
+    const xyz = position.array, indices = index?.array, blockSize = this.blockSize;
+    for (let start = 0, k = 0; start < this.primitiveCount; start += blockSize, k += 6) {
       let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-      const end = Math.min(start + BLOCK, this.primitiveCount);
+      const end = Math.min(start + blockSize, this.primitiveCount);
       for (let i = start; i < end; i++) {
         const vertex = this.stride * (indices ? indices[i] : i);
         const x = xyz[vertex], y = xyz[vertex + 1], z = xyz[vertex + 2];
@@ -105,10 +107,10 @@ class IndexedBounds {
     this.lastCoordinateSystem = camera.coordinateSystem;
     this.lastReversed = camera.reversedDepth;
     frustum.setFromProjectionMatrix(matrix, camera.coordinateSystem, camera.reversedDepth);
-    const boxes=this.boxes, gaps=MAX_CALLS-1;
+    const boxes=this.boxes, gaps=MAX_CALLS-1, blockSize=this.blockSize;
     this.gapSize.fill(0);
     let first=-1, previousEnd=-1;
-    for (let block=Math.floor(start/BLOCK); block*BLOCK<end; block++) {
+    for (let block=Math.floor(start/blockSize); block*blockSize<end; block++) {
       const offset=block*6;
       let visible=true;
       for (const plane of frustum.planes) {
@@ -117,7 +119,7 @@ class IndexedBounds {
             z*boxes[offset+(z<0?2:5)] + plane.constant < 0) { visible=false; break; }
       }
       if (!visible) continue;
-      const begin=Math.max(start,block*BLOCK);
+      const begin=Math.max(start,block*blockSize);
       if (first<0) first=begin;
       if (previousEnd>=0 && begin>previousEnd) {
         // Keep the seven largest interior gaps, in source order. A missed
@@ -129,7 +131,7 @@ class IndexedBounds {
           this.gapStart[slot]=previousEnd; this.gapEnd[slot]=begin; this.gapSize[slot]=size;
         }
       }
-      previousEnd=Math.min(end,(block+1)*BLOCK);
+      previousEnd=Math.min(end,(block+1)*blockSize);
     }
     this.count=0;
     if (first<0) return 0;
@@ -146,7 +148,7 @@ class IndexedBounds {
     }
     // One ordinary draw is cheaper than splitting a skyline-wide view.
     if (this.count>1 && kept>(end-start)*.78) {
-      this.ranges[0]=start; this.ranges[1]=end-start; this.count=1;
+      this.ranges[0]=first; this.ranges[1]=previousEnd-first; this.count=1;
     }
     return this.count;
   }
@@ -168,6 +170,28 @@ export function* registerPackedSurroundingDraws(geometry: BufferGeometry, size: 
   return bounds.boxes.byteLength;
 }
 
+/** Build from the final draped positions, after all local park and path cuts.
+ * Publish atomically. During preparation and after mutations, use the normal draw. */
+export function* prepareParkLawnDraws(root: Object3D): Generator<void> {
+  const mesh = root.getObjectByName(LAWN) as Mesh | undefined;
+  if (!mesh?.isMesh || mesh.parent?.name !== "smooth OSM water and parkland") return;
+  const geometry = mesh.geometry, position = geometry.getAttribute("position"), index = geometry.index;
+  if (!index || index.itemSize !== 1 || index.count < 150_000 || index.count % 3 ||
+      !position || position.itemSize !== 3 || position.normalized ||
+      (position instanceof InterleavedBufferAttribute && position.offset !== 0) ||
+      isParkedStaticStorageV321(positionStorage(position)) || isParkedStaticStorageV321(index) ||
+      !(position.array instanceof Float32Array) ||
+      !(index.array instanceof Uint16Array || index.array instanceof Uint32Array) ||
+      lawnBounds.get(geometry)?.matches(position, index)) return;
+  // At most 3,072 six-float boxes (72 KiB) for a citywide lawn. Use larger
+  // blocks than a street tile: the lawn alone can contain 1.6 million faces.
+  const blockSize = 3 * Math.max(768, Math.ceil(index.count / (3 * 3072)));
+  const bounds = new IndexedBounds(position, index, blockSize);
+  yield* bounds.build(position, index, .125);
+  if (geometry.getAttribute("position") === position && geometry.index === index && bounds.matches(position, index))
+    lawnBounds.set(geometry, bounds);
+}
+
 /** Refine the normal Three.js draw without changing its geometry, render list,
  * shader, attributes or material callbacks. Its drawRange (including a zero-count
  * prewarm) and material group remain authoritative. Unsupported paths pass through. */
@@ -180,7 +204,8 @@ export function installDistrictDrawCullingV383(renderer: WebGLRenderer): () => v
   const partial: GeometryGroup={start:0,count:0,materialIndex:0};
   const wrapped: WebGLRenderer["renderBufferDirect"]=function(camera,scene,geometry,material,object,group) {
     const packed = packedTiles.get(geometry);
-    const size = packed?.size ?? (object && verticesPerPrimitive.get(object.name));
+    const lawn = object?.name === LAWN ? lawnBounds.get(geometry) : undefined;
+    const size = packed?.size ?? (lawn ? 3 : object && verticesPerPrimitive.get(object.name));
     if (!size) return original.call(renderer,camera,scene,geometry,material,object,group);
     let viewBias = 0;
     if (size === 2) {
@@ -192,12 +217,12 @@ export function installDistrictDrawCullingV383(renderer: WebGLRenderer): () => v
       }
       viewBias = bias;
     } else if (!supportedMesh(object,material,geometry) ||
-        ((packed || cityBodies.has(object.name)) && !groundRangeShaderSafeV383(material))) {
+        ((packed || lawn || cityBodies.has(object.name)) && !groundRangeShaderSafeV383(material))) {
       return original.call(renderer,camera,scene,geometry,material,object,group);
     }
     const p=geometry.getAttribute("position"), idx=geometry.index;
-    if ((!packed && !(p instanceof BufferAttribute)) || !p || p.itemSize!==3 ||
-        (packed && (p.normalized || (p instanceof InterleavedBufferAttribute && p.offset!==0))) ||
+    if ((!packed && !lawn && !(p instanceof BufferAttribute)) || !p || p.itemSize!==3 ||
+        ((packed || lawn) && (p.normalized || (p instanceof InterleavedBufferAttribute && p.offset!==0))) ||
         (idx && idx.itemSize!==1)) {
       return original.call(renderer,camera,scene,geometry,material,object,group);
     }
@@ -205,9 +230,9 @@ export function installDistrictDrawCullingV383(renderer: WebGLRenderer): () => v
     const start=Math.max(0,geometry.drawRange.start,group?.start ?? 0);
     const end=Math.min(total,geometry.drawRange.start+geometry.drawRange.count,group?group.start+group.count:Infinity);
     if (end-start<MIN_INDICES || start%size || end%size) return original.call(renderer,camera,scene,geometry,material,object,group);
-    let map=packed?.bounds ?? cache.get(geometry);
+    let map=packed?.bounds ?? lawn ?? cache.get(geometry);
     if (!map?.matches(p,idx)) {
-      if (packed || !(p.array instanceof Float32Array) || (idx && !(idx.array instanceof Uint16Array || idx.array instanceof Uint32Array)))
+      if (lawn || packed || !(p.array instanceof Float32Array) || (idx && !(idx.array instanceof Uint16Array || idx.array instanceof Uint32Array)))
         return original.call(renderer,camera,scene,geometry,material,object,group);
       map=new IndexedBounds(p,idx);
       for (const _ of map.build(p,idx,.125)) {}

@@ -5,7 +5,8 @@ import {
   OrthographicCamera, PerspectiveCamera, Scene, Vector3, type GeometryGroup, type WebGLRenderer,
 } from "three";
 import {isParkedStaticStorageV321, parkStaticAttribute} from "../src/losslessStaticStorage";
-import {installDistrictDrawCullingV383, registerPackedSurroundingDraws} from "../src/districtDrawCullingV383";
+import {installDistrictDrawCullingV383, prepareParkLawnDraws, registerPackedSurroundingDraws} from "../src/districtDrawCullingV383";
+import {bindGroundFinishV348, markGroundFinishV348} from "../src/GroundFinishV348";
 import {stabilizeInkLineMaterial} from "../src/ThreeViewer";
 
 const positions = new Float32Array(24 * 400 * 9);
@@ -245,4 +246,89 @@ test("kerb and marking lines retain complete original pairs, including ink lifte
       expect(draw()).toEqual([[group.start, group.count]]);
     } finally { dispose(); }
   }
+});
+
+test("a wide district material group retains visible blocks in a single trimmed draw", () => {
+  const block = 576, blocks = 64;
+  const geometry = new BufferGeometry(), material = new MeshBasicMaterial();
+  const mesh = new Mesh(geometry, material); mesh.name = "District raised kerbstones";
+  const xyz = new Float32Array(block * blocks * 3);
+  for (let i = 0; i < block * blocks; i++) {
+    const visible = i >= 3 * block && i < 60 * block && (i < 28 * block || i >= 32 * block);
+    xyz.set([visible ? 0 : 1500, i % 2, i % 3], 3 * i);
+  }
+  geometry.setAttribute("position", new BufferAttribute(xyz, 3));
+  const camera = new OrthographicCamera(-16, 16, 16, -16, .1, 200);
+  const target = new Vector3().applyMatrix4(mesh.matrixWorld);
+  camera.position.copy(target).add(new Vector3(0, 40, 10)); camera.lookAt(target);
+  const group = {start: 3, count: block * 62, materialIndex: 4};
+  const calls: number[][] = [];
+  const renderer = {renderBufferDirect(_c, _s, _g, _m, _o, submitted) {
+    calls.push([submitted.start, submitted.count, submitted.materialIndex]);
+  }} as WebGLRenderer;
+  const dispose = installDistrictDrawCullingV383(renderer);
+  camera.updateMatrixWorld(true);
+  try {
+    renderer.renderBufferDirect(camera, new Scene(), geometry, mesh.material, mesh, group);
+    expect(calls).toEqual([[3 * block, 57 * block, group.materialIndex]]);
+  } finally { dispose(); }
+});
+
+test("park lawns publish complete bounds, preserve grass shaders and immediately fall back after edits", () => {
+  const block = 768 * 3, blocks = 80, scene = new Scene(), owner = new Group();
+  owner.name = "smooth OSM water and parkland";
+  const geometry = new BufferGeometry(), material = new MeshBasicMaterial();
+  const mesh = new Mesh(geometry, material); mesh.name = "smooth parkland lawns";
+  const points = new Float32Array(9 * blocks), indices = new Uint32Array(block * blocks);
+  for (let b = 0; b < blocks; b++) {
+    const x = (b % 4) * 100;
+    points.set([x, 0, 0, x + 1, 0, 0, x, 0, 1], b * 9);
+    for (let i = 0; i < block; i++) indices[b * block + i] = 3 * b + i % 3;
+  }
+  const position = new BufferAttribute(points, 3), index = new BufferAttribute(indices, 1);
+  geometry.setAttribute("position", position); geometry.setIndex(index);
+  scene.add(owner); owner.add(mesh); owner.rotation.y = .3; scene.updateMatrixWorld(true);
+  markGroundFinishV348(mesh, "grass"); bindGroundFinishV348(scene);
+  let calls: [number, number][] = [];
+  const renderer = {renderBufferDirect(_c, _s, _g, _m, _o, group) {
+    calls.push(group ? [group.start, group.count] : [0, indices.length]);
+  }} as WebGLRenderer;
+  const dispose = installDistrictDrawCullingV383(renderer);
+  const camera = new PerspectiveCamera(35, 1.6, .25, 60000);
+  const draw = () => {
+    calls = [];
+    renderer.renderBufferDirect(camera, scene, geometry, material, mesh, null!);
+    return calls;
+  };
+  const full = [[0, indices.length]];
+  try {
+    const prepare = prepareParkLawnDraws(owner);
+    expect(prepare.next().done).toBeFalse();
+    expect(draw()).toEqual(full);
+    for (const _ of prepare) {}
+    for (const x of [0, 100, 200]) {
+      const centre = new Vector3(x, 0, 0).applyMatrix4(mesh.matrixWorld);
+      camera.position.copy(centre).add(new Vector3(0, 12, 4)); camera.lookAt(centre); camera.updateMatrixWorld();
+      const clipped = draw(), visible = Math.round(x / 100);
+      expect(clipped.length).toBeLessThanOrEqual(8);
+      expect(clipped.reduce((n, [, count]) => n + count, 0)).toBeLessThan(indices.length);
+      for (let b = visible; b < blocks; b += 4)
+        expect(clipped.some(([start, n]) => start <= b * block && start + n >= (b + 1) * block)).toBeTrue();
+    }
+    const original = material.onBeforeCompile;
+    material.onBeforeCompile = shader => { shader.vertexShader += "/* displaced grass */"; };
+    expect(draw()).toEqual(full);
+    material.onBeforeCompile = original;
+    index.needsUpdate = true;
+    expect(draw()).toEqual(full);
+    const interrupted = prepareParkLawnDraws(owner);
+    expect(interrupted.next().done).toBeFalse();
+    position.needsUpdate = true;
+    for (const _ of interrupted) {}
+    expect(draw()).toEqual(full);
+    for (const _ of prepareParkLawnDraws(owner)) {}
+    expect(draw()).not.toEqual(full);
+    expect(geometry.index).toBe(index); expect(geometry.getAttribute("position")).toBe(position);
+    expect(geometry.drawRange).toEqual({start: 0, count: Infinity});
+  } finally { dispose(); }
 });

@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import packed from "../src/data/altMitteRoofStorageV198.json";
-import { decodeLosslessRoofCoordinates } from "../src/losslessRoofCoordinates";
+import { gzipSync } from "node:zlib";
+import { packDrawnRoofCoordinates } from "../drawnRoofCoordinates";
+import { decodeLosslessRoofCoordinates, decodeMillimetreRoofCoordinates } from "../src/losslessRoofCoordinates";
 import { createAltMitteV169NavigationIndex } from "../src/altMitteV169NavigationIndex";
 
 test("all 75,029 retained roof triangles survive the packed store bit for bit", async () => {
@@ -36,4 +38,27 @@ test("packed decoder rejects invalid layout and truncated declared buffers", () 
   expect(() => decodeLosslessRoofCoordinates({ ...packed, format: "other" })).toThrow();
   expect(() => decodeLosslessRoofCoordinates({ ...packed, triangles: packed.triangles + 1 })).toThrow();
   expect(() => decodeLosslessRoofCoordinates({ ...packed, triangles: packed.triangles + 1, bytes: packed.bytes + 72 })).toThrow();
+});
+
+test("the production millimetre representation restores every source bit in order", () => {
+  const encoded = packDrawnRoofCoordinates(packed);
+  expect(encoded).toBeDefined();
+  const actual = decodeMillimetreRoofCoordinates(encoded!, packed.triangles);
+  expect(createHash("sha256").update(new Uint8Array(actual.buffer)).digest("hex")).toBe(packed.sha256);
+  expect(encoded!.length).toBeLessThan(packed.gzip.length);
+  expect(() => decodeMillimetreRoofCoordinates(encoded!, packed.triangles + 1)).toThrow();
+});
+
+test("future roofs outside the exact compact domain retain the original reader", () => {
+  const raw = Buffer.alloc(9 * 8);
+  const encode = (x: number) => {
+    raw.writeDoubleLE(x, 0);
+    return packDrawnRoofCoordinates({
+      ...packed, triangles: 1, bytes: raw.length, gzip: gzipSync(raw).toString("base64"),
+    });
+  };
+  for (const x of [-0, 0.0001, -8388.609, 8388.608, Infinity, NaN]) expect(encode(x)).toBeUndefined();
+  for (const x of [0, -8388.608, 8388.607, 0.001, -0.001]) {
+    expect(Object.is(decodeMillimetreRoofCoordinates(encode(x)!, 1)[0], x)).toBeTrue();
+  }
 });

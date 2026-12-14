@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.282
+
+- In desktop views, cull off-camera sections of the original park lawn. The renderer keeps each visible triangle in source order and falls back to the full draw while bounds are being prepared or when the geometry or shader changes.
+- Skip off-camera runs at the ends of building, ground and district batches even when the middle of the batch uses a single draw. Reuse unchanged contour ordering when another district arrives.
+- Pack the surveyed Alt-Mitte roof coordinates in exact millimetres whenever every original double can be reconstructed. Expand the coordinates on first use and index the 75,029 roofs with numeric cell keys.
+- Write facade transforms directly to the final instance buffers and reuse consecutive palette conversions. The drawn and block versions retain the exact matrix and colour bytes.
+
 ## 1.0.281
 
 - Listen for worker message decoding failures through the browser event listener API. On browsers that do not implement a worker property for this event, the city can now resume missing detail work after the same bounded wait.
