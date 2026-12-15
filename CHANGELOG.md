@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.283
+
+- Restore surveyed window and entrance patterns when switching to Schwellentraum or Minecraft. Filter thin piers across repeating bays and refine recessed window heads and sills using the existing facade geometry. Keep the title clear of the controls on laptop screens.
+- Store six West Zoo packets, the northern rail approaches and the district kerbs more compactly. Decode the original attribute bytes and exact kerb coordinates with the existing bounded decoders.
+- Reuse terrain relief calculations within a capped scratch buffer. Widen ground runs only when needed. Compute unit-box bounds from the original GPU matrices in one pass and skip impossible polygon checks at the musical instrument museum.
+- Use compact bounds for ground and building batches. Skip additional off-camera groups of facades, vegetation and transport infrastructure with a full-draw fallback. Keep the original viewing distance, geometry, six modes and 93 tour stops.
+
 ## 1.0.282
 
 - In desktop views, cull off-camera sections of the original park lawn. The renderer keeps each visible triangle in source order and falls back to the full draw while bounds are being prepared or when the geometry or shader changes.

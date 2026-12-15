@@ -1,3 +1,4 @@
+import { setUnitBoxInstanceBounds } from "./unitBoxInstanceBounds";
 import {
   BoxGeometry, BufferGeometry, CircleGeometry, Color, Float32BufferAttribute,
   Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, RingGeometry,
@@ -97,7 +98,30 @@ function addQuad(builder: Builder, points: Triple[], color: number, normal: Trip
 function plan(payload: { buildings: readonly PrismBuilding[] } | undefined, options: MuseumLenneOptions) {
   const parts = selected(payload), walls = museumLenneWalls(payload), blocks: MuseumLenneBlock[] = [], curved = createBuilder();
   const minecraft = !!options.minecraft, mobile = minecraft && !!options.mobileLike, voxel = makeVoxelSampler(options.voxels);
-  const occupied = (sourceId: string, p: Triple) => parts.some(q => q.id !== sourceId && q.id !== MUSIC_MUSEUM_ENTRANCE_ID && p[1] >= q.y0_dm / 10 && p[1] < (MUSIC_MUSEUM_IDS.has(q.id) ? musicMuseumPartRoofHeightAt(q.id,p[0],p[2]) ?? -Infinity : (q.y0_dm + q.h_dm) / 10) && museumLennePrismContains(q, p[0], p[2]));
+  // Every facade member tests the same set of neighbouring solids. Reject
+  // disjoint footprints in source decimetres before the roof and hole queries.
+  const neighbours = parts.filter(part => part.id !== MUSIC_MUSEUM_ENTRANCE_ID).map(part => {
+    let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+    for (const [x, z] of part.ring) {
+      west = Math.min(west, x);
+      north = Math.min(north, z);
+      east = Math.max(east, x);
+      south = Math.max(south, z);
+    }
+    return { part, west, north, east, south };
+  });
+  const occupied = (sourceId: string, [x, y, z]: Triple) => {
+    const xDm = x * 10, zDm = z * 10;
+    for (const { part, west, north, east, south } of neighbours) {
+      if (xDm < west || xDm > east || zDm < north || zDm > south ||
+          part.id === sourceId || y < part.y0_dm / 10) continue;
+      const roof = MUSIC_MUSEUM_IDS.has(part.id)
+        ? musicMuseumPartRoofHeightAt(part.id, x, z) ?? -Infinity
+        : (part.y0_dm + part.h_dm) / 10;
+      if (y < roof && museumLennePrismContains(part, x, z)) return true;
+    }
+    return false;
+  };
   const emit = (w: MuseumLenneWall, u: number, y: number, width: number, height: number, depth: number, out: number, color: number, role: string, visible = true) => {
     if (width <= 0 || height <= 0 || (visible && occupied(w.part.id, at(w, u, y, .2)))) return;
     if (minecraft && !MUSIC_MUSEUM_IDS.has(w.part.id)) {
@@ -265,7 +289,7 @@ export function createMuseumLenneArchitecture(payload?: { buildings: readonly Pr
   const mesh = new InstancedMesh(geometry, day, blocks.length), matrix = new Matrix4(), scale = new Vector3(), color = new Color();
   blocks.forEach((b,i) => { matrix.makeRotationY(b.yaw).scale(scale.set(...b.size)).setPosition(...b.position); mesh.setMatrixAt(i,matrix); mesh.setColorAt(i,color.setHex(b.color)); });
   mesh.name = `${root.name} facade blocks`; mesh.userData.dayMaterial = day; mesh.userData.nightMaterial = night;
-  mesh.computeBoundingBox(); mesh.computeBoundingSphere(); root.add(mesh);
+  setUnitBoxInstanceBounds(mesh); root.add(mesh);
   const details = finishDrawnGroup(curved, { name: "Museum shaped rooflights and oval glazing" }); if (details) root.add(details);
   root.userData.sourceIds = parts.map(p => p.id); root.userData.profile = MUSIC_MUSEUM_PROFILE;
   root.userData.textureFree = true; root.userData.staticAllModes = true;

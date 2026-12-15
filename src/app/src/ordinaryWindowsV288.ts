@@ -54,7 +54,13 @@ export function bindOrdinaryWindowFinish(mesh: Mesh, material: Material | Materi
     previous.call(this,shader,renderer);
     shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", `#include <color_vertex>
 #ifdef USE_COLOR
- if (position.z == 0.024) vColor.rgb += sign(position.y) * vec3(${glassDelta});
+ if (position.z == 0.024) {
+   vColor.rgb += sign(position.y) * vec3(${glassDelta});
+ } else if (position.z == 0.012) {
+   // The existing reveal lies between the plaster surround and the glass.
+   // Darken the recessed head while the lower return catches diffuse light.
+   vColor.rgb *= 1.0 - 0.24 * sign(position.y);
+ }
 #endif`);
   };
   material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395";

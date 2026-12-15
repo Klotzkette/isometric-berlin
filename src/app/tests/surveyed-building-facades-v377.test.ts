@@ -1,7 +1,14 @@
 import { expect, test } from "bun:test";
 import { surroundingPacketFingerprint } from "../src/surroundingPacketFingerprint";
 import type { SurroundingCityChunk } from "../src/SurroundingCityGeometry";
-import { Box3, Color, FrontSide, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
+import {
+  Box3, Color, FrontSide, Group, type Material, MeshBasicMaterial, MeshStandardMaterial,
+  MeshToonMaterial, ShaderLib, Vector3, type WebGLRenderer,
+} from "three";
+import { schwellenraumMaterialFor } from "../src/visual-modes/schwellenraum/materialGrade";
+import {
+  createMinecraftMaterialState, disposeMinecraftMaterialState, setMinecraftMaterialPresentation,
+} from "../src/visual-modes/minecraft/materialMode";
 import {
   createSurveyedBuildingFacadesV377, verifiedSplitFacadePacketV377, type FacadeCatalogV377,
 } from "../src/surveyedBuildingFacadesV377";
@@ -17,6 +24,47 @@ const fixture: FacadeCatalogV377 = { profiles: [profile, []], tiles: {
   ] }],
 } };
 const owners = new Set(["wing", "vox"]);
+
+function compileFacade(material: Material) {
+  const source = material instanceof MeshToonMaterial ? ShaderLib.toon :
+    material instanceof MeshStandardMaterial ? ShaderLib.standard : ShaderLib.basic;
+  const shader = { ...source } as Parameters<Material["onBeforeCompile"]>[0];
+  material.onBeforeCompile(shader, {} as WebGLRenderer);
+  return shader;
+}
+
+test("the observed window grid survives Schwellenraum grading and the block-world toon conversion", () => {
+  const drawn = createSurveyedBuildingFacadesV377("west", false, [0, 0, 0], owners, fixture)!;
+  const native = createSurveyedBuildingFacadesV377("west", true, [0, 0, 0], owners, fixture)!;
+  const grade = schwellenraumMaterialFor(drawn, drawn.userData.dayMaterial);
+  const state = createMinecraftMaterialState();
+  const original = native.material;
+  setMinecraftMaterialPresentation(native, state, true);
+  const toon = native.material;
+  if (!(toon instanceof MeshToonMaterial)) throw new Error("Missing surveyed toon replacement");
+  expect(compileFacade(grade).fragmentShader).toContain("schwellenraumLuma");
+  expect(grade.customProgramCacheKey()).toContain("surveyed-facade-v377-drawn");
+  expect(toon.customProgramCacheKey()).toContain("surveyed-facade-v377-native");
+  for (const material of [drawn.userData.dayMaterial, drawn.userData.nightMaterial, grade, toon]) {
+    const shader = compileFacade(material);
+    expect(shader.vertexShader.match(/vFacadeUv = facadeUv/g)).toHaveLength(1);
+    expect(shader.fragmentShader.match(/diffuseColor.a \*= edge.x \* edge.y/g)).toHaveLength(1);
+  }
+  setMinecraftMaterialPresentation(native, state, false);
+  expect(native.material).toBe(original);
+  disposeMinecraftMaterialState(state);
+});
+
+test("copied labels, unregistered clones and disposed surveys cannot lend another material a window mask", () => {
+  const drawn = createSurveyedBuildingFacadesV377("west", false, [0, 0, 0], owners, fixture)!;
+  const source = drawn.userData.dayMaterial as Material;
+  const copy = source.clone();
+  copy.onBeforeCompile = source.onBeforeCompile;
+  copy.customProgramCacheKey = source.customProgramCacheKey;
+  expect(compileFacade(schwellenraumMaterialFor(new Group(), copy)).vertexShader).not.toContain("vFacadeUv");
+  source.dispose();
+  expect(compileFacade(schwellenraumMaterialFor(new Group(), source)).vertexShader).not.toContain("vFacadeUv");
+});
 
 test("a sloped frontage in plan has outward normals, correct roof clearance and continuous bays", () => {
   const root = createSurveyedBuildingFacadesV377("west", false, [200, 10, 150], owners, fixture)!;

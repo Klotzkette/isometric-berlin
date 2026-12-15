@@ -1,3 +1,4 @@
+import { setUnitBoxInstanceBounds } from "./unitBoxInstanceBounds";
 /** Complete finite, source-bound joinery. Existing buildings remain the owners
  * of every wall, roof, courtyard and walking surface. No body is drawn here. */
 import {
@@ -141,7 +142,7 @@ export function* createWilhelmHousingV324Steps(options:WilhelmHousingV324Options
       const grade=schwellenraumMaterialFor(mesh,day);resources.add(grade);
       for(const m of[day,night,grade])m.addEventListener('dispose',()=>{if(!isSceneMaterialProgramRetirementV321(m))invalidate();});
       mesh.addEventListener('dispose',()=>{if(!isSceneInstanceGpuRetirementV309(mesh))invalidate();});
-      mesh.computeBoundingBox();mesh.computeBoundingSphere();yield;
+      setUnitBoxInstanceBounds(mesh);yield;
     }
     primitive.addEventListener('dispose',()=>{if(!isSceneGeometryGpuRetirementV309(primitive))invalidate();});
     root.userData={textureFree:true,fullStaticDetailOnTouch:true,nativeMinecraft:options.native,blockNative:options.native,keepInMinecraft:options.native};

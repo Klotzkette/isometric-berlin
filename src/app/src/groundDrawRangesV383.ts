@@ -48,10 +48,23 @@ const architecture = new Set([
 const signalParts = new Set(["traffic signal poles", "traffic signal heads", "traffic signal lamps", "traffic signal visor hoods v206"]);
 const parkParts = new Set(["Vermessene Baumkronen", "Nadelkronen", "Vermessene Baumstämme"]);
 
-/** Source-order runs in the first park stands and mapped traffic signals are
- * widely separated. Two draws suffice to omit their largest invisible gap. */
+// These multi-site facade batches share source-ordered unit cubes. A block
+// of 64 transforms usually stays on one building or neighbouring storefronts.
+const facadeRuns = new Set([
+  "Source clipped City West facade and garden edge details",
+  "Bounded facade windows, blue glass cube stack and Funkturm decks",
+  "TU aluminium ribbons sandstone arcades and VWS panel window details",
+  "West-square source-clipped facade windows and mullions",
+  "Bounded airport facade divisions and indicative runway dashes",
+]);
+
+/** At most two draws omit the largest invisible gap in a scattered batch,
+ * while preserving source order and the matching colour offsets. */
 function sparseInstanceStand(mesh: InstancedMesh): boolean {
   const parent = mesh.parent;
+  if (facadeRuns.has(mesh.name)) return true;
+  if (parent?.name === "smooth OSM water and parkland") return mesh.name.startsWith("source-backed OSM scrub ");
+  if (parent?.name.startsWith("Bounded BVG U-Bahn accesses V326 ")) return mesh.name.startsWith("BVG source accesses ");
   if (parent?.name === "OSM traffic signals") return signalParts.has(mesh.name);
   if (parent?.parent?.name === "Mitte source trees awaiting the complete park")
     return mesh.name.startsWith("OSM instanced ") || mesh.name.startsWith("Geoportal Berlin ");
@@ -67,9 +80,8 @@ function supportsInstanceRanges(mesh: InstancedMesh): boolean {
     (!mesh.name && mesh.parent?.name === "Southern named-site source architecture and open elevated railway v294");
 }
 
-type Batch = {start: number; end: number; box: Box3};
 type Range = {start: number; end: number};
-type Layout = {batches: Batch[]; batchSize: number; sparse: boolean; matrix: InstancedBufferAttribute; version: number; count: number;
+type Layout = {batches: Float64Array; batchSize: number; sparse: boolean; matrix: InstancedBufferAttribute; version: number; count: number;
   positions: BufferAttribute | InterleavedBufferAttribute; positionVersion: number; offset: number; stride: number; matrixId: object; positionId: object;
   slabs?: Float64Array; projection?: Matrix4; ranges?: Range[]; reversed?: boolean; coordinateSystem?: number};
 const layouts = new WeakMap<InstancedMesh, Layout>();
@@ -86,16 +98,18 @@ export function prepareGroundDrawRangesV383(root: Object3D): void {
 function prepare(mesh: InstancedMesh, sparse = false): Layout | undefined {
   const positions = mesh.geometry.getAttribute("position");
   const verticesPerInstance = mesh.geometry.index?.count ?? positions?.count ?? 0;
-  const batchSize = sparse ? 16 : verticesPerInstance >= 180 ? 8 : 64;
-  if (!positions || positions.itemSize !== 3 || mesh.count < (sparse ? 128 : batchSize === 8 ? 256 : 2048) ||
+  let batchSize = verticesPerInstance >= 180 ? 8 : 64;
+  if (sparse) batchSize = facadeRuns.has(mesh.name) ? 64 : 16;
+  if (!positions || positions.itemSize !== 3 || positions.normalized || mesh.count < (sparse ? 128 : batchSize === 8 ? 256 : 2048) ||
       mesh.geometry.morphAttributes.position?.length) return;
   const matrix = mesh.instanceMatrix;
-  if (matrix.itemSize !== 16 || matrix.meshPerAttribute !== 1) return;
+  if (matrix.itemSize !== 16 || matrix.normalized || matrix.meshPerAttribute !== 1) return;
   const storage = "data" in positions ? positions.data : positions;
   const offset = "data" in positions ? positions.offset : 0, stride = "data" in positions ? positions.data.stride : positions.itemSize;
   const matrixId = staticStorageInfo(matrix).arrayIdentity, positionId = staticStorageInfo(storage).arrayIdentity;
   const previous = layouts.get(mesh);
-  if (previous && previous.sparse === sparse && matrix === previous.matrix && matrix.version === previous.version &&
+  if (previous && previous.sparse === sparse && previous.batchSize === batchSize &&
+      matrix === previous.matrix && matrix.version === previous.version &&
       matrixId === previous.matrixId && positionId === previous.positionId &&
       previous.count === mesh.count && positions === previous.positions && storage.version === previous.positionVersion && previous.offset === offset && previous.stride === stride) return previous;
 
@@ -104,16 +118,17 @@ function prepare(mesh: InstancedMesh, sparse = false): Layout | undefined {
   const c = base.getCenter(new Vector3()), h = base.getSize(new Vector3()).multiplyScalar(0.5);
   const values = matrix.array;
   const ground = mesh.name === "Drawn ground slabs" ? buildGroundSlabEnvelope(values, mesh.count, c, h, batchSize) : undefined;
-  const batches: Batch[] = ground?.batches ?? [];
-  if (!ground) for (let start = 0; start < mesh.count; start += batchSize) {
-    const box = new Box3();
+  // Six original-precision extrema per run replace a record, a Box3 and two
+  // Vector3 objects. The source interval follows directly from the run index.
+  const batches = ground?.batches ?? new Float64Array(6 * Math.ceil(mesh.count / batchSize));
+  if (!ground) for (let start = 0, slot = 0; start < mesh.count; start += batchSize, slot += 6) {
     const end = Math.min(start + batchSize, mesh.count);
     for (let o = start * 16; o < end * 16; o += 16) {
       if (values[o+3] !== 0 || values[o+7] !== 0 || values[o+11] !== 0 || values[o+15] !== 1) return;
     }
     // Walk a short run per axis. The inner loop has no iterators, property
     // dispatch or vector writes, including for the 444k native building columns.
-    for (const [axis, key] of axes) {
+    for (let axis = 0; axis < 3; axis++) {
       let min = Infinity, max = -Infinity;
       for (let o = start * 16; o < end * 16; o += 16) {
         const a = values[o+axis], b = values[o+4+axis], d = values[o+8+axis];
@@ -122,18 +137,28 @@ function prepare(mesh: InstancedMesh, sparse = false): Layout | undefined {
         min = Math.min(min, mid - half);
         max = Math.max(max, mid + half);
       }
-      box.min[key] = min;
-      box.max[key] = max;
+      if (!Number.isFinite(min) || !Number.isFinite(max)) return;
+      // The CPU bounds use doubles while the GPU transforms use floats.
+      batches[slot + axis] = min - 0.05;
+      batches[slot + axis + 3] = max + 0.05;
     }
-    if (!Number.isFinite(box.min.lengthSq() + box.max.lengthSq())) return;
-    // The CPU bounds use doubles while the GPU transforms use floats.
-    batches.push({start, end, box: box.expandByScalar(0.05)});
   }
   const layout = {slabs: ground?.records, batches, batchSize, sparse, matrix, matrixId, positionId, version:matrix.version, count:mesh.count, positions, positionVersion:storage.version, offset, stride};
   layouts.set(mesh, layout);
   return layout;
 }
-const axes = [[0,"x"], [1,"y"], [2,"z"]] as const;
+// Equivalent to Frustum.intersectsBox on the six packed extrema.
+function intersectsBatch(bounds: Float64Array, offset: number): boolean {
+  const planes = frustum.planes;
+  for (let i = 0; i < 6; i++) {
+    const { normal, constant } = planes[i];
+    const x = bounds[offset + (normal.x > 0 ? 3 : 0)];
+    const y = bounds[offset + (normal.y > 0 ? 4 : 1)];
+    const z = bounds[offset + (normal.z > 0 ? 5 : 2)];
+    if (normal.x * x + normal.y * y + normal.z * z + constant < 0) return false;
+  }
+  return true;
+}
 
 const clip = new Matrix4(), frustum = new Frustum();
 // A diagonal view crosses hundreds of separate source rows. Keep the largest
@@ -155,15 +180,16 @@ function boundedColumnRanges(ranges: Range[]): Range[] {
   return joined;
 }
 
-function sparseRanges(batches: Batch[], trianglesPerInstance: number): Range[] {
+function sparseRanges(layout: Layout, trianglesPerInstance: number): Range[] {
+  const { batches, batchSize, count } = layout;
   let first = -1, end = 0, gapStart = 0, gapEnd = 0;
-  for (const batch of batches) {
-    if (!frustum.intersectsBox(batch.box)) continue;
-    if (first < 0) first = batch.start;
-    else if (batch.start - end > gapEnd - gapStart) {
-      gapStart = end; gapEnd = batch.start;
+  for (let slot = 0, start = 0; slot < batches.length; slot += 6, start += batchSize) {
+    if (!intersectsBatch(batches, slot)) continue;
+    if (first < 0) first = start;
+    else if (start - end > gapEnd - gapStart) {
+      gapStart = end; gapEnd = start;
     }
-    end = batch.end;
+    end = Math.min(start + batchSize, count);
   }
   if (first < 0) return [];
   if ((gapEnd - gapStart) * trianglesPerInstance < 3000) return [{start: first, end}];
@@ -180,15 +206,17 @@ function visibleRanges(layout: Layout, camera: Camera, mesh: InstancedMesh) {
   frustum.setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
   if (layout.sparse) {
     const triangles = (mesh.geometry.index?.count ?? layout.positions.count) / 3;
-    return layout.ranges = limitDraws(sparseRanges(layout.batches, triangles), mesh.count);
+    return layout.ranges = limitDraws(sparseRanges(layout, triangles), mesh.count);
   }
   const ranges: Range[] = [];
-  for (const batch of layout.batches) {
-    if (!frustum.intersectsBox(batch.box)) continue;
+  const { batches, batchSize, count } = layout;
+  for (let slot = 0, start = 0; slot < batches.length; slot += 6, start += batchSize) {
+    if (!intersectsBatch(batches, slot)) continue;
+    const end = Math.min(start + batchSize, count);
     const last = ranges[ranges.length - 1];
     // It costs less to submit a short invisible gap than a second draw.
-    if (last && batch.start - last.end <= 3 * layout.batchSize) last.end = batch.end;
-    else ranges.push({start:batch.start, end:batch.end});
+    if (last && start - last.end <= 3 * batchSize) last.end = end;
+    else ranges.push({start, end});
   }
   if (layout.slabs) {
     const narrowed = restrictGroundSlabRanges(ranges, layout.slabs, frustum);

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, test } from "bun:test";
 import { Box3, BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import {
@@ -155,4 +156,20 @@ describe("museum and Tiergarten-facing Lenne architecture", () => {
     for(let x=-94;x<-32;x+=1.7)for(let z=893;z<974;z+=1.9)
       expect(musicMuseumHallColumnContains(x,z)).toBe(museumLennePrismContains(hall,x,z));
   });
+});
+
+test("footprint rejection preserves the surveyed museum blocks, transforms and colours", () => {
+  // Captured from the full v1.0.282 polygon and roof queries.
+  const drawn = "9ae9204ebf26b7b3aa9936b03d057a5b04d5cc056868910b7369c7f84ba869ef";
+  for (const [minecraft, mobileLike, expected] of [
+    [false, false, drawn], [false, true, drawn],
+    [true, false, "857f7931cf32bcd30acb4c242cd0409007b81b11c0cabd5cc0c1045c75e7d9f0"],
+    [true, true, "d20a4812591f5ce2bb51d032ac12df09e0ba154b9d561e2532fc95927ed98f18"],
+  ] as const) {
+    const root = createMuseumLenneArchitecture(prisms, { minecraft, mobileLike, voxels, diagnostics: true });
+    const mesh = root.children[0] as InstancedMesh;
+    const hash = createHash("sha256").update(JSON.stringify(root.userData.blocks))
+      .update(mesh.instanceMatrix.array).update(mesh.instanceColor!.array).digest("hex");
+    expect(hash).toBe(expected);
+  }
 });

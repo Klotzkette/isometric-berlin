@@ -1,3 +1,4 @@
+import { setUnitBoxInstanceBounds } from "./unitBoxInstanceBounds";
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group,
   InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
@@ -46,7 +47,7 @@ function boxes(rows: readonly (readonly number[])[], native: boolean, name: stri
   mesh.count = rows.length;
   mesh.instanceMatrix = new InstancedBufferAttribute(matrices, 16);
   mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
-  mesh.computeBoundingBox(); mesh.computeBoundingSphere();
+  setUnitBoxInstanceBounds(mesh);
   mesh.name = name;
   mesh.userData = { dayMaterial: day, nightMaterial: night, textureFree: true,
     nativeMinecraft: native, blockNative: native };

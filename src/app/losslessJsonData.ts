@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeSurveyFieldV383, surveyLayoutsV383 } from "./losslessSurveyFieldsV383";
 import { packCityMeshField } from "./packCityMeshField";
-import { packStreetSurfaces } from "./packStreetSurfaces";
+import { packSurveyMeshes } from "./packSurveyMeshes";
+import { packStreetKerbs, packStreetSurfaces } from "./packStreetSurfaces";
 import { encodeLosslessBase85 } from "./src/losslessGzipBase85";
 import { LOSSLESS_BASE85_SOURCES_V263 } from "./losslessBase85SourcesV263";
 import { LOSSLESS_EAGER_FIELDS_V270 } from "./losslessEagerFieldsV270";
@@ -558,6 +559,7 @@ export function transformLosslessJsonData(
   for (const [index, [key, value]] of Object.entries(data).entries()) {
     if (requiredFamily && (key === "drawn" || key === "minecraft") && key !== requiredFamily) continue;
     const json = exactJson(value);
+    const surveyMeshes = key === "meshes" ? packSurveyMeshes(sourcePath, source, value) : undefined;
     const field = `__field${index}`;
     const property = `[${JSON.stringify(key)}]`;
     // Explicitly audited construction objects (for example separate drawn/native
@@ -574,7 +576,13 @@ export function transformLosslessJsonData(
       const layout = surveyLayoutsV383[sourceName]?.[key];
       const survey = layout && typeof value === "string" ? encodeSurveyFieldV383(value, layout) : undefined;
       const cityMesh = constructionObject && packCityMeshField(sourceName, key, value, exactJson, pack);
-      if (cityMesh) {
+      const kerbs = key === "curbs_m" && sourcePath === "data/districtStreets.json" && eagerV320.length
+        ? packStreetKerbs(value) : undefined;
+      if (surveyMeshes || kerbs) {
+        decode = `__decodeLosslessGzip(${exactJson(surveyMeshes ?? kerbs)})`;
+        gzipUsed = true;
+        surveyUsed = !base85;
+      } else if (cityMesh) {
         decode = cityMesh;
         gzipUsed = true;
         surveyUsed = !base85;
@@ -638,7 +646,11 @@ export function transformLosslessJsonData(
       // These exact fields were eager literals before v270. Keep a direct,
       // strongly owned value (including named-export identity); only encode
       // its immutable source more compactly. Do not introduce a getter/cache.
-      if (eagerFields.includes(key)) {
+      if (surveyMeshes) {
+        literal = `/* @__PURE__ */ __decodeLosslessGzip(${exactJson(surveyMeshes)})`;
+        gzipUsed = true;
+        surveyUsed = !base85;
+      } else if (eagerFields.includes(key)) {
         if (eagerV319.includes(key)) assertEagerFieldV319(sourcePath, key, json);
         if (eagerV320.includes(key)) assertEagerFieldV320(sourcePath, key, json);
         if (eagerV321.includes(key)) assertEagerFieldV321(sourcePath, key, json);

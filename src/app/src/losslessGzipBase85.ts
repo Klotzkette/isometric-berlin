@@ -1,7 +1,7 @@
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
-import { restoreSurveyField, type PackedSurveyField } from "./losslessSurveyFieldV383";
+import { restoreSurveyField, restoreSurveyMeshes, type PackedSurveyField, type PackedSurveyMeshes } from "./losslessSurveyFieldV383";
 import { releaseScratchBuffer } from "./releaseScratchBuffer";
-import { restoreStreetSurfaces, type PackedStreetSurface } from "./packedStreetSurfaces";
+import { restoreStreetKerbs, restoreStreetSurfaces, type PackedStreetKerbs, type PackedStreetSurface } from "./packedStreetSurfaces";
 
 // Z85's ASCII alphabet needs no quoting escapes in generated JS literals.
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
@@ -75,9 +75,11 @@ export function decodeLosslessBase85(encoded: string): Uint8Array<ArrayBuffer> {
 
 /** Same gzip, parser and temporary-buffer retirement as the existing decoder.
  * Only the source string alphabet differs; caller cache ownership is untouched. */
-export function decodeLosslessGzipJson(encoded: string | PackedSurveyField | readonly PackedStreetSurface[], maxDecodedBytes?: number): unknown {
+export function decodeLosslessGzipJson(encoded: string | PackedSurveyField | PackedSurveyMeshes | PackedStreetKerbs | readonly PackedStreetSurface[], maxDecodedBytes?: number): unknown {
   if (typeof encoded !== "string") {
     if (maxDecodedBytes !== undefined) throw new Error("Expected a bounded gzip string");
+    if ("xyCm" in encoded) return restoreStreetKerbs(encoded);
+    if ("meshRows" in encoded) return restoreSurveyMeshes(encoded);
     // Survey tuples begin with an encoded string. The older street packet
     // is an array of source records and can also be empty.
     return typeof encoded[0] === "string"

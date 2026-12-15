@@ -2,6 +2,7 @@ import {
   BufferAttribute, BufferGeometry, Color, FrontSide, Mesh, MeshBasicMaterial, MeshStandardMaterial,
 } from "three";
 import { surroundingPacketFingerprint } from "./surroundingPacketFingerprint";
+import { rememberSurveyedFacadeMask } from "./surveyedFacadePresentation";
 import type { SurroundingCityChunk } from "./SurroundingCityGeometry";
 import catalog from "./data/surveyedBuildingFacadesV377.json";
 
@@ -35,28 +36,36 @@ const defaultHeight = [.62, .92, .77, .76, .89, 1, .20, 1, 1];
 const fragment = `
   vec2 cellSize = vFacadeSize;
   vec2 sampleWidth = max(fwidth(vFacadeUv), vec2(0.0001));
-  vec2 halfFill = vFacadeDesign.yz * 0.5;
-  vec2 delta = (halfFill - abs(fract(vFacadeUv) - 0.5)) * cellSize;
+  vec2 local = fract(vFacadeUv);
+  vec2 centreDistance = abs(local - 0.5);
+  vec2 fill = vFacadeDesign.yz;
+  vec2 halfFill = fill * 0.5;
+  vec2 delta = (halfFill - centreDistance) * cellSize;
   vec2 footprint = max(sampleWidth * cellSize, vec2(0.001));
-  vec2 edge = smoothstep(-0.5 * footprint, 0.5 * footprint, delta);
-  vec2 unresolved = smoothstep(vec2(0.25), vec2(0.9), sampleWidth);
-  edge = mix(edge, vFacadeDesign.yz, unresolved);
-  if (vFacadeDesign.y > 0.999) edge.x = 1.0;
-  if (vFacadeDesign.z > 0.999) edge.y = 1.0;
+  // Integrate the centred bay plus the neighbour crossed at a repeat seam.
+  // A thin pier cannot cover more than its physical width. At one full cell
+  // or more per pixel the coverage is the measured fill in that direction.
+  vec2 width = min(sampleWidth, vec2(1.0));
+  vec2 reach = 0.5 * (fill + width);
+  vec2 covered = clamp(reach - centreDistance, vec2(0.0), min(width, fill));
+  covered += max(reach + centreDistance - 1.0, vec2(0.0));
+  vec2 edge = min(covered / width, vec2(1.0));
   diffuseColor.a *= edge.x * edge.y;
   float kind = vFacadeDesign.x;
   float borderM = min(0.075, min(cellSize.x * halfFill.x, cellSize.y * halfFill.y) * 0.25);
   vec2 inner = smoothstep(vec2(borderM) - footprint * 0.5, vec2(borderM) + footprint * 0.5, delta);
-  float nearDetail = 1.0 - max(unresolved.x, unresolved.y);
+  float nearDetail = 1.0 - smoothstep(0.25, 0.9, max(sampleWidth.x, sampleWidth.y));
   float frame = (1.0 - inner.x * inner.y) * nearDetail;
-  vec2 local = fract(vFacadeUv);
   if (kind < 1.5 || (kind > 3.5 && kind < 4.5)) {
     vec3 glass = diffuseColor.rgb * mix(0.78, 1.13, mix(0.5, local.y, nearDetail));
-    vec3 trim = mix(diffuseColor.rgb, vec3(0.42, 0.43, 0.41), 0.50);
-    // The profile already counts the observed panes. Retain that rhythm;
-    // only the surveyed cells receive a surround.
-    float sill = frame * (1.0 - smoothstep(0.0, 0.5, local.y));
-    trim *= mix(0.92, 1.12, sill);
+    // Recess shade at the head and jambs, with a lighter lower sill.
+    // Scale to the narrowest opening and fade with the existing pixel filter.
+    vec2 reveal = 1.0 - smoothstep(vec2(borderM), vec2(2.5 * borderM) + 0.5 * footprint, delta);
+    float upper = step(0.5, local.y);
+    glass *= 1.0 - nearDetail * max(0.12 * reveal.x, 0.26 * upper * reveal.y);
+    float sill = (1.0 - upper) * (1.0 - inner.y);
+    vec3 trim = mix(diffuseColor.rgb, vec3(0.42, 0.43, 0.41), 0.45);
+    trim *= mix(0.84, 1.18, sill);
     diffuseColor.rgb = mix(glass, trim, frame);
   } else if (kind < 3.5) {
     float pitch = kind < 2.5 ? 0.18 : 0.38;
@@ -106,6 +115,7 @@ function facadeMaterial(native: boolean, night: boolean) {
       varyings + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + fragment);
   };
   material.customProgramCacheKey = () => native ? "surveyed-facade-v377-native" : "surveyed-facade-v377-drawn";
+  rememberSurveyedFacadeMask(material);
   return material;
 }
 

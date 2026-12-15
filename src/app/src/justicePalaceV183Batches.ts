@@ -1,3 +1,4 @@
+import { setUnitBoxInstanceBounds } from "./unitBoxInstanceBounds";
 import { BoxGeometry, Color, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 
 /** Compact final-count buffers; no maximum-capacity instance allocation. */
@@ -45,6 +46,6 @@ export function justicePalaceV183Boxes(rows: readonly number[][], native = false
   mesh.instanceMatrix = new InstancedBufferAttribute(matrices, 16);
   mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
   mesh.userData = { dayMaterial: day, nightMaterial: night, textureFree: true, blockNative: native, keepInMinecraft: native };
-  mesh.computeBoundingBox(); mesh.computeBoundingSphere();
+  setUnitBoxInstanceBounds(mesh);
   return mesh;
 }

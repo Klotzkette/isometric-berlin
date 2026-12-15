@@ -1,0 +1,93 @@
+{
+  "additions": {
+    "src/app/packSurveyMeshes.ts": "88d8ac41745e5963578245daeddc1feb4a658b1a416118e60194491bc634420b",
+    "src/app/src/surveyedFacadePresentation.ts": "3df2dc5e336f82dba4eabb3794845327d6739a846d3066c1f85d38e962611242",
+    "src/app/src/unitBoxInstanceBounds.ts": "4e39ea5ac719d67b731dda4c8854ec34557a71efc01cba74fcd92f0a3ecacc07"
+  },
+  "changes": {
+    "src/app/losslessJsonData.ts": {
+      "after": "929866a2f0a272086d197be8924fa2f5a2d54a6475afc34c05e188fcd3c29a00",
+      "before": "4947e2b7c79ab59e8d65516419fe6bd3ba221ea2e25c75594c0b6411e0c3d0f7"
+    },
+    "src/app/packStreetSurfaces.ts": {
+      "after": "d659c3e7b073aefb4bd9ec8d68e08d4f3f016493ae28fd0b25c1e537afbb28f3",
+      "before": "3ec76c88c391f4130eb122710419da2a82a6826dd5ce34cffe3bbd6a8247e091"
+    },
+    "src/app/package.json": {
+      "after": "7a5af2384eec731dd416115fa2d17f2edb60a700999c30649744e27c0168e81b",
+      "before": "46c01d11e8df61e4fcca52c11f6e8b6eace6c2a7316368b03de1c15908458728"
+    },
+    "src/app/src/KiezFacadesV209.ts": {
+      "after": "fe0b783ab8d3f9c99d3325a4d7944c39697ba5d1fde37fa46dd3c2f5d3e88627",
+      "before": "d72cccad2605c25d59100a2da31130388c0996a41163c95591b1b78e79f3b654"
+    },
+    "src/app/src/MuseumLenneArchitecture.ts": {
+      "after": "a331884b7480b51118902ec2ac6bc4d6e1215e0124e37665d575e58a8369ba99",
+      "before": "4d107a545c5d2485b39d59663295c778fff611d9b89071cd57255317251b0101"
+    },
+    "src/app/src/WilhelmHousingV324.ts": {
+      "after": "75fe2817796aa01fd4fafc106ba9235e39e6b0c734dcf345efec492cd3636879",
+      "before": "252f93e6ca6fc40a49423da5c3e8fdeb34127cd96b4c442004798de7836f6056"
+    },
+    "src/app/src/WilhelmStreetFrontsV325.ts": {
+      "after": "60bb794841478147cbe7d7b1c4fe44013383d539a9daaefd41e6351f56434d53",
+      "before": "e1ed65c91a08ddb06a16fe140d9aa95c02d12b96d9c2dd6fa40366404c9701af"
+    },
+    "src/app/src/groundDrawRangesV383.ts": {
+      "after": "a7d6dc81a94ad0f6004099eecf72efef5c46e740524f519d5b08a11516199571",
+      "before": "2f771dbaafbefc8acb7067c9c718d6d599189921c97e68909b4639df74e96238"
+    },
+    "src/app/src/groundRunBuffer.ts": {
+      "after": "4be248b6800f5aa4b75bdc97e8180df73621360941a56161bd33be5bea038638",
+      "before": "6cf35907aff57cf84113b3d37cb5e9dc8cf31982304508dbe31218d2f93c6c3e"
+    },
+    "src/app/src/groundSlabDrawRange.ts": {
+      "after": "71a766dfffcd472adfe39dd7d45f78958d95cbc8f4bb7cee393a8c15bfccc821",
+      "before": "afbc8118cb0caa79c068ab2aa1a8906130642f65041d1a3c574d07fbadb822e4"
+    },
+    "src/app/src/justicePalaceV183Batches.ts": {
+      "after": "cdfba503904cc72d21cefbc5b4ea0434cf7c7f9a304233018a855b2183bacb2c",
+      "before": "49c47d5ac86b5df2d9941e7e99d953194bf864a268285426f8df546c0a3b3236"
+    },
+    "src/app/src/losslessGzipBase85.ts": {
+      "after": "dee6ab2b057d0897704525381bde0f86207933498491c79dc31e4f77fa67ed8a",
+      "before": "779cf1ec2bb4eddc681e6837d26fe45c588d37a4bba4f1e25bcbaa0907f690e7"
+    },
+    "src/app/src/losslessSurveyFieldV383.ts": {
+      "after": "c08f76777fd87389ecc02f4f4bbb1131eba802495344d66594364924f34800d9",
+      "before": "81d13af42a0942611cdc7ffd6579160cd9780560a35c878b5705750a79c214b1"
+    },
+    "src/app/src/ordinaryWindowsV288.ts": {
+      "after": "bcdd6a6e1aa1c818d45a0b27ce2342f5a2023f8665e20204dd1187e691687933",
+      "before": "002d911214283a8a6aa763dda0e2854dd9ddb17d330087496aae81d1c59d739f"
+    },
+    "src/app/src/packedStreetSurfaces.ts": {
+      "after": "f52f28167463227d6e80afe26d3356d5f113a37bce2598317074a15715dd24e5",
+      "before": "d653acc3d68848749dfc910380287bbf22ab1951ed0cfebbaa79da94cbfd797a"
+    },
+    "src/app/src/parkReliefGroundRunsV182.ts": {
+      "after": "c0fc64ec7a891f852e1753994814150bd15e3d9e34fc709bcb68b1bbc9b54812",
+      "before": "bb6aefc35e1c7bae25b255da6275fadb281108a4f1d82aa703aff862cd4a8e9d"
+    },
+    "src/app/src/styles.css": {
+      "after": "ba2ac8b8ffec4c22d400ca90b8a946030cb692c1e26fcff452d2eff78399722b",
+      "before": "d0480e9b17c126d709bcf1b5f1fcef70eff888a4084f0de291176764b8ad4dbe"
+    },
+    "src/app/src/surveyedBuildingFacadesV377.ts": {
+      "after": "030dafa6c509cc9ebdd8077de62a4c090c73e51c201dd439dc3647a633f47ff9",
+      "before": "ff45aa6c67b2606b4fcb88b3075e3d5bc21985ac7205a66e59652335c73c1fef"
+    },
+    "src/app/src/terrainPayload.ts": {
+      "after": "5e89a524adb3adb66a3446ada95a96b0d307a1be757efef4a87205338da8ec52",
+      "before": "74974d7f014f3e99f108386bc2d341ddc519ca3dab7914b4f2f6d8d3b542700d"
+    },
+    "src/app/src/visual-modes/minecraft/materialMode.ts": {
+      "after": "c41f15f4b002485d002bbc2219d4581dad2267343334b30a035cd0017c853b51",
+      "before": "777ab9e33c57c3b87fb5a7a0b4603f296ce2ee23dcf05cf1aa5a0abe2ddb8e07"
+    },
+    "src/app/src/visual-modes/schwellenraum/materialGrade.ts": {
+      "after": "8d51d461df6c19ddef20313f6fabf96676a84d09947b616b2ae6646fc12a61aa",
+      "before": "4c48ad2c9314aad8ad3905bfa0148a38f9153cb49386f99cde00c8510f431ec4"
+    }
+  }
+}

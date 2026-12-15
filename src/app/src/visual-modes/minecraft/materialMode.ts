@@ -10,6 +10,7 @@ import {
 } from "three";
 import {hasSchwellenraumMaterialProvenance} from "../schwellenraum/materialGrade";
 import {isSceneMaterialProgramRetirementV321} from "../../sceneMaterialPrograms";
+import { inheritSurveyedFacadeMask } from "../../surveyedFacadePresentation";
 
 export type MinecraftMaterialState = {
   gradientMap: DataTexture;
@@ -149,6 +150,7 @@ function toonMaterialFor(
     vertexColors: source.vertexColors,
   }) as FlatToonMaterial;
   material.flatShading = true;
+  inheritSurveyedFacadeMask(source, material);
   material.name = `${source.name || source.type} premium voxel material`;
   material.userData = { ...source.userData, minecraftToon: true };
   state.toonBySource.set(source, material);

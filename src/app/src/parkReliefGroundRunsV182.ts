@@ -27,9 +27,15 @@ export function parkReliefGroundSlices(
   const { cell, minXIndex, minZIndex, strideCells } = options;
   const apron = cell * strideCells;
   const z = (minZIndex + zOffset + .5) * cell;
-  const support = coreParkReliefSupports.find(bounds => z >= bounds[1] - apron && z <= bounds[3] + apron &&
-    (minXIndex + xStart + run) * cell >= bounds[0] - apron &&
-    (minXIndex + xStart) * cell <= bounds[2] + apron);
+  let support;
+  for (const bounds of coreParkReliefSupports) {
+    if (z >= bounds[1] - apron && z <= bounds[3] + apron &&
+        (minXIndex + xStart + run) * cell >= bounds[0] - apron &&
+        (minXIndex + xStart) * cell <= bounds[2] + apron) {
+      support = bounds;
+      break;
+    }
+  }
   if (!support) return null;
   const isFritz = support === coreParkReliefSupports[1];
   const isMauerpark = support === WALL_GALLERY_HILL_BOUNDS_V298;

@@ -12,13 +12,14 @@ export function buildGroundSlabEnvelope(values: ArrayLike<number>, count: number
   if (count < 16_384) return;
   const bins = new Uint16Array(128 * 128);
   const records = new Float64Array(MAX_TILES * 8);
-  const batches: {start: number; end: number; box: Box3}[] = [];
-  let length = 0, box = new Box3();
+  const batches = new Float64Array(Math.ceil(count / batchSize) * 6);
+  let length = 0, batch = -6;
   for (let i = 0; i < count; i++) {
     if (i % BAND === 0) bins.fill(0);
     if (i % batchSize === 0) {
-      box = new Box3();
-      batches.push({start: i, end: Math.min(i + batchSize, count), box});
+      batch += 6;
+      batches.fill(Infinity, batch, batch + 3);
+      batches.fill(-Infinity, batch + 3, batch + 6);
     }
     const o = i * 16;
     // Non-axis-aligned and projective replacements retain the existing generic layout.
@@ -35,9 +36,12 @@ export function buildGroundSlabEnvelope(values: ArrayLike<number>, count: number
     if (col < 0 || col >= 128 || row < 0 || row >= 128 || !Number.isFinite(x + y + z + hx + hy + hz)) return;
     const key = row * 128 + col;
     let slot = bins[key] - 1;
-    box.min.x = Math.min(box.min.x, x - hx); box.max.x = Math.max(box.max.x, x + hx);
-    box.min.y = Math.min(box.min.y, y - hy); box.max.y = Math.max(box.max.y, y + hy);
-    box.min.z = Math.min(box.min.z, z - hz); box.max.z = Math.max(box.max.z, z + hz);
+    batches[batch] = Math.min(batches[batch], x - hx);
+    batches[batch + 3] = Math.max(batches[batch + 3], x + hx);
+    batches[batch + 1] = Math.min(batches[batch + 1], y - hy);
+    batches[batch + 4] = Math.max(batches[batch + 4], y + hy);
+    batches[batch + 2] = Math.min(batches[batch + 2], z - hz);
+    batches[batch + 5] = Math.max(batches[batch + 5], z + hz);
     if (slot < 0) {
       if (length >= records.length) return;
       slot = length;

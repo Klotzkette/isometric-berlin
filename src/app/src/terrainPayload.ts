@@ -488,10 +488,27 @@ function* createGroundSlabsSteps(
   const slicesFor = (classId: number, run: number, xStart: number, zOffset: number) =>
     reliefOptions && !["water", "pond", "basin", "bridge"].includes(payload.classes[classId])
       ? parkReliefGroundSlices(xStart, run, zOffset, reliefOptions) : null;
-  let reliefExtra = 0;
+  // The count and write passes share a sparse plan of split runs. Cap its
+  // scratch at 2 MiB and at half the former double-precision run buffer.
+  // If the next complete split does not fit, replay from that run onwards.
+  const plan = new Float64Array(reliefOptions && finalRuns instanceof GroundRunBuffer
+    ? Math.min(262_144, finalRuns.length * 2) : 0);
+  let reliefExtra = 0, counted = 0, planLength = 0, replayFrom = Infinity;
   const countRelief = (classId: number, run: number, xStart: number, zOffset: number) => {
     const slices = slicesFor(classId, run, xStart, zOffset);
-    if (slices) reliefExtra += slices.length - 1;
+    if (slices) {
+      reliefExtra += slices.length - 1;
+      if (counted < replayFrom) {
+        if (planLength + 4 * slices.length > plan.length) replayFrom = counted;
+        else for (const slice of slices) {
+          plan[planLength++] = counted;
+          plan[planLength++] = slice.run;
+          plan[planLength++] = slice.xStart;
+          plan[planLength++] = slice.topY;
+        }
+      }
+    }
+    counted++;
   };
   if (reliefOptions) {
     if (finalRuns instanceof GroundRunBuffer) finalRuns.forEach(countRelief);
@@ -535,9 +552,19 @@ function* createGroundSlabsSteps(
     }
     ground.write(center, size, paint);
   };
+  let runIndex = 0, planIndex = 0;
   const writeWithRelief = (classId: number, run: number, xStart: number, zOffset: number,
     overriddenTop?: number, shadeXStart?: number, shadeRun?: number) => {
-    const slices = slicesFor(classId, run, xStart, zOffset);
+    const index = runIndex++;
+    if (planIndex < planLength && plan[planIndex] === index) {
+      do {
+        writeRun(classId, plan[planIndex + 1], plan[planIndex + 2], zOffset,
+          plan[planIndex + 3], shadeXStart ?? xStart, shadeRun ?? run);
+        planIndex += 4;
+      } while (planIndex < planLength && plan[planIndex] === index);
+      return;
+    }
+    const slices = index >= replayFrom ? slicesFor(classId, run, xStart, zOffset) : null;
     if (!slices) { writeRun(classId, run, xStart, zOffset, overriddenTop, shadeXStart, shadeRun); return; }
     for (const slice of slices) writeRun(classId, slice.run, slice.xStart, zOffset,
       slice.topY, shadeXStart ?? xStart, shadeRun ?? run);

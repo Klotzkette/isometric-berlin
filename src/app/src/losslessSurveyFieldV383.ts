@@ -5,10 +5,27 @@ import { decodeLosslessGzipJson as decodeJson } from "./losslessGzipJson";
 
 export type PackedSurveyField = readonly [string,number,number,boolean];
 
-export function decodeLosslessGzipJson(input:string|PackedSurveyField): unknown {
+const meshFields = ["positions", "normals", "colors", "indices"] as const;
+export type SurveyRow = Partial<Record<typeof meshFields[number], string | PackedSurveyField>>;
+export type SurveyMeshRows = SurveyRow[] | Record<string, SurveyRow>;
+export type PackedSurveyMeshes = { meshRows: SurveyMeshRows };
+
+/** The generated literal is private to this read. Restore one attribute at
+ * a time, retaining the original key order, strong/weak lifetime and strings. */
+export function restoreSurveyMeshes({ meshRows }: PackedSurveyMeshes) {
+  for (const row of Object.values(meshRows)) {
+    for (const key of meshFields) {
+      const field = row[key];
+      if (field !== undefined && typeof field !== "string") row[key] = restoreSurveyField(field);
+    }
+  }
+  return meshRows;
+}
+
+export function decodeLosslessGzipJson(input:string|PackedSurveyField|PackedSurveyMeshes): unknown {
   // Future ordinary lazy fields in the same module retain their normal JSON representation.
   if(typeof input==="string") return decodeJson(input);
-  return restoreSurveyField(input);
+  return "meshRows" in input ? restoreSurveyMeshes(input) : restoreSurveyField(input);
 }
 
 export function restoreSurveyField(input: PackedSurveyField): string {

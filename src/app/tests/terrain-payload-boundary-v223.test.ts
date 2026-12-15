@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import ts from "typescript";
+import { sourceHistoryV396 } from "./helpers/sourceHistoryV396";
 import { fileURLToPath } from "node:url";
 import * as terrain from "../src/terrainPayload";
 import * as legacy from "../src/MinecraftVoxelWorld";
@@ -17,7 +18,10 @@ const subsequentSource: Readonly<Record<string,string>> = {
 };
 
 test("all 32 shared terrain declarations match their separately recorded source", async () => {
-  const source = await Bun.file(new URL("../src/terrainPayload.ts", import.meta.url)).text();
+  // Verify the declarations before the v396 sampler and v403 slab updates.
+  // The chained receipts validate the current source before restoring it.
+  const bytes = await Bun.file(new URL("../src/terrainPayload.ts", import.meta.url)).bytes();
+  const source = Buffer.from(sourceHistoryV396.restore("src/app/src/terrainPayload.ts", bytes)).toString();
   const tree = ts.createSourceFile("terrainPayload.ts", source, ts.ScriptTarget.Latest, true);
   const declarations = new Map(tree.statements.flatMap(node => {
     const name = ts.isVariableStatement(node) ? node.declarationList.declarations[0].name.getText(tree)

@@ -1,8 +1,16 @@
 import { expect, test } from "bun:test";
-import { Color, Matrix4, Vector3 } from "three";
+import { Color, type InstancedMesh, Matrix4, Vector3 } from "three";
 import { justicePalaceV183Boxes } from "../src/justicePalaceV183Batches";
 import drawn from "../src/data/justicePalaceV183.json";
 import native from "../src/data/justicePalaceV183Native.json";
+
+function checkBounds(mesh: InstancedMesh) {
+  const box = mesh.boundingBox!.clone(), sphere = mesh.boundingSphere!.clone();
+  mesh.computeBoundingBox();
+  mesh.computeBoundingSphere();
+  expect(box).toEqual(mesh.boundingBox);
+  expect(sphere).toEqual(mesh.boundingSphere);
+}
 
 for (const block of [false, true]) {
   test(`facade matrices and colours match Three.js byte for byte (${block ? "block" : "drawn"})`, () => {
@@ -23,6 +31,10 @@ for (const block of [false, true]) {
     }
     expect(Buffer.compare(Buffer.from(mesh.instanceMatrix.array.buffer), Buffer.from(matrices.buffer))).toBe(0);
     expect(Buffer.compare(Buffer.from(mesh.instanceColor!.array.buffer), Buffer.from(colors.buffer))).toBe(0);
-    expect(justicePalaceV183Boxes([], block).count).toBe(0);
+    checkBounds(mesh);
+    const empty = justicePalaceV183Boxes([], block);
+    expect(empty.count).toBe(0);
+    checkBounds(empty);
+    for (const row of rows.slice(-extra.length)) checkBounds(justicePalaceV183Boxes([row], block));
   });
 }

@@ -878,6 +878,65 @@ button:active:not(:disabled) {
   box-shadow: inset 0 0 0 1px rgba(245, 239, 228, 0.34);
 }
 
+/* Keep the title and every action on screen on laptop-width displays. */
+@media (min-width: 1025px) {
+  .brand {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .toolbar {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1440px) {
+  .toolbar {
+    gap: clamp(2px, calc(1vw - 9px), 5px);
+  }
+
+  .toolbar > button {
+    padding-inline: 2px;
+  }
+
+  .toolbar button.toolbar-reset {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .toolbar-reset-text {
+    display: none;
+  }
+
+  .toolbar .language-toggle {
+    min-width: 46px;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1160px) {
+  .brand {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .brand-desktop strong {
+    font-size: 16px;
+  }
+
+  .toolbar .visual-mode-switch button {
+    width: 27px;
+    padding-inline: 2px;
+  }
+}
+
+@media (min-width: 1025px) and (pointer: coarse) {
+  .toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
 @media (max-width: 900px) {
   .toolbar button.toolbar-reset {
     width: 44px;

@@ -1,5 +1,6 @@
 import { inheritHbfForecourtFinishV354 } from "../../HbfForecourtFinishV354";
 import { inheritGroundFinishV348 } from "../../GroundFinishV348";
+import { inheritSurveyedFacadeMask } from "../../surveyedFacadePresentation";
 import { registerGroundRangeShaderWrapperV383 } from "../../groundRangeShaderProvenanceV383";
 import {
   Color,
@@ -53,6 +54,7 @@ function gradeFragmentShader(source: string): string {
 /** The material factory is also used for the independently depth-biased ground groups. */
 function createSchwellenraumMaterialGrade(dayMaterial: Material): Material {
   const material = dayMaterial.clone();
+  inheritSurveyedFacadeMask(dayMaterial, material);
   restoreInheritedReichstagSectionV318(dayMaterial, material);
   inheritGroundFinishV348(dayMaterial, material);
   inheritHbfForecourtFinishV354(dayMaterial, material);

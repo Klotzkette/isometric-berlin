@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
-import { Box3, BoxGeometry, Frustum, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type InterleavedBufferAttribute, type WebGLRenderer } from "three";
+import { Box3, BoxGeometry, Frustum, Group, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera, Scene, Vector3, type InterleavedBufferAttribute, type WebGLRenderer } from "three";
 import { installGroundDrawCullingV383 } from "../src/groundDrawRangesV383";
+import { createWestSquaresV163 } from "../src/WestSquaresV163";
+import { isParkedStaticStorageV321, parkStaticAttribute } from "../src/losslessStaticStorage";
 
 test("spatial slab bounds retain all intersecting original instances across cameras and mutations within the previous draw budget", () => {
   const count = 32_768, geometry = new BoxGeometry(), material = new MeshBasicMaterial();
@@ -75,5 +77,77 @@ test("a wide single draw keeps its original instance envelope and restores bindi
     expect(mesh.count).toBe(count);
     expect(geo.getAttribute("instanceMatrix")).toBeUndefined();
     interrupted = false;
+  }
+});
+
+test("the Charlottenburger Tor camera trims distant West-square joinery without losing a visible instance or decoding parked matrices again", () => {
+  const scene = new Scene().add(createWestSquaresV163());
+  scene.updateMatrixWorld(true);
+  const mesh = scene.getObjectByName("West-square source-clipped facade windows and mullions") as InstancedMesh;
+  const camera = new PerspectiveCamera(46, 1.6, .25, 91000);
+  camera.position.set(-2644.7986, 40.5032, 597.1776);
+  camera.lookAt(-2739.0054, 18.1291, 553.9995);
+  camera.updateMatrixWorld(true);
+  const geometry = mesh.geometry, matrix = mesh.instanceMatrix, color = mesh.instanceColor!;
+  const calls: [number, number][] = [];
+  const renderer = { renderBufferDirect() {
+    const m = geometry.getAttribute("instanceMatrix") as InterleavedBufferAttribute | undefined;
+    const c = geometry.getAttribute("instanceColor") as InterleavedBufferAttribute | undefined;
+    const start = (m?.offset ?? 0) / 16;
+    expect((c?.offset ?? 0) / 3).toBe(start);
+    calls.push([start, start + mesh.count]);
+  } } as unknown as WebGLRenderer;
+  installGroundDrawCullingV383(renderer);
+  const draw = () => renderer.renderBufferDirect(camera, scene, geometry, mesh.material as MeshBasicMaterial, mesh, null);
+  const count = mesh.count;
+  draw();
+  const retained = calls.reduce((sum, [start, end]) => sum + end - start, 0);
+  expect(retained).toBeGreaterThan(0);
+  expect(retained).toBeLessThan(count * .7);
+  expect(calls.length).toBeLessThanOrEqual(2);
+  const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const transform = new Matrix4(), box = new Box3(), local = new Box3().setFromBufferAttribute(geometry.getAttribute("position"));
+  let missed = 0;
+  for (let i = 0; i < count; i++) {
+    mesh.getMatrixAt(i, transform);
+    box.copy(local).applyMatrix4(transform.premultiply(mesh.matrixWorld)).expandByScalar(.05);
+    if (frustum.intersectsBox(box) && !calls.some(([first, end]) => first <= i && i < end)) missed++;
+  }
+  expect(missed).toBe(0);
+  for (const _ of parkStaticAttribute(matrix, true, true)) {}
+  matrix.onUploadCallback();
+  expect(isParkedStaticStorageV321(matrix)).toBeTrue();
+  camera.position.x += 130;
+  camera.updateMatrixWorld(true);
+  draw();
+  expect(isParkedStaticStorageV321(matrix)).toBeTrue();
+  expect(mesh.count).toBe(count);
+  expect(mesh.instanceMatrix).toBe(matrix);
+  expect(mesh.instanceColor).toBe(color);
+  expect(geometry.hasAttribute("instanceMatrix")).toBeFalse();
+});
+
+test("mapped scrub and station access runs retain the last partial group and reject foreign shader hooks", () => {
+  for (const [owner, label] of [
+    ["smooth OSM water and parkland", "source-backed OSM scrub 2"],
+    ["Bounded BVG U-Bahn accesses V326 drawn", "BVG source accesses geometric names V326"],
+  ]) {
+    const count = 145, material = new MeshBasicMaterial(), geometry = new BoxGeometry();
+    const mesh = new InstancedMesh(geometry, material, count), root = new Group();
+    mesh.name = label;
+    root.name = owner;
+    const scene = new Scene().add(root.add(mesh));
+    const camera = new PerspectiveCamera(45, 1, .1, 100);
+    const matrix = new Matrix4();
+    for (let i = 0; i < count; i++) mesh.setMatrixAt(i, matrix.makeTranslation(i === count - 1 ? 0 : 500, 0, -10));
+    const calls: number[] = [];
+    const renderer = { renderBufferDirect() { calls.push(mesh.count); } } as unknown as WebGLRenderer;
+    installGroundDrawCullingV383(renderer);
+    const draw = () => renderer.renderBufferDirect(camera, scene, geometry, material, mesh, null);
+    draw();
+    material.onBeforeCompile = shader => { shader.vertexShader += "/* local instance ID */"; };
+    draw();
+    expect(calls).toEqual([1, count]);
+    expect(mesh.count).toBe(count);
   }
 });
