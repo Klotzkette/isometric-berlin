@@ -1,0 +1,101 @@
+{
+  "additions": {
+    "src/app/packNavigationRings.ts": "87169dc2ef718857e0e1b566e8ae3639bc13dad55ca038774ea15dc9bb671633",
+    "src/app/src/packedNavigationRings.ts": "52c4ce817517ad0661a3ec4f92411d30435578b72831b0d0d4c4b3ce4a962e37",
+    "src/app/src/potsdamerAtriumGlazing.ts": "f5d64bfd14fbbc39f12e59bdbeafda9455b1c09558b1ef2e61b4ae6687e002c5"
+  },
+  "changes": {
+    "src/app/drawnRoofCoordinates.ts": {
+      "after": "2e06d64f29b8723e3546aaae412f54a48cc5585712a2e0c2575efcc524cfdfcc",
+      "before": "7ca319f64e18e06dcf328b21edf6ba838e30d265f07951b8f6be76d6e6ef873b"
+    },
+    "src/app/losslessJsonData.ts": {
+      "after": "172762503e464857d5846ae15ccfe634ec22dcf86fcca0f303ea3647925de21c",
+      "before": "929866a2f0a272086d197be8924fa2f5a2d54a6475afc34c05e188fcd3c29a00"
+    },
+    "src/app/losslessNeighbourhoodPlansV300.ts": {
+      "after": "8627667367b82bae17d37eb6d5ad7f9e0426f9d307858f512fe24bbb1e974c43",
+      "before": "782eaefcc4f20bb0baad34d0f845984dae58d062eaa2f055329a599b69b4a037"
+    },
+    "src/app/packCityMeshField.ts": {
+      "after": "b4244bed5bf66f79c3240150335080774c6528c99af1c9e6ee56d103a1749419",
+      "before": "ee6e0be1d687b7aca16c3acba878e586b90991af9e47f1664dbc0bddac6ead34"
+    },
+    "src/app/packStreetSurfaces.ts": {
+      "after": "9806f896dcdca8301c27efabac7d3867b1644897aedc13b2446a2c44dfc272ae",
+      "before": "d659c3e7b073aefb4bd9ec8d68e08d4f3f016493ae28fd0b25c1e537afbb28f3"
+    },
+    "src/app/package.json": {
+      "after": "503cda78d170cc9478df358d28f157f4f30c1a4df9ac0b80e3153fee807e8f02",
+      "before": "7a5af2384eec731dd416115fa2d17f2edb60a700999c30649744e27c0168e81b"
+    },
+    "src/app/src/ChariteBridgesV265.ts": {
+      "after": "1d23648c484d3566d7917cefccb72da3a05c0aab85661ec0054760363d70dae9",
+      "before": "972e32f1f7177eeb5eaca2f738357a201cbd38b85f1a62a15901b8d3e5ae9a1b"
+    },
+    "src/app/src/ChariteCampusV265.ts": {
+      "after": "42fffe516335866b224425c3dc9ac1802600a7a3456a0e149d7f064157236844",
+      "before": "bd95866c594f98a10e9bcc31fdcf9bcb06b269ada6b4c090639fe1fcfa3ee2b7"
+    },
+    "src/app/src/ChariteHistoricFacades.ts": {
+      "after": "f221c53365e3e44bfc5a560963bf5f03ed2cf0c09c43d6d726ed3c423cfccf82",
+      "before": "f138d6fb38efdfbc39380af81a4e07b971e568edeb1aa07507624d8b5a7cbcf4"
+    },
+    "src/app/src/ExpandedCityDetails.ts": {
+      "after": "fc353157ff7a883de2bbe2687297a7075891410acbae7ac7b90058a532ad6948",
+      "before": "08a36a16b8b4f8e91da194edc6abe683cc1b9ac66ac508a17cff157f0ef1629b"
+    },
+    "src/app/src/PotsdamerPlatzPublicRealm.ts": {
+      "after": "747ef0d52595209c6f4481f704637d5f6ef182fc47afc00041b7837a14495281",
+      "before": "b257ba7053bfb8f022aaac2e60608e705f27cedca0bc195dd16ed1bacfbdd282"
+    },
+    "src/app/src/RitzSurfacesV385.ts": {
+      "after": "3ceb469f37aadcd79f0f83c29f54069758db03d92f78cfc1ff09f9b9657f3912",
+      "before": "9842565f47e537a36101a161bc878623db885db9f8d9d4412b11c4163e4fdaea"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "fd30058208b0f1652c043c7cb9c6c07f9efb403111c99d451a72d9469f453395",
+      "before": "055ce6c2401a70cfc99751fb7a441ffbc2a034522e73c259e408be1c14f85288"
+    },
+    "src/app/src/drawnKit.ts": {
+      "after": "775a9867c9c5b5ae7d3fa075c55cb6d949869edd30fdbf0ffbeaf594b8bceaf5",
+      "before": "8fea89742d3237ad62b5dbd403a0fcabd8f3d3fd8866217beb5eebd07db7cfcf"
+    },
+    "src/app/src/groundDrawRangesV383.ts": {
+      "after": "ce9b88f9d418bf37517cdf3c2cd28cc006e02644d7fd953c338c446754ad4ce8",
+      "before": "a7d6dc81a94ad0f6004099eecf72efef5c46e740524f519d5b08a11516199571"
+    },
+    "src/app/src/losslessRoofCoordinates.ts": {
+      "after": "800b1c7c934d85add8109364ee6a75f4d6b7c390675d7de84525477dd406eec0",
+      "before": "3b8084e6cbdfe2979a02ae42a097d62bb5e50218230310eed0906ecefddb4640"
+    },
+    "src/app/src/openingShaderProgramsV383.ts": {
+      "after": "63205c5e30d661af7b189c263e6077e6513265b346d23c29b7925f514ea8e0e2",
+      "before": "236ca00cc6d565b77bad0612924cf21167cc58c5bd45975e214cefb1098ef91c"
+    },
+    "src/app/src/ordinaryWindowsV288.ts": {
+      "after": "575bcabb1f9e22990a80fd6c22278e9e5d8c3eae3084146d4525e7186dd643bf",
+      "before": "bcdd6a6e1aa1c818d45a0b27ce2342f5a2023f8665e20204dd1187e691687933"
+    },
+    "src/app/src/packedStreetSurfaces.ts": {
+      "after": "899cb19a12a4de2d1d6df6b2affc6fed62b0b33ade1454cc727f034fad67b40c",
+      "before": "f52f28167463227d6e80afe26d3356d5f113a37bce2598317074a15715dd24e5"
+    },
+    "src/app/src/potsdamerPanoramaRoofs.ts": {
+      "after": "789cd200929cd9f8d14ba1938f5e57e61786e7db281ace03942524f417366c91",
+      "before": "3e32d0f9673d82648d0e6ba88c1b76ecfd5a979721a259b43a0b8d6b6b93c194"
+    },
+    "src/app/src/spreebogenBankProfile.ts": {
+      "after": "d43ad909d90048da379347b3f21e0754354285e065ef157f2dd4ee6d265e9243",
+      "before": "cbd384b5944432e6ff38810c9949efe8bf3f44d96c0b5791dae65c572e9002b8"
+    },
+    "src/app/src/staticSpatialInstances.ts": {
+      "after": "12c7dd4ca5352dbfa6dc871fd54e5e35f63657b2e563ef666547653ebf61c3c0",
+      "before": "5ba14e8c19f1b8b11072e391cf9d19fa6ce5e0f67344bea094363148effe2d2d"
+    },
+    "src/app/src/staticTriangleEdges.ts": {
+      "after": "e758e201696f1452fd76ddd9bfc067dfa7deede40f49ab995fc7513b5dba2875",
+      "before": "5742e2e0e8c1d8816d34b735e9e5fa0060e4c90e52fdc6d85aa64412a51f1a0a"
+    }
+  }
+}

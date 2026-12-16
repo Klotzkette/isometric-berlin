@@ -1,6 +1,7 @@
 /** Build-only finite ownership rule for three read-only facade recipe records.
  * Each tile retains its own weak plan, rather than inflating an entire region
  * when the existing serial district decoder reads one key. */
+import { packCityMeshField } from "./packCityMeshField";
 import mainRoadFrontsV346Index from "./src/data/mainRoadFrontsV346Index.json";
 import sacredPlacesV347Index from "./src/data/sacredPlacesV347Index.json";
 import publicGreenIndexV329 from "./src/data/publicGreenV329Index.json";
@@ -105,12 +106,15 @@ export function transformNeighbourhoodPlansV300(
   for (const [index, key] of Object.keys(packets).entries()) {
     const json = stringify(packets[key]), packed = pack(json);
     const useGzip = packed.admissionLength < json.length * .8;
-    compressed ||= useGzip;
+    let expression = useGzip ? `__decodeLosslessGzip(${JSON.stringify(packed.encoded)})` : `JSON.parse(${JSON.stringify(json)})`;
+    const geometry = packCityMeshField(sourcePath.slice(5), "packets", packets[key], stringify, pack);
+    if (geometry && geometry.length < expression.length) expression = geometry;
+    compressed ||= useGzip || expression === geometry;
     const read = `__read${index}`, cache = `__cache${index}`, weak = `__weak${index}`, loaded = `__loaded${index}`;
     lines.push(`let ${cache}, ${weak}, ${loaded} = false;`,
       `function ${read}() {`, `  if (${loaded}) return ${cache};`, `  let value = ${weak}?.deref();`,
       "  if (value === undefined) {",
-      `    value = ${useGzip ? `__decodeLosslessGzip(${JSON.stringify(packed.encoded)})` : `JSON.parse(${JSON.stringify(json)})`};`,
+      `    value = ${expression};`,
       `    if (typeof WeakRef === "function") ${weak} = new WeakRef(value);`,
       `    else { ${cache} = value; ${loaded} = true; }`, "  }", "  return value;", "}",
       `Object.defineProperty(__packets, ${JSON.stringify(key)}, { enumerable: true, configurable: true, get: ${read}, set(value) { ${cache} = value; ${loaded} = true; ${weak} = undefined; } });`);

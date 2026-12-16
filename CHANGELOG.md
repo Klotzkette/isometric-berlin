@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.284
+
+- Fit the museum’s seven display windows, its 63 upper panes and the Ruska Haus cellar lights to the retained Charité Campus Mitte fronts. The Hufelandweg bridge has a continuous interior at its join. Reuse facade storage for the same historic campus detail.
+- Follow the slope and crossfall of Alte Potsdamer Straße between the 28 recorded lamp bases. The glazed atria at Tilla-Durieux-Park now follow their respective surveyed roof rings, with continuous drawn glazing and stepped block-model glazing.
+- Give ordinary facade window mullions a light and a shaded edge on their existing geometry. Batch off-camera windows and source-mapped park crowns, trunks and branches. Build the tree cells, opening matrices and architectural contours with fewer temporary allocations.
+- Pack main-road geometry, navigation rings and Alt-Mitte roof coordinates losslessly. The original arrays, materials, road markings and viewing distance are retained. Reuse Spreebogen bank queries and submit visible desktop shader programs while the CPU prepares the opening scene.
+
 ## 1.0.283
 
 - Restore surveyed window and entrance patterns when switching to Schwellentraum or Minecraft. Filter thin piers across repeating bays and refine recessed window heads and sills using the existing facade geometry. Keep the title clear of the controls on laptop screens.

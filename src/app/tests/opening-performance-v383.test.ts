@@ -258,6 +258,29 @@ test("first-frame shader links use only visible supported leaves and never compu
   expect(visible.parent).toBe(group);
 });
 
+test("the unpublished opening roots submit both visible shader variants before storage work without a draw", () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 100);
+  const city = new Group(), details = new Group(), geometry = new BoxGeometry();
+  geometry.computeBoundingSphere();
+  const wall = new Mesh(geometry, new MeshBasicMaterial());
+  const windows = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true }));
+  wall.position.z = windows.position.z = -5;
+  city.add(wall); details.add(windows);
+  const calls: string[] = [];
+  const renderer = {
+    extensions: { has: () => true },
+    getContext: () => ({ isContextLost: () => false, flush() { calls.push("flush"); } }),
+    getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+    setRenderTarget() {}, compile(samples: Group) {
+      expect(samples.children).toEqual([wall, windows]); calls.push("compile");
+    },
+  } as unknown as WebGLRenderer;
+  queueOpeningShaderProgramsV383(renderer, camera, scene, city, new WebGLRenderTarget(1, 1), true, details);
+  expect(calls).toEqual(["compile", "flush"]);
+  expect(wall.parent).toBe(city); expect(windows.parent).toBe(details);
+  expect(scene.children).toHaveLength(0);
+});
+
 test("mapped signal and tree ranges retain every visible original instance, animated colour and buffer binding", () => {
   const count = 1600, mesh = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), count);
   mesh.name = "traffic signal lamps";

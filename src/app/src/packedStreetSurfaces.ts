@@ -12,7 +12,7 @@ export type PackedStreetSurface = {
   indices_b64: PackedStreetField;
 };
 
-function restoreWords([encoded, size]: PackedStreetField, stride: 1 | 2) {
+export function restoreWords([encoded, size]: PackedStreetField, stride: 1 | 2) {
   if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_SURFACE_FIELD_BYTES ||
       size % (4 * stride) !== 0 || typeof encoded !== "string" || encoded.length > MAX_SURFACE_FIELD_BYTES * 2) {
     throw new RangeError("Invalid packed street surface dimensions");

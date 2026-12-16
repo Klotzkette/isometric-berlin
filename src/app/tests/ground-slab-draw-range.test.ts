@@ -129,6 +129,7 @@ test("the Charlottenburger Tor camera trims distant West-square joinery without 
 
 test("mapped scrub and station access runs retain the last partial group and reject foreign shader hooks", () => {
   for (const [owner, label] of [
+    ["Additive open-data park and civic surface details", "OSM instanced granular tree fork branches [cell 1,2]"],
     ["smooth OSM water and parkland", "source-backed OSM scrub 2"],
     ["Bounded BVG U-Bahn accesses V326 drawn", "BVG source accesses geometric names V326"],
   ]) {

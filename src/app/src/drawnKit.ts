@@ -14,6 +14,7 @@ import {
   MeshStandardMaterial,
   Uint8BufferAttribute,
 } from "three";
+import { staticTriangleEdges } from "./staticTriangleEdges";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import {
@@ -115,7 +116,7 @@ export function boxOutlineGeometry(geometry: BufferGeometry): BufferGeometry {
     !Number.isFinite(minEdgeSquared) ||
     !Number.isFinite(maxCoordinate) ||
     minEdgeSquared <= Math.max(0.005, maxCoordinate / 100_000) ** 2
-  ) return new EdgesGeometry(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES);
+  ) return staticTriangleEdges(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES);
 
   const positions = new Float32Array(BOX_EDGE_CORNERS.length * 3);
   for (let index = 0; index < BOX_EDGE_CORNERS.length; index += 1) {
@@ -187,7 +188,7 @@ export function addBox(
     builder.edges.push(
       sx > 0 && sy > 0 && sz > 0
         ? boxOutlineGeometry(geometry)
-        : new EdgesGeometry(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
+        : staticTriangleEdges(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
     );
   }
 }
@@ -209,7 +210,7 @@ export function addCone(
   builder.parts.push(geometry);
   if (inked) {
     builder.edges.push(
-      new EdgesGeometry(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
+      staticTriangleEdges(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
     );
   }
 }
@@ -270,7 +271,7 @@ export function addPartialCylinder(
   builder.parts.push(geometry);
   if (inked) {
     builder.edges.push(
-      new EdgesGeometry(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
+      staticTriangleEdges(geometry, ARCHITECTURAL_EDGE_THRESHOLD_DEGREES),
     );
   }
 }

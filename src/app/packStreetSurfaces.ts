@@ -12,7 +12,7 @@ function packField(encoded: string, stride: 1 | 2): PackedStreetField {
   return packWords(words, stride);
 }
 
-function packWords(words: Uint32Array, stride: 1 | 2): PackedStreetField {
+export function packWords(words: Uint32Array, stride: 1 | 2): PackedStreetField {
   const compressed = gzipSync(encodeLosslessWordPlanesV309(words, stride), { level: 9 });
   compressed[9] = 0x13;
   return [compressed.toString("base64"), words.byteLength];

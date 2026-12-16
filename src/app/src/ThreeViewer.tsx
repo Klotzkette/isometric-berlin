@@ -5995,6 +5995,13 @@ function ensureIsoWorld(
           runtime.worldFailureReported || !isoWorldIntentActive(runtime),
       });
       prepareGroundDrawRangesV383(isoWorld);
+      if (!runtime.presentationReady && !runtime.coarsePointer && !runtime.contextLost) {
+        // The real opening model and its companion roots now have their final
+        // geometry. Link visible programs during CPU parking, before a draw
+        // needs uniforms; retain the final-camera pass for late arrivals.
+        queueOpeningShaderProgramsV383(runtime.renderer, runtime.camera, runtime.scene,
+          isoWorld, runtime.composer.readBuffer, true, provisionalIsoAddons!);
+      }
       await parkOpeningWorldBuffers(isoWorld, provisionalIsoAddons!, provisionalParkingV323?.shouldPark,
         () => runtime.disposed || runtime.loadSignal.aborted || runtime.worldFailureReported || !isoWorldIntentActive(runtime),
         yieldWorldTask);

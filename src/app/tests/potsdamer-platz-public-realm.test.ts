@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Box3, LineSegments, Mesh, Object3D } from "three";
+import { Box3, LineSegments, Mesh, Object3D, Raycaster, Vector3 } from "three";
 
 import {
   createPotsdamerPlatzPublicRealm,
@@ -37,6 +37,50 @@ describe("Potsdamer Platz public realm", () => {
     expect(POTSDAMER_PUBLIC_REALM_PROFILE.sourceUrls).toContain(
       "https://gdi.berlin.de/services/wfs/beleuchtung",
     );
+  });
+
+  test("paving follows the street grade through every joint and the surveyed crossfall", () => {
+    const group = createPotsdamerPlatzPublicRealm("full");
+    const mesh = group.getObjectByName("Potsdamer Platz public realm bodies") as Mesh;
+    const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    const surfaceAt = (x: number, z: number, y: number) => {
+      ray.ray.origin.set(x, y + .3, z);
+      const hit = ray.intersectObject(mesh)[0];
+      expect(hit).toBeDefined();
+      expect(hit.face!.normal.y).toBeGreaterThan(.98);
+      return hit.point.y;
+    };
+    const centres = POTSDAMER_PUBLIC_REALM_PROFILE.corridorCentreWorldM;
+    for (let i = 1; i < centres.length; i++) {
+      const a = centres[i - 1], b = centres[i];
+      for (const t of [.001, .5, .999]) {
+        const [x, y, z] = a.map((coord, axis) => coord + t * (b[axis] - coord));
+        expect(Math.abs(surfaceAt(x, z, y) - y - .1)).toBeLessThan(.007);
+      }
+    }
+    // Both lamp bases in pair five differ by 149 mm in elevation.
+    const [x, y, z] = centres[4];
+    for (const factor of [-.25, .25]) {
+      expect(surfaceAt(x + (213.92 - 223.17) * factor, z + (1128.04 - 1138.06) * factor, y))
+        .toBeCloseTo(y + .1 + (4.812 - 4.961) * factor, 2);
+    }
+  });
+
+  test("retains every street-furniture triangle, vertex colour and ink line from v1.0.283", () => {
+    const group = createPotsdamerPlatzPublicRealm("full");
+    const bodies = (group.getObjectByName("Potsdamer Platz public realm bodies") as Mesh).geometry;
+    const ink = (group.getObjectByName("Potsdamer Platz public realm ink lines") as LineSegments).geometry;
+    // The street-furniture batch follows the paving in both versions.
+    const vertexOffset = bodies.getAttribute("position").count - 2248;
+    const hash = new Bun.CryptoHasher("sha256");
+    for (const key of ["position", "color"]) {
+      const attr = bodies.getAttribute(key);
+      hash.update(attr.array.subarray(vertexOffset * attr.itemSize));
+    }
+    const localIndices = bodies.index!.array.slice(-3552).map(index => index - vertexOffset);
+    hash.update(localIndices);
+    hash.update(ink.getAttribute("position").array);
+    expect(hash.digest("hex")).toBe("fe40a623c5736a58bf96d55cfd4c4b130646e800462d95c286778bae2b139ebf");
   });
 
   test("draws a bounded, texture-free corridor in full and mobile detail", () => {

@@ -1,5 +1,6 @@
 import { staticModelDetailProfile } from "./staticModelDetail";
 import { Group } from "three";
+import { RitzSurfacesV385, type RitzVertex } from "./RitzSurfacesV385";
 
 import {
   addBox,
@@ -127,57 +128,52 @@ function segmentFrame(start: Point3, end: Point3) {
   };
 }
 
+// The top of each section follows both lamp-base heights. Adjacent spans
+// share the exact same section, including the small crossfall across the walk.
 function addCorridorPaving(builder: ReturnType<typeof createBuilder>): void {
-  for (let index = 0; index < CORRIDOR_CENTRES.length - 1; index += 1) {
-    const start = CORRIDOR_CENTRES[index];
-    const end = CORRIDOR_CENTRES[index + 1];
-    const frame = segmentFrame(start, end);
-    const cx = (start[0] + end[0]) / 2;
-    const cy = (start[1] + end[1]) / 2 + 0.055;
-    const cz = (start[2] + end[2]) / 2;
-    addBox(
-      builder,
-      index % 2 === 0 ? PAVING_LIGHT : 0xb9b7af,
-      cx,
-      cy,
-      cz,
-      frame.length + 0.18,
-      0.09,
-      POTSDAMER_PUBLIC_REALM_PROFILE.corridorWidthM,
-      frame.rotationY,
-      false,
-    );
-    for (const side of [-1, 1]) {
-      const offset =
-        side * (POTSDAMER_PUBLIC_REALM_PROFILE.corridorWidthM / 2 - 0.2);
-      addBox(
-        builder,
-        PAVING_DARK,
-        cx + frame.nx * offset,
-        cy + 0.025,
-        cz + frame.nz * offset,
-        frame.length + 0.2,
-        0.07,
-        0.24,
-        frame.rotationY,
-        false,
-      );
+  const paving = new RitzSurfacesV385();
+  const half = POTSDAMER_PUBLIC_REALM_PROFILE.corridorWidthM / 2;
+  const cuts = [-half, -half + .08, -half + .32, 0, half - .32, half - .08, half];
+  const sections = ALTE_POTSDAMER_LIGHT_PAIRS.map(([a, b], index) => {
+    const centre = CORRIDOR_CENTRES[index];
+    const distance = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    return (offset: number, height: number): RitzVertex => [
+      centre[0] + (b[0] - a[0]) * offset / distance,
+      centre[1] + (b[1] - a[1]) * offset / distance + height,
+      centre[2] + (b[2] - a[2]) * offset / distance,
+    ];
+  });
+  const between = (a: RitzVertex, b: RitzVertex, t: number): RitzVertex =>
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  for (let i = 1; i < sections.length; i++) {
+    const start = sections[i - 1], end = sections[i];
+    for (let strip = 1; strip < cuts.length; strip++) {
+      const left = cuts[strip - 1], right = cuts[strip];
+      const isBorder = strip === 2 || strip === 5;
+      const tone = isBorder ? PAVING_DARK : i % 2 ? PAVING_LIGHT : 0xb9b7af;
+      const a = start(left, .10), b = start(right, .10);
+      const c = end(right, .10), d = end(left, .10);
+      if ((strip === 3 || strip === 4) && i % 2) {
+        const halfBand = .11 / segmentFrame(CORRIDOR_CENTRES[i - 1], CORRIDOR_CENTRES[i]).length;
+        const beforeLeft = between(a, d, .5 - halfBand), beforeRight = between(b, c, .5 - halfBand);
+        const afterLeft = between(a, d, .5 + halfBand), afterRight = between(b, c, .5 + halfBand);
+        paving.quad(a, b, beforeRight, beforeLeft, tone);
+        paving.quad(beforeLeft, beforeRight, afterRight, afterLeft, GRANITE);
+        paving.quad(afterLeft, afterRight, c, d, tone);
+      } else {
+        paving.quad(a, b, c, d, tone);
+      }
     }
-    if (index % 2 === 0) {
-      addBox(
-        builder,
-        GRANITE,
-        cx,
-        cy + 0.035,
-        cz,
-        0.22,
-        0.045,
-        POTSDAMER_PUBLIC_REALM_PROFILE.corridorWidthM - 0.8,
-        frame.rotationY,
-        false,
-      );
-    }
+    // Only the two exposed edges need depth. Internal seams sit flush.
+    paving.quad(start(-half, .10), end(-half, .10), end(-half, .01), start(-half, .01), GRANITE);
+    paving.quad(start(half, .01), end(half, .01), end(half, .10), start(half, .10), GRANITE);
   }
+  for (const [section, sign] of [[sections[0], -1], [sections[sections.length - 1], 1]] as const) {
+    paving.quad(section(-sign * half, .01), section(-sign * half, .10),
+      section(sign * half, .10), section(sign * half, .01), GRANITE);
+  }
+  builder.parts.push(paving.geometry());
 }
 
 function addBench(

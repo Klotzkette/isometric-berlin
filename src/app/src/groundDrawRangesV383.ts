@@ -51,6 +51,7 @@ const parkParts = new Set(["Vermessene Baumkronen", "Nadelkronen", "Vermessene B
 // These multi-site facade batches share source-ordered unit cubes. A block
 // of 64 transforms usually stays on one building or neighbouring storefronts.
 const facadeRuns = new Set([
+  "Estimated ordinary windows on retained storey and bay axes v288",
   "Source clipped City West facade and garden edge details",
   "Bounded facade windows, blue glass cube stack and Funkturm decks",
   "TU aluminium ribbons sandstone arcades and VWS panel window details",
@@ -66,6 +67,14 @@ function sparseInstanceStand(mesh: InstancedMesh): boolean {
   if (parent?.name === "smooth OSM water and parkland") return mesh.name.startsWith("source-backed OSM scrub ");
   if (parent?.name.startsWith("Bounded BVG U-Bahn accesses V326 ")) return mesh.name.startsWith("BVG source accesses ");
   if (parent?.name === "OSM traffic signals") return signalParts.has(mesh.name);
+  // Full park batches can be attached directly or partitioned into named cells.
+  // Limit this to static trunks, branches and crowns from the tree inventory.
+  const park = "Additive open-data park and civic surface details";
+  if (parent?.name === park || parent?.parent?.name === park) {
+    if (mesh.name.startsWith("OSM instanced granular tree ") ||
+        mesh.name.startsWith("OSM instanced five-lobed tree crowns") ||
+        (mesh.name.startsWith("Geoportal Berlin ") && mesh.name.includes("crowns variant"))) return true;
+  }
   if (parent?.parent?.name === "Mitte source trees awaiting the complete park")
     return mesh.name.startsWith("OSM instanced ") || mesh.name.startsWith("Geoportal Berlin ");
   return parkParts.has(mesh.name) && parent?.parent?.parent?.name === "Großer Tiergarten · kartierte Bäume beim Anflug";

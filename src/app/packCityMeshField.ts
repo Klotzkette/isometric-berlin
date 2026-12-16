@@ -18,7 +18,10 @@ export function packCityMeshField(
 ): string | undefined {
   const bridges = key === "core" &&
     (sourceName === "spreeBridgesV242.json" || sourceName === "museumBridgesV243.json");
-  if (!bridges && !((key === "drawn" || key === "minecraft") && isRequiredSitePacket(sourceName))) return;
+  const roadFront = key === "packets" && /^mainRoadFrontsV346Packets(?:[012]\d)\.json$/.test(sourceName) &&
+    record(value) && record(value.append) && value.append.kind === "main-road-fronts-v346" &&
+    value.append.positionType === "u16cm";
+  if (!bridges && !roadFront && !((key === "drawn" || key === "minecraft") && isRequiredSitePacket(sourceName))) return;
 
   let frames = 0;
   function literal(item: unknown): string {
@@ -56,6 +59,10 @@ export function packCityMeshField(
         if (json.length >= 4096) return "__decodeLosslessGzip(" + JSON.stringify(pack(json).encoded) + ")";
       }
     });
+  }
+  if (roadFront) {
+    const code = object(value, (name, field) => name === "append" ? mesh(field) : undefined);
+    return frames ? code : undefined;
   }
   const code = bridges && record(value)
     ? object(value, (name, items) => name === "drawn" || name === "minecraft" ? packets(items) : undefined)

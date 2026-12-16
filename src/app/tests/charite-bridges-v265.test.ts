@@ -81,9 +81,30 @@ test("measured plans produce bounded static texture-free models in both independ
         }
       });
       const bridgeRoot=new Box3();for(const child of root.children.slice(0,3))bridgeRoot.union(new Box3().setFromObject(child));expect(bridgeRoot.min.y).toBeCloseTo(5.2,3);expect(bridgeRoot.max.y).toBeCloseTo(17.5,3);
-      expect(bytes).toBeLessThan(native?550000:45000);expect(meshes).toBe(native?4:6);expect(instances).toBe(native?5427:405);
+      expect(bytes).toBeLessThan(native?550000:45000);expect(meshes).toBe(native?4:6);expect(instances).toBe(native?5269:373);
     }finally{disposeStaticAudit(root);}
   }
+});
+
+test("the two Hufelandweg leaves share open interior at their surveyed seam in both families",()=>{
+ const leaves=data.sites.slice(1);
+ const [a,b]=[leaves[0].ring.at(-1)!,leaves[0].ring[0]];
+ expect(leaves[1].ring[0]).toEqual(a);expect(leaves[1].ring.at(-1)).toEqual(b);
+ const dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz;
+ for(const native of [false,true]){
+  const root=createChariteBridgesV265(native);
+  try{
+   for(const leaf of root.children.slice(1,3)){
+    const mesh=leaf.children.at(-1) as InstancedMesh, m=new Matrix4();
+    for(let i=0;i<mesh.count;i++){
+     mesh.getMatrixAt(i,m);
+     const [x,y,z]=m.elements.slice(12,15),u=((x-a[0])*dx+(z-a[1])*dz)/length2;
+     if(y<8.93||y>12.04||u<.1||u>.9)continue;
+     expect(Math.hypot(x-a[0]-u*dx,z-a[1]-u*dz)).toBeGreaterThan(.1);
+    }
+   }
+  }finally{disposeStaticAudit(root);}
+ }
 });
 
 test("real core terrain and all source buildings allow walking beneath each span without roof snapping",async()=>{

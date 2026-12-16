@@ -4,7 +4,7 @@ import { Camera, Frustum, Group, InstancedMesh, Line, Material, Matrix4, Mesh, S
  * constructed. The driver can link them before the first visible draw needs
  * its uniforms. No dummy frame, upload, shader approximation or pixel change. */
 export function queueOpeningShaderProgramsV383(renderer: WebGLRenderer, camera: Camera, scene: Scene,
-  futureRoot: Object3D, target: WebGLRenderTarget, presentedView = false) {
+  futureRoot: Object3D, target: WebGLRenderTarget, presentedView = false, companionRoot?: Object3D) {
   if (!renderer.extensions.has("KHR_parallel_shader_compile") || renderer.getContext().isContextLost()) return;
   let frustum: Frustum | undefined;
   if (presentedView) {
@@ -13,7 +13,9 @@ export function queueOpeningShaderProgramsV383(renderer: WebGLRenderer, camera: 
     frustum = new Frustum().setFromProjectionMatrix(clip, camera.coordinateSystem, camera.reversedDepth);
   }
   const variants = new Set<string>(), samples = new Group();
-  for (const root of futureRoot === scene ? [scene] : [futureRoot, scene]) root.traverseVisible(object => {
+  const roots = futureRoot === scene ? [scene] : [futureRoot, scene];
+  if (companionRoot) roots.splice(1, 0, companionRoot);
+  for (const root of roots) root.traverseVisible(object => {
     if (variants.size >= 16 || !(object instanceof Mesh || object instanceof Line) || object.children.length) return;
     const material = object.material;
     if (Array.isArray(material) || !material.visible || material.transparent ||
@@ -45,6 +47,9 @@ export function queueOpeningShaderProgramsV383(renderer: WebGLRenderer, camera: 
   try {
     renderer.setRenderTarget(target);
     renderer.compile(samples, camera, scene);
+    // Submit the links while the CPU is still packing scene data. This does
+    // not wait for the GPU or perform a draw.
+    if (futureRoot !== scene) renderer.getContext().flush();
   } catch {
     // Some WebGL drivers decline a speculative program during a reset. The
     // normal frame still owns program compilation and error recovery.

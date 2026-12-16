@@ -1,7 +1,9 @@
 import { expect,test } from "bun:test";
 import { createHash } from "node:crypto";
-import { Group, InstancedMesh, Material, MeshBasicMaterial, ShaderLib, type WebGLRenderer } from "three";
+import { Box3, Frustum, Group, InstancedMesh, Material, Matrix4, MeshBasicMaterial, PerspectiveCamera, Scene, ShaderLib, type InterleavedBufferAttribute, type WebGLRenderer } from "three";
 import { serializeObject3DForTransfer, deserializeTransferredObject3D } from "../src/transferableObject3D";
+import { installGroundDrawCullingV383 } from "../src/groundDrawRangesV383";
+import { groundRangeShaderSafeV383 } from "../src/groundRangeShaderProvenanceV383";
 import { compactStaticGeometry } from "../src/compactStaticGeometry";
 import { interleaveStaticGeometry } from "../src/interleaveStaticGeometry";
 import { bindOrdinaryWindowFinish, ordinaryWindowExposureV288, createOrdinaryWindowsV288, ORDINARY_WINDOWS_V288_LIMIT } from "../src/ordinaryWindowsV288";
@@ -48,6 +50,8 @@ test("worker-restored original panes receive the glazing finish in every drawn m
     expect(material.customProgramCacheKey()).toContain("|ordinary-window-glass-v395");
     expect(shader.vertexShader.match(/position\.z == 0\.024/g)).toHaveLength(1);
     expect(shader.vertexShader).toContain("vColor.rgb += sign(position.y)");
+    expect(shader.vertexShader.match(/position.z == 0.036/g)).toHaveLength(1);
+    expect(groundRangeShaderSafeV383(material)).toBeTrue();
     if(mode==="schwellenraum") expect(shader.fragmentShader).toContain("schwellenraumLuma");
   }
   // A copied name and metadata do not grant a changed primitive the finish.
@@ -71,6 +75,43 @@ test("actual complete source windows are independent of progressive batch partit
   const whole=windows(parts),split=windows(parts.slice(0,700)).count+windows(parts.slice(700)).count;
   expect(parts).toHaveLength(1561);expect(whole.count).toBe(56060);expect(split).toBe(whole.count);
   expect(whole.count).toBeLessThan(ORDINARY_WINDOWS_V288_LIMIT);
+  // Walk the original source transforms at three actual facade locations. The
+  // conservative renderer must keep every intersecting window in source order.
+  const scene = new Scene(), calls: [number, number][] = [];
+  const renderer = { renderBufferDirect() {
+    const view = whole.geometry.getAttribute("instanceMatrix") as InterleavedBufferAttribute | undefined;
+    const start = (view?.offset ?? 0) / 16;
+    calls.push([start, start + whole.count]);
+  } } as unknown as WebGLRenderer;
+  scene.add(whole);
+  installGroundDrawCullingV383(renderer);
+  const camera = new PerspectiveCamera(38, 1.5, .25, 1500);
+  const local = new Box3().setFromBufferAttribute(whole.geometry.getAttribute("position"));
+  const matrix = new Matrix4(), bounds = new Box3(), frustum = new Frustum();
+  let leastSubmitted = whole.count;
+  for (const fraction of [.1, .5, .9]) {
+    whole.getMatrixAt(Math.floor(whole.count * fraction), matrix);
+    const [x,y,z] = matrix.elements.slice(12);
+    camera.position.set(x+38, y+20, z+38);
+    camera.lookAt(x,y,z);
+    camera.updateMatrixWorld(true);
+    calls.length = 0;
+    renderer.renderBufferDirect(camera, scene, whole.geometry, whole.material, whole, null);
+    expect(calls.length).toBeLessThanOrEqual(2);
+    frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    let missing = 0, visible = 0;
+    for (let i=0; i<whole.count; i++) {
+      whole.getMatrixAt(i, matrix);
+      if (frustum.intersectsBox(bounds.copy(local).applyMatrix4(matrix))) {
+        visible++;
+        if (!calls.some(([first,end]) => first <= i && i < end)) missing++;
+      }
+    }
+    expect(visible).toBeGreaterThan(0);
+    expect(missing).toBe(0);
+    leastSubmitted = Math.min(leastSubmitted, calls.reduce((sum,[first,end])=>sum+end-first,0));
+  }
+  expect(leastSubmitted).toBeLessThan(whole.count);
   expect(createHash("sha256").update(new Uint8Array(whole.instanceMatrix.array.buffer,
     whole.instanceMatrix.array.byteOffset,whole.instanceMatrix.array.byteLength)).digest("hex"))
     .toBe("5d40edf3673125a741edf7022976e11541b08d625850fe5690c9d8cab24cfb4f");

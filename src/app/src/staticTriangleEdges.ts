@@ -5,6 +5,10 @@ import {
 // The traversal is synchronous. Every ID and referenced face normal is written
 // before its first read, so later pieces can reuse these bounded work buffers.
 let cornerIds = new Uint32Array(0);
+// The stored value is the first source vertex plus one. Zero marks an empty
+// slot, including for the quantised origin. Keep equality independent of hash.
+let cornerSlots = new Uint32Array(0);
+let roundedCorners = new Int32Array(0);
 let faceNormals = new Float64Array(0);
 const triangle = new Triangle(), normal = new Vector3();
 
@@ -26,16 +30,31 @@ export function staticTriangleEdges(geometry: BufferGeometry, angle: number): Ed
   const values = position.array;
   if (cornerIds.length < position.count) cornerIds = new Uint32Array(2 ** Math.ceil(Math.log2(position.count)));
   const ids = cornerIds;
-  const unique = new Map<string, number>();
+  const capacity = 2 ** Math.ceil(Math.log2(Math.max(2, position.count * 2)));
+  if (cornerSlots.length < capacity) cornerSlots = new Uint32Array(capacity);
+  else cornerSlots.fill(0, 0, capacity);
+  if (roundedCorners.length < ids.length * 3) roundedCorners = new Int32Array(ids.length * 3);
+  const mask = capacity - 1;
   for (let vertex = 0; vertex < position.count; vertex++) {
     const i = vertex * 3;
-    const key = `${Math.round(values[i] * 10_000)},${Math.round(values[i + 1] * 10_000)},${Math.round(values[i + 2] * 10_000)}`;
-    let id = unique.get(key);
-    if (id === undefined) {
-      id = unique.size;
-      unique.set(key, id);
+    const x = Math.round(values[i] * 10_000);
+    const y = Math.round(values[i + 1] * 10_000);
+    const z = Math.round(values[i + 2] * 10_000);
+    if ((x | 0) !== x || (y | 0) !== y || (z | 0) !== z) return new EdgesGeometry(geometry, angle);
+    roundedCorners[i] = x;
+    roundedCorners[i + 1] = y;
+    roundedCorners[i + 2] = z;
+    let hash = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+    // Mix the high bits too. Axis-aligned decimal grids often share low bits.
+    hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+    let slot = (hash ^ (hash >>> 13)) & mask;
+    while (cornerSlots[slot]) {
+      const first = (cornerSlots[slot] - 1) * 3;
+      if (roundedCorners[first] === x && roundedCorners[first + 1] === y && roundedCorners[first + 2] === z) break;
+      slot = (slot + 1) & mask;
     }
-    ids[vertex] = id;
+    if (!cornerSlots[slot]) cornerSlots[slot] = vertex + 1;
+    ids[vertex] = cornerSlots[slot] - 1;
   }
 
   const indices = index?.array;
@@ -53,7 +72,7 @@ export function staticTriangleEdges(geometry: BufferGeometry, angle: number): Ed
   // Keep paired keys as tombstones for non-manifold and repeated triangles.
   const edges = new Map<number, number>();
   const threshold = Math.cos(MathUtils.DEG2RAD * angle);
-  const radix = unique.size;
+  const radix = position.count;
   for (let face = 0; face < count; face += 3) {
     const a = vertexAt(face), b = vertexAt(face + 1), c = vertexAt(face + 2);
     if (indices && Math.max(a, b, c) >= position.count) return new EdgesGeometry(geometry, angle);

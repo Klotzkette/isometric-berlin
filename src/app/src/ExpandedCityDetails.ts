@@ -8,7 +8,7 @@ import { createAlterDessauerMonument } from "./AlterDessauerMonument";
 import { createKonradAdenauerHaus } from "./KonradAdenauerHaus";
 import { createWeltGondolaFloorV281, WELT_BALLOON_V281 } from "./WeltBalloonV281";
 import { POTSDAMER_PANORAMA_LANDSCAPE } from "./potsdamerPanoramaPalette";
-import { potsdamerPanoramaRoofBoxes } from "./potsdamerPanoramaRoofs";
+import { appendPotsdamerAtriums } from "./potsdamerAtriumGlazing";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -4908,9 +4908,7 @@ export function createExpandedCityDetails(
   addKulturforum(builder, byName);
   addPotsdamerWilhelmDetails(builder, byName, options.surveyedDprkEmbassy === true);
   if (byName.has("Tilla-Durieux-Park")) {
-    for (const box of potsdamerPanoramaRoofBoxes()) {
-      addBox(builder, box.color, ...box.position, ...box.size, box.rotationY, false);
-    }
+    appendPotsdamerAtriums(builder);
   }
   if (options.includeLegacyAnhalter !== false) addAnhalterBahnhof(builder, byName);
   if (!options.regionalCharlottenburgerTor) {

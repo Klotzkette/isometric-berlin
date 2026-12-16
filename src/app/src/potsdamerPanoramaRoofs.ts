@@ -5,45 +5,61 @@ export type PanoramaRoofBox = {
   color: number;
 };
 
-// The two roof-light footprints follow the committed LoD2 atrium plans.
-// The shallow camber, glazing subdivision and service cues are procedural
-// readings of the owner's Kollhoff panorama, not surveyed roof components.
+type XZ = readonly [number, number];
+
+// Four corners of the uninterrupted atrium span in each retained LoD2 floor
+// footprint. The notches outside these spans belong to adjoining roof parts.
+// Only the plan is measured. Eave heights and camber follow the panorama.
+function opening(parentId: string, prism: string, y: number, a: XZ, b: XZ, c: XZ, d: XZ) {
+  const length = (p: XZ, q: XZ) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const width = (length(a, b) + length(d, c)) / 2;
+  const depth = (length(a, d) + length(b, c)) / 2;
+  const yaw = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const point = (u: number, v: number, rise: number): [number, number, number] => {
+    const t = u / width + .5, s = v / depth + .5;
+    const dx = a[0] + (b[0] - a[0]) * t, dz = a[1] + (b[1] - a[1]) * t;
+    return [
+      dx + (d[0] + (c[0] - d[0]) * t - dx) * s, y + rise,
+      dz + (d[1] + (c[1] - d[1]) * t - dz) * s,
+    ];
+  };
+  return { parentId, prism, center: point(0, 0, 0), width, depth, yaw, point };
+}
+
 export const POTSDAMER_PANORAMA_ROOFS = [
-  { parentId: "DEBE00YYWk0000CD", center: [206.9, 42.8, 1228.8], width: 16.8, depth: 23.8 },
-  { parentId: "DEBE00YYWk0000CB", center: [184.1, 42.7, 1292.7], width: 16.8, depth: 23.8 },
+  opening('DEBE00YYWk0000CD', 'ntLeF3zN', 42.8,
+    [205.1,1214.5],[221.5,1220.3],[212.9,1244.5],[196.5,1238.7]),
+  opening('DEBE00YYWk0000CB', 'gySWmkw2', 42.7,
+    [182.2,1278.4],[198.8,1284.3],[190.1,1308.5],[173.6,1302.6]),
 ] as const;
 
-/** Thin visible surfaces only; both renderers append to an existing batch. */
-export function potsdamerPanoramaRoofBoxes(voxel = false): PanoramaRoofBox[] {
+export const panoramaCamber = (u: number, width: number) => .65 * (1 - (2 * u / width) ** 2);
+
+export function panoramaGlassColour(column: number, columns: number): number {
+  const across = (column + .5) / columns;
+  return across < .33 ? 0x829da7 : across < .66 ? 0x7393a1 : 0x607f90;
+}
+
+// The native renderer keeps its stepped glass. In drawn mode the glazing
+// follows a continuous curved profile while using the same surrounding fittings.
+export function potsdamerPanoramaRoofBoxes(voxel = false, includePanes = true): PanoramaRoofBox[] {
   const boxes: PanoramaRoofBox[] = [];
-  const rotationY = -19.6 * Math.PI / 180;
-  const cosine = Math.cos(rotationY);
-  const sine = Math.sin(rotationY);
-  const columns = voxel ? 4 : 6;
-  const rows = voxel ? 6 : 8;
   for (const roof of POTSDAMER_PANORAMA_ROOFS) {
-    const add = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) => {
-      boxes.push({
-        position: [roof.center[0] + x * cosine + z * sine, roof.center[1] + y, roof.center[2] - x * sine + z * cosine],
-        size: [w, h, d], rotationY, color,
-      });
-    };
-    const cellX = roof.width / columns;
-    const cellZ = roof.depth / rows;
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns; column += 1) {
-        const x = -roof.width / 2 + (column + 0.5) * cellX;
-        const z = -roof.depth / 2 + (row + 0.5) * cellZ;
-        const camber = 0.65 * (1 - (2 * x / roof.width) ** 2);
-        const color = (row * 7 + column * 3) % 11 === 0 ? 0xb1c2c4 : (row + column) % 3 === 0 ? 0x829da7 : 0x607f90;
-        add(x, camber, z, cellX - 0.12, voxel ? 0.4 : 0.12, cellZ - 0.12, color);
+    const add = (u: number, y: number, v: number, w: number, h: number, d: number, color: number) =>
+      boxes.push({ position: roof.point(u, v, y), size: [w, h, d], rotationY: roof.yaw, color });
+    if (includePanes) {
+      const cols = voxel ? 4 : 6, rows = voxel ? 6 : 8;
+      const w = roof.width / cols, d = roof.depth / rows;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const u = (c + .5) * w - roof.width / 2, v = (r + .5) * d - roof.depth / 2;
+        add(u, panoramaCamber(u, roof.width), v, w - .12, voxel ? .4 : .12, d - .12, panoramaGlassColour(c, cols));
       }
     }
     for (const side of [-1, 1]) {
-      add(side * (roof.width / 2 + 0.14), -0.15, 0, 0.28, 0.4, roof.depth + 0.55, 0xc3c9c5);
-      add(0, -0.15, side * (roof.depth / 2 + 0.14), roof.width + 0.55, 0.4, 0.28, 0xc3c9c5);
-      for (let row = 0; row < 4; row += 1) {
-        add(side * (roof.width / 2 + 1.1), 0.08, (row - 1.5) * 5.2, 0.8, 0.9, 1.25, 0xd4d7cf);
+      add(side * (roof.width / 2 + .14), -.15, 0, .28, .4, roof.depth + .55, 0xc3c9c5);
+      add(0, -.15, side * (roof.depth / 2 + .14), roof.width + .55, .4, .28, 0xc3c9c5);
+      for (let row = 0; row < 4; row++) {
+        add(side * (roof.width / 2 + 1.1), .08, (row - 1.5) * 5.2, .8, .9, 1.25, 0xd4d7cf);
       }
     }
   }

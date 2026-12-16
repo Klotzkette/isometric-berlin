@@ -1,6 +1,8 @@
 /** A bounded interpretation of already authored storey/bay axes. LoD2 does
  * not survey openings: these remain explicitly estimated facade fittings. */
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Material, type Mesh } from "three";
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Material, type Mesh } from "three";
+import { registerGroundRangeShaderWrapperV383 } from "./groundRangeShaderProvenanceV383";
+
 export type WindowSourceV288 = { id: string; ring: number[][]; holes?: number[][][]; y0_dm: number; h_dm: number };
 export type OrdinaryPaneV288 = { x: number; y: number; z: number; dx: number; dz: number; nx: number; nz: number; width: number; height: number };
 export const ORDINARY_WINDOWS_V288_LIMIT = 100000;
@@ -60,10 +62,14 @@ export function bindOrdinaryWindowFinish(mesh: Mesh, material: Material | Materi
    // The existing reveal lies between the plaster surround and the glass.
    // Darken the recessed head while the lower return catches diffuse light.
    vColor.rgb *= 1.0 - 0.24 * sign(position.y);
+ } else if (position.z == 0.036) {
+   // A narrow light and shade return gives the centre bar two legible sides.
+   vColor.rgb *= 1.0 - 0.08 * sign(position.x);
  }
 #endif`);
   };
-  material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395";
+  registerGroundRangeShaderWrapperV383(previous, material.onBeforeCompile);
+  material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395-mullion";
   material.needsUpdate = true;
   finishedWindowMaterials.add(material);
 }
@@ -73,8 +79,24 @@ export function createOrdinaryWindowsV288(panes: readonly OrdinaryPaneV288[]): I
   const geometry = createWindowTemplate();
   verifiedWindowGeometry.add(geometry);
   const day = new MeshBasicMaterial({vertexColors:true,side:DoubleSide}), night = new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.95});
-  const mesh = new InstancedMesh(geometry,day,panes.length), matrix = new Matrix4();
-  panes.forEach((p,i) => { matrix.set(p.dx*p.width,0,p.nx,p.x, 0,p.height,0,p.y, p.dz*p.width,0,p.nz,p.z, 0,0,0,1); mesh.setMatrixAt(i,matrix); });
+  // Three initializes every matrix to identity. These static panes already
+  // have complete source transforms, so fill their final Float32 buffer once.
+  const mesh = new InstancedMesh(geometry, day, 0);
+  const transforms = new Float32Array(panes.length * 16);
+  mesh.instanceMatrix = new InstancedBufferAttribute(transforms, 16);
+  mesh.count = panes.length;
+  for (let i = 0; i < panes.length; i++) {
+    const pane = panes[i], offset = i * 16;
+    transforms[offset] = pane.dx * pane.width;
+    transforms[offset + 2] = pane.dz * pane.width;
+    transforms[offset + 5] = pane.height;
+    transforms[offset + 8] = pane.nx;
+    transforms[offset + 10] = pane.nz;
+    transforms[offset + 12] = pane.x;
+    transforms[offset + 13] = pane.y;
+    transforms[offset + 14] = pane.z;
+    transforms[offset + 15] = 1;
+  }
   mesh.instanceMatrix.needsUpdate=true; mesh.computeBoundingBox(); mesh.computeBoundingSphere();
   mesh.name=ORDINARY_WINDOW_BATCH_NAME;
   mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,fullStaticDetailOnTouch:true,estimatedOpenings:true,sourceGeometryRetained:true,partyWallsExcluded:true};
@@ -95,7 +117,8 @@ const bucketSizeDm = 320;
 /** Reject covered party walls and internal part boundaries at each window.
  * A courtyard hole is open air. No source ring or building is modified. */
 export function ordinaryWindowExposureV288(buildings: readonly WindowSourceV288[]) {
-  const buckets = new Map<string, WindowSourceV288[]>();
+  type Footprint = { building: WindowSourceV288; minX: number; maxX: number; minZ: number; maxZ: number };
+  const buckets = new Map<string, Footprint[]>();
   for (const b of buildings) {
     if (!b.ring.length) continue;
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -103,18 +126,19 @@ export function ordinaryWindowExposureV288(buildings: readonly WindowSourceV288[
       minX = Math.min(minX,x); maxX = Math.max(maxX,x);
       minZ = Math.min(minZ,z); maxZ = Math.max(maxZ,z);
     }
+    const footprint = { building: b, minX, maxX, minZ, maxZ };
     const lastX = Math.floor(maxX / bucketSizeDm), lastZ = Math.floor(maxZ / bucketSizeDm);
     for (let x = Math.floor(minX / bucketSizeDm); x <= lastX; x++)
       for (let z = Math.floor(minZ / bucketSizeDm); z <= lastZ; z++) {
         const key = `${x}:${z}`, list = buckets.get(key);
-        if (list) list.push(b);
-        else buckets.set(key,[b]);
+        if (list) list.push(footprint);
+        else buckets.set(key,[footprint]);
       }
   }
   return (id: string, x: number, y: number, z: number): boolean => {
     const dx = x * 10, dz = z * 10;
-    for (const b of buckets.get(`${Math.floor(dx / bucketSizeDm)}:${Math.floor(dz / bucketSizeDm)}`) ?? [])
-      if (b.id !== id && y * 10 > b.y0_dm - .1 && y * 10 < b.y0_dm + b.h_dm + .1 &&
+    for (const {building: b, minX, maxX, minZ, maxZ} of buckets.get(`${Math.floor(dx / bucketSizeDm)}:${Math.floor(dz / bucketSizeDm)}`) ?? [])
+      if (b.id !== id && dx >= minX && dx <= maxX && dz >= minZ && dz <= maxZ && y * 10 > b.y0_dm - .1 && y * 10 < b.y0_dm + b.h_dm + .1 &&
           inside(b.ring, dx, dz) && !(b.holes ?? []).some(h => inside(h, dx, dz))) return false;
     return true;
   };

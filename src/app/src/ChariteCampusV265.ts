@@ -1,10 +1,10 @@
-import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import source from './data/chariteCampusV265.json';
 import { chariteFacadePointExposed, chariteRingWalls, type ChariteFacadeWall } from './HistoricChariteCampus';
 import { letteringStrokePaths } from './drawnLettering';
 import { freezeStaticSceneTransforms } from './staticSceneTransforms';
 type Point = [number, number, number];
-export type ChariteCampusRecordV265 = { position: Point; size: Point; angle: number; tone: number; owner: string; role: string };
+export type ChariteCampusRecordV265 = { position: Point; size: Point; angle: number; tone: number; owner: string; role: string; archHead?: boolean; endRise?: number };
 const WHITE=0xe2dfcf,BRICK=0xa65d48,STONE=0xd0c6b1,GLASS=0x435b60,BRONZE=0x65574b,PALE=0xe9dfc9;
 export const CHARITE_CAMPUS_V265_PROFILE = {
   sourceSha256:source.sourceSha256,sourceParts:32,museumFrontOwner:'gwXjAt32',museumFrontEdges:[14,16],
@@ -12,6 +12,29 @@ export const CHARITE_CAMPUS_V265_PROFILE = {
   formerWindowGroupsReplaced:19,photographicTexture:false,dimensionPolicy:source.dimensionPolicy,
   cameras:{museum:{position:[296,38,-844],target:[230,15,-795]},ruska:{position:[403,28,-858],target:[454,15,-905]}},
 } as const;
+
+// The outward-facing frame and upper glazing share identical ellipse samples.
+// Endpoints include both spring points, so there is no gap above either jamb.
+const ARCH_SEGMENTS = 16;
+const archProfile = Array.from({length: ARCH_SEGMENTS + 1}, (_, i) => {
+  const theta = Math.PI * i / ARCH_SEGMENTS;
+  return [-Math.cos(theta) / 2, i === ARCH_SEGMENTS ? 0 : Math.sin(theta)] as const;
+});
+
+function createArchHeadGeometry(): BufferGeometry {
+  const vertices: number[] = [];
+  for (let i = 0; i < ARCH_SEGMENTS; i++) {
+    const [x,y] = archProfile[i], [xx,yy] = archProfile[i+1];
+    // Two end faces and the extruded curved perimeter of the half ellipse.
+    vertices.push(0,0,.5, xx,yy,.5, x,y,.5, 0,0,-.5, x,y,-.5, xx,yy,-.5);
+    vertices.push(x,y,.5, xx,yy,.5, xx,yy,-.5, x,y,.5, xx,yy,-.5, x,y,-.5);
+  }
+  // The rectangle of glass below touches the full diameter of the head.
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position',new Float32BufferAttribute(vertices,3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 /** Construction-local rows; ordinary scenes retain neither rows nor evidence. */
 export function chariteCampusRecordsV265(native=false):ChariteCampusRecordV265[] {
@@ -39,9 +62,24 @@ export function chariteCampusRecordsV265(native=false):ChariteCampusRecordV265[]
     const at=(x:number,yy:number):Point=>[w.x1+w.dirX*u+w.nx*out+w.nz*(x-mid),y+yy,w.z1+w.dirZ*u+w.nz*out-w.nx*(x-mid)];
     for(const p of paths)for(let i=1;i<p.length;i++)segment(owner,'museum-geometric-lettering',at(...p[i-1]),at(...p[i]),height*.065,WHITE);
   };
+  const curvedFrame=(owner:string,role:string,w:ChariteFacadeWall,u:number,spring:number,width:number,rise:number,thickness:number,depth:number,tone:number,out:number)=>{
+    for(let i=0;i<ARCH_SEGMENTS;i++){
+      const [x,y]=archProfile[i],[xx,yy]=archProfile[i+1];
+      panel(owner,role,w,u+(x+xx)*width/2,spring+(y+yy)*rise/2+thickness/2,
+        (xx-x)*width,thickness,depth,tone,out);
+      // A sheared cuboid has vertical mitres, meeting its neighbours exactly.
+      rows[rows.length-1].endRise=(yy-y)*rise;
+    }
+  };
   const arched=(owner:string,role:string,w:ChariteFacadeWall,u:number,bottom:number,width:number,height:number,frame:number,out=.38)=>{
     const rise=Math.min(width*.31,.62),n=native?9:15,step=width/n;
-    for(let i=0;i<n;i++){const dx=(i+.5)*step-width/2,top=bottom+height-rise+rise*Math.sqrt(Math.max(0,1-(dx/(width/2))**2));
+    if(!native){
+      const spring=bottom+height-rise;
+      panel(owner,role+'-pane',w,u,(spring+bottom)/2,width,spring-bottom,.065,GLASS,out);
+      panel(owner,role+'-head',w,u,spring,width,rise,.065,GLASS,out);
+      rows[rows.length-1].archHead=true;
+      curvedFrame(owner,role+'-arch',w,u,spring,width,rise,.12,.12,frame,out+.095);
+    }else for(let i=0;i<n;i++){const dx=(i+.5)*step-width/2,top=bottom+height-rise+rise*Math.sqrt(Math.max(0,1-(dx/(width/2))**2));
       panel(owner,role+'-pane',w,u+dx,(bottom+top)/2,step+.012,top-bottom,.065,GLASS,out);
       panel(owner,role+'-arch',w,u+dx,top+.055,step+.025,.12,.12,frame,out+.095);}
     for(const du of [-width/2-.035,width/2+.035])panel(owner,role+'-jamb',w,u+du,bottom+(height-rise)/2,.10,height-rise+.10,.12,frame,out+.095);
@@ -71,7 +109,8 @@ export function chariteCampusRecordsV265(native=false):ChariteCampusRecordV265[]
       // Entry in the second main opening from the photographed right corner.
       if(edge===14&&bay===1){
         for(const du of [-width/2-.10,width/2+.10])panel(museum.id,'museum-projecting-bronze-door-cheek',w,u+du,ground+3.14,.15,5.9,1.1,BRONZE,.92);
-        for(let i=0;i<15;i++){const dx=(i+.5)*width/15-width/2,y=ground+.2+6-.62+.62*Math.sqrt(Math.max(0,1-(dx/(width/2))**2));
+        if(!native)curvedFrame(museum.id,'museum-projecting-bronze-door-crown',w,u,ground+.2+6-.62+.035,width,.62,.17,1.10,BRONZE,.92);
+        else for(let i=0;i<15;i++){const dx=(i+.5)*width/15-width/2,y=ground+.2+6-.62+.62*Math.sqrt(Math.max(0,1-(dx/(width/2))**2));
           panel(museum.id,'museum-projecting-bronze-door-crown',w,u+dx,y+.12,width/15+.03,.17,1.10,BRONZE,.92);}
         for(const du of [-.72,.72]){
           panel(museum.id,'museum-entry-door-leaf',w,u+du,ground+1.53,1.28,2.61,.08,GLASS,1.43);
@@ -107,14 +146,27 @@ export function chariteCampusRecordsV265(native=false):ChariteCampusRecordV265[]
 }
 export function createChariteCampusV265(native=false,options:{diagnostics?:boolean;mobileLike?:boolean}={}):Group{
   const root=new Group();root.name='Charite museum and Ruska architectural refinement v265';
-  const rows=chariteCampusRecordsV265(native),geometry=new BoxGeometry(1,1,1);geometry.deleteAttribute('uv');
-  const day=new MeshBasicMaterial({color:0xffffff}),night=new MeshStandardMaterial({color:0xffffff,roughness:.84}),mesh=new InstancedMesh(geometry,day,0);
+  const rows=chariteCampusRecordsV265(native);
+  const day=new MeshBasicMaterial({color:0xffffff}),night=new MeshStandardMaterial({color:0xffffff,roughness:.84});
   const matrix=new Matrix4(),color=new Color(),quat=new Quaternion(),up=new Vector3(0,1,0),position=new Vector3(),scale=new Vector3();
-  const matrices=new Float32Array(rows.length*16),colours=new Float32Array(rows.length*3);
-  rows.forEach((r,i)=>{matrix.compose(position.set(...r.position),quat.setFromAxisAngle(up,r.angle),scale.set(...r.size));matrix.toArray(matrices,i*16);color.setHex(r.tone).toArray(colours,i*3);});
-  mesh.count=rows.length;mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16);mesh.instanceColor=new InstancedBufferAttribute(colours,3);
-  mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,nativeMinecraft:native,blockNative:native,keepInMinecraft:native};
-  mesh.computeBoundingBox();mesh.computeBoundingSphere();root.add(mesh);
+  const build=(records:ChariteCampusRecordV265[],geometry:BufferGeometry)=>{
+    geometry.deleteAttribute('uv');
+    const mesh=new InstancedMesh(geometry,day,0);
+    const matrices=new Float32Array(records.length*16),colours=new Float32Array(records.length*3);
+    records.forEach((r,i)=>{
+      matrix.compose(position.set(...r.position),quat.setFromAxisAngle(up,r.angle),scale.set(...r.size));
+      if(r.endRise!==undefined)matrix.elements[1]=r.endRise;
+      matrix.toArray(matrices,i*16);color.setHex(r.tone).toArray(colours,i*3);
+    });
+    mesh.count=records.length;mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16);mesh.instanceColor=new InstancedBufferAttribute(colours,3);
+    mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,nativeMinecraft:native,blockNative:native,keepInMinecraft:native};
+    mesh.computeBoundingBox();mesh.computeBoundingSphere();root.add(mesh);
+  };
+  if(native)build(rows,new BoxGeometry(1,1,1));
+  else{
+    build(rows.filter(r=>!r.archHead),new BoxGeometry(1,1,1));
+    build(rows.filter(r=>r.archHead),createArchHeadGeometry());
+  }
   root.userData={...CHARITE_CAMPUS_V265_PROFILE,sourceEnvelopeRetained:true,fullStaticDetailOnTouch:true,nativeMinecraft:native,blockNative:native,keepInMinecraft:native,instances:rows.length};
   if(options.diagnostics)root.userData.records=rows;
   return freezeStaticSceneTransforms(root);

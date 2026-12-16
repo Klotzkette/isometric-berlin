@@ -26,3 +26,14 @@ test("keeps the ordered line bytes for indexed, open, degenerate and repeated fa
     compare(input, threshold);
   }
 });
+
+test("reused weld tables retain the Three.js result across size changes and outlying coordinates", () => {
+  for (const scale of [12, 1, 150_000, 2, 0.00001]) {
+    const shape = new CylinderGeometry(scale, scale * 2, 8, 24, 4);
+    compare(shape, 33);
+    compare(shape.toNonIndexed(), 33);
+  }
+  const empty = new BufferGeometry();
+  empty.setAttribute("position", new Float32BufferAttribute([],3));
+  compare(empty, 33);
+});

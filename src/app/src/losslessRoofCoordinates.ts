@@ -21,25 +21,54 @@ export function decodeLosslessRoofCoordinates(source: {
   return values;
 }
 
-/** Inflate into the beginning of the final allocation. Expand backwards so writing
- * each double never overwrites a packed coordinate that still needs to be read. */
+/** Inflate directly into the final Float64 buffer, then work back from its
+ * last block. Each block consumes at most 10 bytes per vertex plus a trailer
+ * and writes 24. Copy its palette/corners before expanding the same storage. */
 export function decodeMillimetreRoofCoordinates(encoded: string, triangles: number): Float64Array {
-  if (!Number.isSafeInteger(triangles) || triangles <= 0 || triangles * 27 > 0xffffffff)
+  if (!Number.isSafeInteger(triangles) || triangles <= 0 || triangles > 1_000_000)
     throw new RangeError("Invalid navigation roof triangle count");
+  const vertices = triangles * 3;
   const packed = decodeBase64Bytes(encoded);
-  const bytes = triangles * 27;
   try {
-    if (packed.length < 18 || new DataView(packed.buffer, packed.byteOffset, packed.byteLength)
-      .getUint32(packed.byteLength - 4, true) !== bytes)
+    if (packed.length < 18) throw new Error("Incomplete navigation roof gzip");
+    const bytes = new DataView(packed.buffer, packed.byteOffset, packed.byteLength)
+      .getUint32(packed.byteLength - 4, true);
+    const blocks = Math.ceil(vertices / 256);
+    if (bytes < vertices + blocks * 10 || bytes > vertices * 10 + blocks)
       throw new Error("Invalid navigation roof gzip size");
-    const result = new Float64Array(triangles * 9);
+    const result = new Float64Array(vertices * 3);
     const input = gunzipSync(packed, { out: new Uint8Array(result.buffer, 0, bytes + 1) });
     if (input.length !== bytes) throw new Error("Incomplete navigation roof coordinates");
-    for (let i = result.length - 1; i >= 0; i--) {
-      const j = i * 3;
-      const mm = (input[j] << 8 | input[j + 1] << 16 | input[j + 2] << 24) >> 8;
-      result[i] = mm / 1000;
+    const palette = new Float64Array(256 * 3);
+    const indices = new Uint8Array(256);
+    let cursor = bytes;
+    for (let block = blocks - 1; block >= 0; block--) {
+      const first = block * 256;
+      const count = Math.min(256, vertices - first);
+      const size = input[cursor - 1] + 1;
+      cursor -= 1 + count + size * 9;
+      if (cursor < 0 || size > count) throw new Error("Invalid navigation roof palette");
+      for (let axis = 0; axis < 3; axis++) {
+        let mm = 0;
+        for (let i = 0; i < size; i++) {
+          const at = cursor + axis * size + i;
+          const code = input[at] | input[at + 3 * size] << 8 | input[at + 6 * size] << 16;
+          mm = ((mm + ((code >>> 1) ^ -(code & 1))) << 8) >> 8;
+          palette[i * 3 + axis] = mm / 1000;
+        }
+      }
+      const corners = cursor + size * 9;
+      indices.set(input.subarray(corners, corners + count));
+      for (let i = 0; i < count; i++) {
+        if (indices[i] >= size) throw new Error("Invalid navigation roof corner");
+        const from = indices[i] * 3;
+        const to = (first + i) * 3;
+        result[to] = palette[from];
+        result[to + 1] = palette[from + 1];
+        result[to + 2] = palette[from + 2];
+      }
     }
+    if (cursor !== 0) throw new Error("Trailing navigation roof coordinates");
     return result;
   } finally {
     releaseScratchBuffer(packed.buffer);

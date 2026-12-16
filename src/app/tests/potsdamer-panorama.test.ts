@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { Color, Mesh } from "three";
+import { Color, Mesh, Raycaster, Vector3 } from "three";
 import {
   inPotsdamerPanoramaLandscape,
   hasPotsdamerUpperStoreys,
@@ -8,11 +8,12 @@ import {
   POTSDAMER_PANORAMA_LANDSCAPE,
   potsdamerPanoramaMaterialFor,
 } from "../src/potsdamerPanoramaPalette";
-import { potsdamerPanoramaRoofBoxes } from "../src/potsdamerPanoramaRoofs";
+import { appendPotsdamerAtriums } from "../src/potsdamerAtriumGlazing";
+import { panoramaCamber, POTSDAMER_PANORAMA_ROOFS, potsdamerPanoramaRoofBoxes } from "../src/potsdamerPanoramaRoofs";
 import { createDistantBuildingShells, createIsometricCity, isoFaceShade, type PrismPayload } from "../src/IsometricCityWorld";
 import { buildColumnToneLookup } from "../src/MinecraftVoxelWorld";
 import { treeFoliageTone, type ParkTree } from "../src/ParkDetails";
-import { addBox, createBuilder, finishDrawnGroup } from "../src/drawnKit";
+import { createBuilder, finishDrawnGroup } from "../src/drawnKit";
 
 const payload = await Bun.file(new URL("../public/mesh/regierungsviertel/lod2-prisms.json", import.meta.url)).json() as PrismPayload;
 
@@ -112,10 +113,29 @@ test("two roof lights use bounded surfaces with no hidden fill or new draw-call 
     expect(box.position[1]).toBeGreaterThan(42);
     expect(box.position[1]).toBeLessThan(44);
     expect(box.size[1]).toBeLessThan(1);
-    addBox(builder, box.color, ...box.position, ...box.size, box.rotationY, false);
   }
+  appendPotsdamerAtriums(builder);
   const group = finishDrawnGroup(builder, { name: "QA roof surfaces" })!;
   expect(group.children).toHaveLength(1);
+  const mesh = group.children[0] as Mesh;
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+  for (const roof of POTSDAMER_PANORAMA_ROOFS) {
+    const floor = payload.buildings.find(building => building.id === roof.prism)!;
+    for (const edge of [-.5, .5]) for (const end of [-.5, .5]) {
+      const [x, , z] = roof.point(edge * roof.width, end * roof.depth, 0);
+      expect(floor.ring).toContainEqual([Math.round(x * 10), Math.round(z * 10)]);
+    }
+    // Sample bay joints and pane interiors against the continuous curved profile.
+    for (let column = 1; column < 12; column++) for (let row = 1; row < 16; row++) {
+      const u = (column / 12 - .5) * roof.width, v = (row / 16 - .5) * roof.depth;
+      const [x, y, z] = roof.point(u, v, panoramaCamber(u, roof.width) + .06);
+      ray.ray.origin.set(x, 50, z);
+      const hit = ray.intersectObject(mesh)[0];
+      expect(hit).toBeDefined();
+      expect(Math.abs(hit.point.y - y)).toBeLessThan(.02);
+      expect(hit.face!.normal.y).toBeGreaterThan(.97);
+    }
+  }
   let bytes = 0;
   group.traverse((object) => {
     if (!(object instanceof Mesh)) return;
@@ -125,6 +145,6 @@ test("two roof lights use bounded surfaces with no hidden fill or new draw-call 
     bytes += object.geometry.index?.array.byteLength ?? 0;
     object.geometry.dispose();
   });
-  expect(bytes).toBeLessThan(70 * 1024);
+  expect(bytes).toBeLessThan(45 * 1024);
   expect(voxel.length * 76).toBe(5472);
 });

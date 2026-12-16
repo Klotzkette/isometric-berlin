@@ -3,6 +3,7 @@ import type { Plugin } from "vite";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeSurveyFieldV383, surveyLayoutsV383 } from "./losslessSurveyFieldsV383";
+import { packNavigationRings } from "./packNavigationRings";
 import { packCityMeshField } from "./packCityMeshField";
 import { packSurveyMeshes } from "./packSurveyMeshes";
 import { packStreetKerbs, packStreetSurfaces } from "./packStreetSurfaces";
@@ -534,6 +535,14 @@ export function transformLosslessJsonData(
   const packedFields = PACKED_SOURCE_JSON_FIELDS[sourceName] ?? [];
   const packedStrings = LOSSLESS_PACKED_STRING_FIELDS[sourceName] ?? [];
   if (Array.isArray(data)) {
+    const rings = packNavigationRings(sourcePath, source, data, exactJson);
+    if (rings) {
+      const decoder = fileURLToPath(new URL("./src/packedNavigationRings.ts", import.meta.url));
+      return {
+        code: `import { restoreNavigationRings } from ${JSON.stringify(decoder)};\nexport default /* @__PURE__ */ restoreNavigationRings(${JSON.stringify(rings)});`,
+        map: null, moduleType: "js",
+      };
+    }
     const original = source.replace(/^\uFEFF/, "");
     const { encoded: packed, admissionLength } = pack(original);
     // Root-array navigation packets retain their normal eager import/identity.

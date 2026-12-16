@@ -22,6 +22,7 @@ import overridesV204 from "./fixtures/static-model-full-overrides-v204.json";
 import overridesV218 from "./fixtures/static-model-full-overrides-v218.json";
 import overridesV219 from "./fixtures/static-model-full-overrides-v219.json";
 import auditV219 from "./fixtures/minecraft-world-v219-baseline-audit.json";
+import overridesV404 from "./fixtures/static-model-full-overrides-v404.json";
 import overridesV274 from "./fixtures/static-model-full-overrides-v274.json";
 import auditV274 from "./fixtures/palast-static-stage-v274-audit.json";
 import palastV274 from "../src/data/centralTheatresV274.json";
@@ -169,7 +170,7 @@ describe("all devices retain the full authored static city detail", () => {
       // independent v118 factories reproduce v218 before these bounded edits.
       // v274 independently replays HEAD to the frozen v141 Palast fingerprint;
       // only the exact stage recipe yields, with all unrelated rows audited above.
-      const override = overridesV274[name as keyof typeof overridesV274] ?? overridesV219[name as keyof typeof overridesV219] ?? overridesV218[name as keyof typeof overridesV218] ?? overridesV204[name as keyof typeof overridesV204] ?? overridesV165[name as keyof typeof overridesV165] ?? overridesV164[name as keyof typeof overridesV164] ?? overridesV157[name as keyof typeof overridesV157] ?? overridesV155[name as keyof typeof overridesV155] ?? overridesV154[name as keyof typeof overridesV154] ?? overridesV153[name as keyof typeof overridesV153] ?? overridesV151[name as keyof typeof overridesV151] ?? overridesV148[name as keyof typeof overridesV148] ?? overridesV147[name as keyof typeof overridesV147] ?? overridesV146[name as keyof typeof overridesV146];
+      const override = overridesV404[name as keyof typeof overridesV404] ?? overridesV274[name as keyof typeof overridesV274] ?? overridesV219[name as keyof typeof overridesV219] ?? overridesV218[name as keyof typeof overridesV218] ?? overridesV204[name as keyof typeof overridesV204] ?? overridesV165[name as keyof typeof overridesV165] ?? overridesV164[name as keyof typeof overridesV164] ?? overridesV157[name as keyof typeof overridesV157] ?? overridesV155[name as keyof typeof overridesV155] ?? overridesV154[name as keyof typeof overridesV154] ?? overridesV153[name as keyof typeof overridesV153] ?? overridesV151[name as keyof typeof overridesV151] ?? overridesV148[name as keyof typeof overridesV148] ?? overridesV147[name as keyof typeof overridesV147] ?? overridesV146[name as keyof typeof overridesV146];
       const baseline = override?.budget ?? budgets[name as keyof typeof budgets];
       // These counts were measured from pre-restoration full geometry; matching
       // two equally simplified profiles would not satisfy this regression.

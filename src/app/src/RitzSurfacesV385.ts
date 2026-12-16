@@ -12,11 +12,16 @@ export class RitzSurfacesV385 {
     for (const p of [a,b,c,d]) { this.positions.push(...p); this.colors.push(r,g,bl); }
     this.indices.push(start,start+1,start+2,start,start+2,start+3);
   }
-  mesh(name:string,native:boolean) {
+  geometry(): BufferGeometry {
     const g=new BufferGeometry();
     g.setAttribute('position',new Float32BufferAttribute(this.positions,3));
     g.setAttribute('color',new Uint8BufferAttribute(this.colors,3,true));
-    g.setIndex(this.indices); g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+    g.setIndex(this.indices);
+    return g;
+  }
+  mesh(name:string,native:boolean) {
+    const g=this.geometry();
+    g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
     const day=new MeshBasicMaterial({side:DoubleSide,vertexColors:true});
     const night=new MeshStandardMaterial({side:DoubleSide,vertexColors:true,roughness:.85,metalness:0});
     const mesh=new Mesh(g,day);mesh.name=name; mesh.matrixAutoUpdate=false;

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { InstancedMesh } from 'three';
+import { disposeStaticAudit, staticGeometryAudit } from './helpers/staticGeometryAudit';
 import source from '../src/data/chariteCampusV265.json';
 import receipt from '../../../geo_data/regierungsviertel/charite-campus-v265-preservation.json';
 import { chariteCampusRecordsV265,createChariteCampusV265,CHARITE_CAMPUS_V265_PROFILE } from '../src/ChariteCampusV265';
@@ -40,16 +41,43 @@ test('new glazing is outside retained exact source planes and within bounded fac
  }
 });
 
-test('one frozen bounded batch per family, equal full/mobile, no texture or retained diagnostics',()=>{
+test('drawn museum and Ruska arches share glass and frame endpoints from spring to crown',()=>{
+ const rows=chariteCampusRecordsV265();
+ const heads=rows.filter(r=>r.archHead);
+ expect(heads.filter(r=>r.role==='museum-bronze-vitrine-head')).toHaveLength(7);
+ expect(heads.filter(r=>r.role==='museum-triple-upper-head')).toHaveLength(63);
+ expect(heads.filter(r=>r.role==='ruska-basement-light-head')).toHaveLength(9);
+ for(const head of heads){
+  const first=rows.indexOf(head)+1;
+  const arch=rows.slice(first,first+16);
+  let edge=0,lastY=head.position[1];
+  for(const frame of arch){
+   expect(frame.role).toBe(head.role.replace('-head','-arch'));
+   const middle=frame.position[1]-frame.size[1]/2;
+   expect(middle-frame.endRise!/2).toBeCloseTo(lastY,8);
+   lastY=middle+frame.endRise!/2;
+   edge+=frame.size[0];
+   const expected=head.position[1]+head.size[1]*Math.sqrt(Math.max(0,1-(2*edge/head.size[0]-1)**2));
+   expect(lastY).toBeCloseTo(expected,6);
+  }
+  expect(edge).toBeCloseTo(head.size[0],8);
+ }
+});
+
+test('both families use bounded static full detail and share geometry between desktop and touch profiles',()=>{
  for(const native of [false,true]){
   const root=createChariteCampusV265(native),mobile=createChariteCampusV265(native,{mobileLike:true});
-  expect(root.children.length).toBe(1);expect(root.userData.records).toBeUndefined();
-  expect(root.matrixAutoUpdate).toBe(false);
-  const mesh=root.children[0] as InstancedMesh,mobileMesh=mobile.children[0] as InstancedMesh;
-  expect(mesh.matrixAutoUpdate).toBe(false);expect(mesh.userData.textureFree).toBe(true);
-  expect(mesh.count).toBe(native?3031:3158);
-  expect(mesh.instanceMatrix.array).toEqual(mobileMesh.instanceMatrix.array);
-  expect(mesh.instanceMatrix.array.byteLength+mesh.instanceColor!.array.byteLength).toBeLessThan(250000);
-  for(const m of [mesh,mobileMesh]){m.geometry.dispose();m.userData.dayMaterial.dispose();m.userData.nightMaterial.dispose();}
+  try {
+   expect(root.userData.records).toBeUndefined();expect(root.matrixAutoUpdate).toBe(false);
+   expect(root.children).toHaveLength(native?1:2);
+   const audit=staticGeometryAudit(root);
+   expect(audit).toEqual(staticGeometryAudit(mobile));
+   expect(audit.budget.instances).toBe(native?3031:2211);expect(audit.budget.bytes).toBeLessThan(native?232000:175000);
+   for(const node of root.children){
+    const mesh=node as InstancedMesh;
+    expect(mesh.matrixAutoUpdate).toBe(false);expect(mesh.userData.textureFree).toBe(true);
+    expect(mesh.geometry.hasAttribute('uv')).toBe(false);
+   }
+  }finally{disposeStaticAudit(root);disposeStaticAudit(mobile);}
  }
 });

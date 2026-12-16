@@ -19,6 +19,16 @@ function floorTriangles(site: Site): Triangle[] {
   return triangles;
 }
 
+// Two surveyed leaves of the same elevated passage meet along this edge.
+// Treat only an identical, reversed edge at the same floor/roof height as internal.
+function sharedPassageEdge(site:Site,a:number[],b:number[]):boolean {
+  return data.sites.some(other=>other!==site && other.parent===site.parent &&
+    other.bottomY===site.bottomY && other.topY===site.topY && other.ring.some((p,i)=>{
+      const q=other.ring[(i+1)%other.ring.length];
+      return p[0]===b[0] && p[1]===b[1] && q[0]===a[0] && q[1]===a[1];
+    }));
+}
+
 function buildSite(site: Site,native: boolean): Group {
   const group=new Group();group.name=site.name;
   const rows:number[][]=[];
@@ -59,7 +69,7 @@ function buildSite(site: Site,native: boolean): Group {
   const modern=site.levels===2,pitch=modern?3.9:site.topY-site.bottomY;
   for(let edge=0;edge<site.ring.length;edge++) {
     const a=site.ring[edge],b=site.ring[(edge+1)%site.ring.length],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(length<.6)continue;
+    if(length<.6 || sharedPassageEdge(site,a,b))continue;
     const bays=Math.max(1,Math.round(length/(modern?1.95:1.35))),bay=length/bays;
     for(let level=0;level<site.levels;level++) {
       const low=site.bottomY+level*pitch,base=modern?.32:.88,top=low+pitch-.22;

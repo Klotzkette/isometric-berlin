@@ -1,0 +1,11 @@
+{
+  "PotsdamerPlatzPublicRealm": {
+    "hash": "e8a3a70212a6c05b9e4cb15d574b016ef9ed22a4c189b1cec4494ef08e5aab03",
+    "budget": {
+      "bytes": 55656,
+      "draws": 2,
+      "instances": 0,
+      "vertices": 3216
+    }
+  }
+}

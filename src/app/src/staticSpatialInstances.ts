@@ -1,5 +1,5 @@
 import {
-  InstancedBufferAttribute, InstancedMesh, Material, Matrix4, NormalBlending, Object3D, Sphere,
+  InstancedBufferAttribute, InstancedMesh, Material, NormalBlending, Object3D, Sphere, type TypedArray, type TypedArrayConstructor,
 } from "three";
 
 export const STATIC_INSTANCE_CELL_M = 256;
@@ -67,16 +67,31 @@ export function* partitionStaticSpatialInstancesSteps<T extends Object3D>(
       candidates.push(object);
     }
   });
-  const matrix = new Matrix4();
   while (candidates.length) {
-    partitionSource(candidates.shift()!, cellM, matrix);
+    partitionSource(candidates.shift()!, cellM);
     // Neither the candidate queue nor this generator retains the detached source.
     yield;
   }
   return root;
 }
 
-function partitionSource(source: InstancedMesh, cellM: number, matrix: Matrix4): void {
+// Source order is retained within each cell. Copy consecutive rows together
+// and avoid constructing default identity transforms for the destination.
+function copyCellRows(input: TypedArray, output: TypedArray, width: number, indices: number[]): void {
+  for (let begin = 0; begin < indices.length;) {
+    let end = begin + 1;
+    while (end < indices.length && indices[end] === indices[end - 1] + 1) end++;
+    const from = indices[begin] * width;
+    if (end === begin + 1) {
+      for (let j = 0; j < width; j++) output[begin * width + j] = input[from + j];
+    } else {
+      output.set(input.subarray(from, from + (end - begin) * width), begin * width);
+    }
+    begin = end;
+  }
+}
+
+function partitionSource(source: InstancedMesh, cellM: number): void {
   const cells = new Map<string, number[]>();
   for (let index = 0; index < source.count; index += 1) {
     const offset = index * 16;
@@ -93,7 +108,11 @@ function partitionSource(source: InstancedMesh, cellM: number, matrix: Matrix4):
   const container = new Object3D();
   copyObjectState(container, source);
   for (const [cell, indices] of cells) {
-    const batch = new InstancedMesh(source.geometry, source.material, indices.length);
+    const batch = new InstancedMesh(source.geometry, source.material, 0);
+    batch.count = indices.length;
+    const matrices = new Float32Array(indices.length * 16);
+    copyCellRows(source.instanceMatrix.array, matrices, 16, indices);
+    batch.instanceMatrix = new InstancedBufferAttribute(matrices, 16);
     batch.name = `${source.name} [cell ${cell}]`;
     batch.layers.mask = source.layers.mask;
     batch.castShadow = source.castShadow;
@@ -103,17 +122,11 @@ function partitionSource(source: InstancedMesh, cellM: number, matrix: Matrix4):
     batch.userData = { ...source.userData };
     batch.userData.staticSpatialCell = cell;
     batch.userData.staticSpatialSourceName = source.name;
-    for (let index = 0; index < indices.length; index += 1) {
-      source.getMatrixAt(indices[index], matrix);
-      batch.setMatrixAt(index, matrix);
-    }
     if (source.instanceColor) {
-      const values = source.instanceColor.array.slice(0, indices.length * source.instanceColor.itemSize);
-      for (let index = 0; index < indices.length; index += 1) {
-        const offset = indices[index] * source.instanceColor.itemSize;
-        values.set(source.instanceColor.array.subarray(offset, offset + source.instanceColor.itemSize),
-          index * source.instanceColor.itemSize);
-      }
+      const color = source.instanceColor;
+      const ColorArray = color.array.constructor as TypedArrayConstructor;
+      const values = new ColorArray(indices.length * color.itemSize);
+      copyCellRows(color.array, values, color.itemSize, indices);
       batch.instanceColor = new InstancedBufferAttribute(values, source.instanceColor.itemSize,
         source.instanceColor.normalized, source.instanceColor.meshPerAttribute);
       batch.instanceColor.setUsage(source.instanceColor.usage);

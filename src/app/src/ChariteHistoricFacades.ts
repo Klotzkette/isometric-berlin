@@ -101,13 +101,40 @@ function walls(part: Part): ChariteFacadeWall[] {
     .map(w => ({ ...w, nx: -w.nx, nz: -w.nz, index: 10_000 + h * 1_000 + w.index })))];
 }
 class Batch {
-  records: Record[] = [];
+  // The number of exposed fittings is source dependent. Write final Float32
+  // coefficients directly to pages, retaining object records only for audits.
+  private readonly pages: { matrices: Float32Array; colors: Float32Array }[] = [];
+  private readonly pageSize = 2048;
+  private readonly matrix = new Matrix4();
+  private readonly rotation = new Quaternion();
+  private readonly position = new Vector3();
+  private readonly scale = new Vector3();
+  private readonly tint = new Color();
+  private lastWall?: ChariteFacadeWall;
+  private angle = 0;
+  private count = 0;
+  private readonly records: Record[] = [];
   constructor(readonly native: boolean, readonly diagnostic: boolean) {}
   add(part: Part, wall: ChariteFacadeWall, u: number, y: number, width: number, height: number,
     depth: number, color: number, role: string, out = .16): void {
     if (width <= 0 || height <= 0 || y + height / 2 > chariteHistoricFacadeTop(part) + .001) return;
-    this.records.push({ sourceId: part.id, role, position: point(wall, u, y, out),
-      size: [width, height, depth], angle: -Math.atan2(wall.dirZ, wall.dirX), color });
+    if (wall !== this.lastWall) {
+      this.lastWall = wall;
+      this.angle = -Math.atan2(wall.dirZ, wall.dirX);
+      this.rotation.setFromAxisAngle(UP, this.angle);
+    }
+    const index = this.count % this.pageSize;
+    if (index === 0) this.pages.push({
+      matrices: new Float32Array(this.pageSize * 16),
+      colors: new Float32Array(this.pageSize * 3),
+    });
+    const page = this.pages[this.pages.length - 1];
+    this.position.set(wall.x1 + wall.dirX * u + wall.nx * out, y, wall.z1 + wall.dirZ * u + wall.nz * out);
+    this.matrix.compose(this.position, this.rotation, this.scale.set(width,height,depth)).toArray(page.matrices,index*16);
+    this.tint.setHex(color).toArray(page.colors,index*3);
+    this.count++;
+    if (this.diagnostic) this.records.push({ sourceId:part.id, role, position:[this.position.x, y, this.position.z],
+      size:[width,height,depth], angle:this.angle, color });
   }
   arch(part: Part, wall: ChariteFacadeWall, u: number, spring: number, width: number, color: number): void {
     const count = this.native ? 3 : 7, span = width + .26;
@@ -118,24 +145,24 @@ class Batch {
     }
   }
   finish(root: Group): void {
-    if (!this.records.length) return;
+    if (!this.count) return;
     const geometry = new BoxGeometry(1, 1, 1); geometry.deleteAttribute("uv");
     const dayMaterial = new MeshBasicMaterial({ color: 0xffffff });
     const nightMaterial = new MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true });
     const mesh = new InstancedMesh(geometry, dayMaterial, 0);
-    const matrices = new Float32Array(this.records.length * 16), colors = new Float32Array(this.records.length * 3);
-    const matrix = new Matrix4(), q = new Quaternion(), color = new Color();
-    for (let i = 0; i < this.records.length; i++) {
-      const r = this.records[i];
-      matrix.compose(new Vector3(...r.position), q.setFromAxisAngle(UP, r.angle), new Vector3(...r.size));
-      matrices.set(matrix.elements, i * 16); color.setHex(r.color).toArray(colors, i * 3);
+    const matrices = new Float32Array(this.count * 16), colors = new Float32Array(this.count * 3);
+    for (let i=0; i<this.pages.length; i++) {
+      const first=i*this.pageSize, n=Math.min(this.count-first,this.pageSize), page=this.pages[i];
+      matrices.set(page.matrices.subarray(0,n*16),first*16);
+      colors.set(page.colors.subarray(0,n*3),first*3);
     }
+    this.pages.length=0;
     mesh.instanceMatrix = new InstancedBufferAttribute(matrices, 16);
-    mesh.instanceColor = new InstancedBufferAttribute(colors, 3); mesh.count = this.records.length;
+    mesh.instanceColor = new InstancedBufferAttribute(colors, 3); mesh.count = this.count;
     mesh.userData = { dayMaterial, nightMaterial, textureFree: true, sourcePlaneOnly: true };
     mesh.name = `${root.name} masonry windows and portals`;
     mesh.computeBoundingBox(); mesh.computeBoundingSphere(); root.add(mesh);
-    root.userData.instanceCount = this.records.length;
+    root.userData.instanceCount = this.count;
     if (this.diagnostic) root.userData.facadeRecords = this.records;
   }
 }

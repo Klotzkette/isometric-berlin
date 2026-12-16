@@ -77,3 +77,54 @@ test("per-tile weak reconstruction, mutation transfer and no-WeakRef fallback re
   expect(unlisted.code).toContain("losslessGzipJson.ts");
   expect(unlisted.code).not.toContain("losslessGzipBase85");
 });
+
+test("real road-front tiles restore all three geometry fields on demand in both modes", () => {
+  const name = "mainRoadFrontsV346Packets00.json";
+  const source = readFileSync(new URL("../src/data/" + name, import.meta.url), "utf8");
+  const expected = JSON.parse(source);
+  const transformed = transformLosslessJsonData(source, "/project/src/app/src/data/" + name)!;
+  const named = transformed.code.match(/(__named\d+) as packets/)?.[1];
+  expect(named).toBeDefined();
+  const load = new Function("__decodeLosslessGzip", "WeakRef",
+    script(transformed.code).replace("return __source;", `return [__source, ${named}];`));
+  const live: Ref[] = [];
+  class Ref {
+    constructor(public value: unknown) { live.push(this); }
+    deref() { return this.value; }
+  }
+  let frames = 0;
+  function decode(frame: Parameters<typeof decodeLosslessGzipJson>[0]) {
+    expect(Array.isArray(frame)).toBeTrue();
+    frames++;
+    return decodeLosslessGzipJson(frame);
+  }
+  const [data, namedPackets] = load(decode, Ref);
+  expect(namedPackets).toBe(data.packets);
+  expect(Object.keys(namedPackets)).toEqual(expected.keys);
+  expect(frames).toBe(0);
+  for (const mode of ["drawn", "minecraft"]) {
+    const key = mode + ":-10_4";
+    const before = frames;
+    const tile = namedPackets[key];
+    // Includes winding, material RGB bytes, ownership and navigation fingerprints.
+    expect(tile).toEqual(expected.packets[key]);
+    expect(frames - before).toBe(3);
+    expect(data.packets[key]).toBe(tile);
+    expect(frames - before).toBe(3);
+    const ref = live.at(-1)!;
+    ref.value = undefined;
+    const rebuilt = data.packets[key];
+    expect(rebuilt).not.toBe(tile);
+    expect(rebuilt).toEqual(tile);
+    expect(frames - before).toBe(6);
+    data.packets[key] = tile;
+    for (const ref of live) ref.value = undefined;
+    expect(namedPackets[key]).toBe(tile);
+    expect(frames - before).toBe(6);
+  }
+  const [strong] = load(decode, undefined);
+  const tile = strong.packets["minecraft:-10_4"];
+  tile.owners.push("local-owner");
+  expect(strong.packets["minecraft:-10_4"]).toBe(tile);
+  expect(tile.owners.at(-1)).toBe("local-owner");
+});

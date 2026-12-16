@@ -105,27 +105,42 @@ export const SPREEBOGEN_BANK_SOURCES = {
     "Exact retained decimetre vertices of the three committed OSM river surface rings; source data are unchanged",
 } as const;
 
-function nearest(
-  path: readonly SpreebogenPoint[],
-  x: number,
-  z: number,
-): { index: number; t: number; distance: number } {
-  let best = { index: 0, t: 0, distance: Infinity };
-  for (let i = 0; i < path.length - 1; i++) {
-    const a = path[i],
-      b = path[i + 1],
-      dx = b[0] - a[0],
-      dz = b[1] - a[1];
-    const t = Math.max(
-      0,
-      Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)),
-    );
-    const distance = Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
-    if (distance < best.distance) best = { index: i, t, distance };
-  }
-  return best;
-}
 const lower2d = LUDWIG_ERHARD_UFER_WORLD_M.map((p) => [p[0], p[2]] as const);
+
+function samplePath(path: readonly SpreebogenPoint[]) {
+  const segments = path.slice(1).map(([bx, bz], i) => {
+    const [ax, az] = path[i], dx = bx - ax, dz = bz - az;
+    return { ax, az, dx, dz, lengthSquared: dx * dx + dz * dz,
+      minX: Math.min(ax, bx), maxX: Math.max(ax, bx), minZ: Math.min(az, bz), maxZ: Math.max(az, bz) };
+  });
+  return (x: number, z: number, radius = Infinity) => {
+    // All three polylines run roughly east/west. A nearby real vertex is an
+    // upper bound even at a bend. Test the surviving segments in source order
+    // so equidistant segment ends retain their original height and normal.
+    let limit = radius + 1e-9;
+    if (radius === Infinity) {
+      const fraction = (x - path[0][0]) / (path[path.length - 1][0] - path[0][0]);
+      const seed = path[Math.round(Math.max(0, Math.min(1, fraction)) * segments.length)] ?? path[0];
+      limit = Math.hypot(x - seed[0], z - seed[1]) + 1e-9;
+    }
+    let index = 0, t = 0, distance = Infinity;
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      if (x + limit < s.minX || x - limit > s.maxX || z + limit < s.minZ || z - limit > s.maxZ) continue;
+      const rx = x - s.ax, rz = z - s.az;
+      const along = Math.max(0, Math.min(1, (rx * s.dx + rz * s.dz) / s.lengthSquared));
+      const d = Math.hypot(rx - along * s.dx, rz - along * s.dz);
+      if (d <= radius && d < distance) {
+        index = i; t = along; distance = d;
+        limit = d + 1e-9;
+      }
+    }
+    return { index, t, distance };
+  };
+}
+const nearestLower = samplePath(lower2d);
+const nearestShore = samplePath(SPREEBOGEN_SHORE_WORLD_M);
+const nearestPanorama = samplePath(PANORAMAWEG_WORLD_M);
 export const SPREEBOGEN_BANK_BOUNDS = {
   minX: -148,
   maxX: 278,
@@ -139,8 +154,10 @@ const inBounds = (x: number, z: number): boolean =>
   z <= SPREEBOGEN_BANK_BOUNDS.maxZ;
 
 export function spreebogenLowerPathYAt(x: number, z: number): number {
-  const q = nearest(lower2d, x, z),
-    a = LUDWIG_ERHARD_UFER_WORLD_M[q.index],
+  return lowerHeight(nearestLower(x, z));
+}
+function lowerHeight(q: ReturnType<typeof nearestLower>): number {
+  const a = LUDWIG_ERHARD_UFER_WORLD_M[q.index],
     b = LUDWIG_ERHARD_UFER_WORLD_M[q.index + 1];
   return a[1] + (b[1] - a[1]) * q.t;
 }
@@ -148,16 +165,17 @@ export function spreebogenLowerPathYAt(x: number, z: number): number {
 /** Lower promenade and the actual land strip to its OSM shore only. */
 export function spreebogenPromenadeYAt(x: number, z: number): number | null {
   if (!inBounds(x, z)) return null;
-  const q = nearest(lower2d, x, z),
-    a = lower2d[q.index],
+  const q = nearestLower(x, z, 18);
+  if (q.distance > 18) return null;
+  const a = lower2d[q.index],
     b = lower2d[q.index + 1];
   const dx = b[0] - a[0],
     dz = b[1] - a[1],
     length = Math.hypot(dx, dz);
   const inland = ((x - a[0]) * dz - (z - a[1]) * dx) / length;
   // A round endcap is deliberately not extended along another bank.
-  if (q.distance > 18 || inland > 2.12) return null;
-  const shore = nearest(SPREEBOGEN_SHORE_WORLD_M, x, z);
+  if (inland > 2.12) return null;
+  const shore = nearestShore(x, z);
   const sa = SPREEBOGEN_SHORE_WORLD_M[shore.index],
     sb = SPREEBOGEN_SHORE_WORLD_M[shore.index + 1];
   const shoreInland =
@@ -165,7 +183,7 @@ export function spreebogenPromenadeYAt(x: number, z: number): number | null {
     Math.hypot(sb[0] - sa[0], sb[1] - sa[1]);
   // Shore runs west -> east; its land lies to the right/south.
   if (shoreInland > 0.15) return null;
-  return ribbonYAt(lowerSections, x, z) ?? spreebogenLowerPathYAt(x, z) + 0.055;
+  return ribbonYAt(lowerTriangles, x, z) ?? lowerHeight(q) + 0.055;
 }
 
 /** Optional replacement for coarse terrain only in the owned promenade strip. */
@@ -179,7 +197,7 @@ export function spreebogenTerrainYAt(
 
 /** Quay stone cap at the retained shoreline; all other banks keep their sampler. */
 export function spreebogenBankTopAt(x: number, z: number): number | null {
-  if (!inBounds(x, z) || nearest(SPREEBOGEN_SHORE_WORLD_M, x, z).distance > 4.5)
+  if (!inBounds(x, z) || nearestShore(x, z, 4.5).distance > 4.5)
     return null;
   return spreebogenLowerPathYAt(x, z) + 0.1;
 }
@@ -208,9 +226,9 @@ export function spreebogenWalkSurfaceAt(
     return profile.lower.get(key)?.y ?? spreebogenPromenadeYAt(x, z);
   }
   const lower = spreebogenPromenadeYAt(x, z);
-  const q = nearest(PANORAMAWEG_WORLD_M, x, z);
+  const q = nearestPanorama(x, z, 1.2);
   if (q.distance <= 1.2) {
-    const upper = ribbonYAt(upperSections, x, z, true);
+    const upper = ribbonYAt(upperTriangles, x, z);
     if (upper !== null && currentY >= upper - 0.65) return upper;
   }
   return lower;
@@ -226,7 +244,7 @@ export function isSpreebogenRasterReplacementAt(
   return (
     inPark(x, z) ||
     spreebogenPromenadeYAt(x, z) !== null ||
-    nearest(SPREEBOGEN_SHORE_WORLD_M, x, z).distance <= cell * Math.SQRT1_2
+    nearestShore(x, z, cell * Math.SQRT1_2).distance <= cell * Math.SQRT1_2
   );
 }
 
@@ -261,27 +279,18 @@ export function spreebogenPathSections(
     };
   });
 }
-function ribbonYAt(
-  profile: readonly SpreebogenPathSection[],
-  x: number,
-  z: number,
-  upper = false,
-): number | null {
-  for (let i = 0; i < profile.length - 1; i++) {
-    const a = profile[i],
-      b = profile[i + 1];
-    for (const [p, q, r] of gustavPathTrianglesV296(a,b,upper)) {
-      const dx = q[0] - p[0],
-        dz = q[2] - p[2],
-        ex = r[0] - p[0],
-        ez = r[2] - p[2],
-        den = dx * ez - dz * ex;
-      if (Math.abs(den) < 1e-9) continue;
-      const u = ((x - p[0]) * ez - (z - p[2]) * ex) / den,
-        v = (dx * (z - p[2]) - dz * (x - p[0])) / den;
-      if (u >= -1e-8 && v >= -1e-8 && u + v <= 1 + 1e-8)
-        return p[1] + u * (q[1] - p[1]) + v * (r[1] - p[1]);
-    }
+function pathTriangles(profile: readonly SpreebogenPathSection[], upper: boolean) {
+  return profile.slice(1).flatMap((b, i) => gustavPathTrianglesV296(profile[i], b, upper).map(([p, q, r]) => {
+    const dx = q[0] - p[0], dz = q[2] - p[2], ex = r[0] - p[0], ez = r[2] - p[2];
+    return { p, dx, dz, ex, ez, den: dx * ez - dz * ex, qy: q[1] - p[1], ry: r[1] - p[1] };
+  }));
+}
+function ribbonYAt(triangles: ReturnType<typeof pathTriangles>, x: number, z: number): number | null {
+  for (const { p, dx, dz, ex, ez, den, qy, ry } of triangles) {
+    if (Math.abs(den) < 1e-9) continue;
+    const u = ((x - p[0]) * ez - (z - p[2]) * ex) / den;
+    const v = (dx * (z - p[2]) - dz * (x - p[0])) / den;
+    if (u >= -1e-8 && v >= -1e-8 && u + v <= 1 + 1e-8) return p[1] + u * qy + v * ry;
   }
   return null;
 }
@@ -295,6 +304,9 @@ const upperSections = spreebogenPathSections(
   (i) => spreebogenPanoramaYAt(i) + 0.11,
   2.4,
 );
+
+const lowerTriangles = pathTriangles(lowerSections, false);
+const upperTriangles = pathTriangles(upperSections, true);
 
 export type SpreebogenMinecraftPathCell = {
   x: number;
@@ -418,27 +430,24 @@ export function isSpreebogenParkSurface(surface: {
     )
   );
 }
+const parkEdges = SPREEBOGEN_PARK_RING_DM.map(([x, z], i, ring) => {
+  const [bx, bz] = ring[(i + ring.length - 1) % ring.length];
+  const ax = x / 10, az = z / 10, dx = bx / 10 - ax, dz = bz / 10 - az;
+  // Include the existing sub-millimetre boundary tolerance for float32 mesh vertices.
+  return { ax, az, bz: bz / 10, dx, dz, lengthSquared: dx * dx + dz * dz || 1,
+    minX: Math.min(x, bx) / 10 - 0.000101, maxX: Math.max(x, bx) / 10 + 0.000101,
+    minZ: Math.min(z, bz) / 10 - 0.000101, maxZ: Math.max(z, bz) / 10 + 0.000101 };
+});
 function inPark(x: number, z: number): boolean {
   let inside = false;
-  for (
-    let i = 0, j = SPREEBOGEN_PARK_RING_DM.length - 1;
-    i < SPREEBOGEN_PARK_RING_DM.length;
-    j = i++
-  ) {
-    const a = SPREEBOGEN_PARK_RING_DM[i],
-      b = SPREEBOGEN_PARK_RING_DM[j],
-      ax = a[0] / 10,
-      az = a[1] / 10,
-      bx = b[0] / 10,
-      bz = b[1] / 10;
-    // ShapeGeometry stores float32 vertices. Treat the retained source boundary
-    // as inside despite sub-millimetre rounding, or its edge vertices fall back
-    // to the old high terrain and create spikes along the river.
-    const dx = bx - ax, dz = bz - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    if (Math.hypot(x - ax - t * dx, z - az - t * dz) < 0.0001) return true;
-    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax)
-      inside = !inside;
+  for (const e of parkEdges) {
+    if (z < e.minZ || z > e.maxZ) continue;
+    if (x >= e.minX && x <= e.maxX) {
+      const rx = x - e.ax, rz = z - e.az;
+      const t = Math.max(0, Math.min(1, (rx * e.dx + rz * e.dz) / e.lengthSquared));
+      if (Math.hypot(rx - t * e.dx, rz - t * e.dz) < 0.0001) return true;
+    }
+    if (e.az > z !== e.bz > z && x < (e.dx * (z - e.az)) / e.dz + e.ax) inside = !inside;
   }
   return inside;
 }
@@ -449,15 +458,16 @@ export function spreebogenParkGradeAt(
   fallback: number,
 ): number {
   if (!inBounds(x, z) || !inPark(x, z)) return fallback;
-  const q = nearest(lower2d, x, z),
-    a = lower2d[q.index],
+  const q = nearestLower(x, z, 20);
+  if (q.distance >= 20) return fallback;
+  const a = lower2d[q.index],
     b = lower2d[q.index + 1],
     dx = b[0] - a[0],
     dz = b[1] - a[1],
     length = Math.hypot(dx, dz);
   const inland = ((x - a[0]) * dz - (z - a[1]) * dx) / length;
-  if (inland < 14 && q.distance < 20) {
-    const lower = spreebogenLowerPathYAt(x, z) + 0.015;
+  if (inland < 14) {
+    const lower = lowerHeight(q) + 0.015;
     const t = Math.max(0, Math.min(1, (inland - 4) / 10));
     return lower * (1 - t) + fallback * t;
   }
