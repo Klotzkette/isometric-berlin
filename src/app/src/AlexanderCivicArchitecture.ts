@@ -9,7 +9,7 @@ import { ALEXANDER_CIVIC_SOURCES as S, ALEXANDER_CIVIC_GROUP_NAME, MINECRAFT_ALE
 
 type P=[number,number,number];
 type Axis={a:readonly number[];b:readonly number[];side:number};
-type Kind="blocks"|"round"|"balls"|"cones"|"spire";
+type Kind="rathausRoundHeads"|"blocks"|"round"|"balls"|"cones"|"spire";
 const UP=new Vector3(0,1,0);
 const C={brick:0xac5f42,light:0xc07d52,shade:0x89533e,stone:0xb7aa83,pale:0xd3cbbb,glass:0x3b5258,dark:0x293536,roof:0x696a62,copper:0x7dafa0,copperDark:0x527c6f,gold:0xd3ba69,white:0xdcd8be};
 const length=(a:Axis)=>Math.hypot(a.b[0]-a.a[0],a.b[1]-a.a[1]);
@@ -24,7 +24,9 @@ class Builder {
   facade(a:Axis,u:number,y:number,w:number,h:number,color:number,out=.24,depth=.16):void {this.box(point(a,u,y,out),[w,h,depth],color,yaw(a));}
   finish(root:Group):void {
     const day=new MeshBasicMaterial({color:0xffffff}),night=new MeshStandardMaterial({color:0xffffff,roughness:.86,flatShading:true});
-    for(const[kind,rows]of this.rows){const g=kind==="spire"?new LatheGeometry([[1,0],[.8,.15],[.34,.38],[.24,.85],[.08,1]].map(([r,y])=>new Vector2(r,y)),16):kind==="blocks"?new BoxGeometry(1,1,1):kind==="balls"?new SphereGeometry(.5,12,8):new CylinderGeometry(kind==="cones"?0:.5,.5,1,kind==="cones"?8:12);g.deleteAttribute("uv");const mesh=new InstancedMesh(g,day,0),matrices=new Float32Array(rows.length*16),colors=new Float32Array(rows.length*3),color=new Color();rows.forEach((r,i)=>{matrices.set(r.matrix,i*16);color.setHex(r.color).toArray(colors,i*3);});mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16);mesh.instanceColor=new InstancedBufferAttribute(colors,3);mesh.count=rows.length;mesh.name=`${root.name} ${kind}`;mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,blockNative:this.minecraft,surfaceOnly:true};mesh.computeBoundingBox();mesh.computeBoundingSphere();root.add(mesh);}
+    for(const[kind,rows]of this.rows){const g=kind==="rathausRoundHeads"
+      ? new CylinderGeometry(.5,.5,1,20,1,false,-Math.PI/2,Math.PI).rotateX(-Math.PI/2)
+      : kind==="spire"?new LatheGeometry([[1,0],[.8,.15],[.34,.38],[.24,.85],[.08,1]].map(([r,y])=>new Vector2(r,y)),16):kind==="blocks"?new BoxGeometry(1,1,1):kind==="balls"?new SphereGeometry(.5,12,8):new CylinderGeometry(kind==="cones"?0:.5,.5,1,kind==="cones"?8:12);g.deleteAttribute("uv");const mesh=new InstancedMesh(g,day,0),matrices=new Float32Array(rows.length*16),colors=new Float32Array(rows.length*3),color=new Color();rows.forEach((r,i)=>{matrices.set(r.matrix,i*16);color.setHex(r.color).toArray(colors,i*3);});mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16);mesh.instanceColor=new InstancedBufferAttribute(colors,3);mesh.count=rows.length;mesh.name=`${root.name} ${kind}`;mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,blockNative:this.minecraft,surfaceOnly:true};mesh.computeBoundingBox();mesh.computeBoundingSphere();root.add(mesh);}
   }
 }
 function outwardAxis(part:BebelplatzSourcePart,a:readonly number[],b:readonly number[]):Axis {const axis={a,b,side:1},p=point(axis,length(axis)/2,0,.12);if(bebelplatzPartContains(part,p[0],p[2]))axis.side=-1;return axis;}
@@ -89,9 +91,33 @@ function rathausDial(b:Builder, a:Axis, u:number, y:number):void {
   b.beam(at(0,0,.96), at(r*.13,-r*.80,.96), .14, C.gold);
   b.add("balls",at(0,0,1.00), [.27,.27,.27], C.gold);
 }
+/** One true semicircle replaces ten stepped glazing strips. The twenty
+ * brick voussoirs meet its perimeter at the very same angular samples.
+ * These are display finishes on the Rathaus only, never on the church. */
+const LOCAL_Z = new Vector3(0,0,1);
+function rathausArch(b:Builder, a:Axis, u:number, bottom:number, w:number, h:number,
+  color=C.glass, trim=C.light, out=.35):void {
+  if (b.minecraft) {
+    arch(b,a,u,bottom,w,h,false,color,w > 2 ? 0xc47e55 : trim,out);
+    return;
+  }
+  const r = w/2, spring = bottom+h-r;
+  const facing = new Quaternion().setFromAxisAngle(UP,yaw(a));
+  b.facade(a,u,(bottom+spring)/2,w,spring-bottom,color,out);
+  b.add("rathausRoundHeads",point(a,u,spring,out),[w,w,.16],color,facing);
+  const step = Math.PI/20, chord = 2*r*Math.sin(step/2), radius = r*Math.cos(step/2);
+  for (let i=0;i<20;i++) {
+    const angle=(i+.5)*step, key = i===9 || i===10;
+    const turn = facing.clone().multiply(new Quaternion().setFromAxisAngle(LOCAL_Z,angle));
+    b.add("blocks",point(a,u+radius*Math.cos(angle),spring+radius*Math.sin(angle),out+.14),
+      [key ? .21 : .18,chord+.013,.18],key ? 0xd39769 : i%2 ? 0xb96e4a : trim,turn);
+  }
+  for(const d of[-r,r])b.facade(a,u+d,(bottom+spring)/2,.18,spring-bottom,trim,out+.14);
+  b.facade(a,u,bottom,w+.4,.2,trim,out+.18,.32);
+}
 function ornamentBand(b:Builder,a:Axis,y:number):void {
   const l=length(a);b.facade(a,l/2,y+.62,l,.17,C.pale,.37,.3);b.facade(a,l/2,y-.55,l,.15,C.pale,.37,.3);
-  const n=Math.max(1,Math.floor(l/1.5));for(let i=0;i<n;i++){const u=(i+.5)*l/n;arch(b,a,u,y-.4,.66,.9,false,C.shade,C.light,.28);if(!b.minecraft)b.facade(a,u,y-.23,.10,.45,C.light,.47);}
+  const n=Math.max(1,Math.floor(l/1.5));for(let i=0;i<n;i++){const u=(i+.5)*l/n;rathausArch(b,a,u,y-.4,.66,.9,C.shade,C.light,.28);if(!b.minecraft)b.facade(a,u,y-.23,.10,.45,C.light,.47);}
 }
 function rathaus(b:Builder):void {
   const profile=S[0],main=profile.parts.find(p=>p.holes.length===3)!;
@@ -100,10 +126,10 @@ function rathaus(b:Builder):void {
     const exterior=ring===main.ring,n=Math.max(1,Math.round(l/(exterior?4.8:4.4)));
     for(let i=0;i<n;i++){const u=(i+.5)*l/n;
       const outside=point(a,u,0,.65);if(profile.parts.some(p=>p!==main&&bebelplatzPartContains(p,outside[0],outside[2])&&p.top_y_m>20))continue;
-      arch(b,a,u,6.15,2.45,3.35,false,C.dark,C.light);
-      arch(b,a,u,12.05,2.55,6.8,false,C.glass,C.light);
+      rathausArch(b,a,u,6.15,2.45,3.35,C.dark,C.light);
+      rathausArch(b,a,u,12.05,2.55,6.8,C.glass,C.light);
       b.facade(a,u,14.45,2.35,.36,C.pale,.56);b.facade(a,u,14.85,2.35,.7,C.pale,.43);b.facade(a,u,15.3,2.35,.20,C.pale,.56);
-      arch(b,a,u,21.2,2.25,4.5,false,C.glass,C.light);
+      rathausArch(b,a,u,21.2,2.25,4.5,C.glass,C.light);
       for(const y of[13.1,17.2,22.3,24.05])b.facade(a,u,y,2.08,.09,C.pale,.60);
       for(const y of[15.3,23.1])b.facade(a,u,y,.12,y===15.3?6.15:3.3,C.pale,.60);
       if(exterior){circle(b,a,u,24.67,.36,.095,C.pale,.59,10);b.facade(a,u,10.85,l/n-.25,.9,C.light,.38);for(let k=0;k<3;k++)b.facade(a,u+(k-1)*.5,10.9,.18,.48,C.shade,.51);}
@@ -117,19 +143,19 @@ function rathaus(b:Builder):void {
   const corners=[tower.ring[0],tower.ring[1],tower.ring[2],tower.ring[5]];
   for(let e=0;e<4;e++){
     const a=outwardAxis(tower,corners[e],corners[(e+1)%4]),l=length(a);
-    for(const u of[l*.32,l*.68]){arch(b,a,u,33.0,2.7,18.4);b.facade(a,u,41.3,.13,16.6,C.pale,.65);circle(b,a,u,49.8,.55,.16,C.pale,.64,14);}
+    for(const u of[l*.32,l*.68]){rathausArch(b,a,u,33.0,2.7,18.4);b.facade(a,u,41.3,.13,16.6,C.pale,.65);circle(b,a,u,49.8,.55,.16,C.pale,.64,14);}
     for(const y of[32.3,54.8,72.6,76.8])b.facade(a,l/2,y,l+.7,.42,C.light,.30,.48);
-    arch(b,a,l/2,58.2,8.9,12,false,C.brick,C.light,.3);rathausDial(b,a,l/2,64.5);
-    for(const u of[.85,l-.85]){arch(b,a,u,58.2,1.22,12.2,false,C.dark,C.light,.67);b.beam(point(a,u-.6,58.2,.8),point(a,u-.6,69.3,.8),.42,C.stone);b.beam(point(a,u+.6,58.2,.8),point(a,u+.6,69.3,.8),.42,C.stone);}
+    rathausArch(b,a,l/2,58.2,8.9,12,C.brick,C.light,.3);rathausDial(b,a,l/2,64.5);
+    for(const u of[.85,l-.85]){rathausArch(b,a,u,58.2,1.22,12.2,C.dark,C.light,.67);b.beam(point(a,u-.6,58.2,.8),point(a,u-.6,69.3,.8),.42,C.stone);b.beam(point(a,u+.6,58.2,.8),point(a,u+.6,69.3,.8),.42,C.stone);}
     ornamentBand(b,a,74.0);
     b.facade(a,l/2,76.75,l,1.4,C.light,.08,.28);
     for(let u=.8;u<l;u+=1.65){b.facade(a,u,76.65,1.20,1.35,C.light,.32,.3);circle(b,a,u,76.65,.35,.10,C.shade,.51,12);}
   }
   // Steel terminal and flagpole: 94 m complete height above the source ground.
   const front:Axis={a:[2488.209,92.509],b:[2491.355,90.041],side:1},mid=length(front)/2;
-  arch(b,front,mid,5.2,2.9,8.3,false,C.dark,C.light,.50);
+  rathausArch(b,front,mid,5.2,2.9,8.3,C.dark,C.light,.50);
   for(const du of[-.8,0,.8])b.facade(front,mid+du,8.5,.14,6.5,C.light,.8);
-  for(const du of[0]){arch(b,front,mid+du,16.2,2.5,5.8);arch(b,front,mid+du,23.8,2.5,4.8);}
+  for(const du of[0]){rathausArch(b,front,mid+du,16.2,2.5,5.8);rathausArch(b,front,mid+du,23.8,2.5,4.8);}
   b.facade(front,mid,14.0,4.0,.7,C.light,.8,1.1);
   const cx=2495.891,cz=99.061,base=77.6,top=tower.ground_y_m+94;
   for(const sx of[-1,1])for(const sz of[-1,1])b.beam([cx+sx*1.8,base,cz+sz*1.8],[cx,top-3.1,cz],.20,C.dark);

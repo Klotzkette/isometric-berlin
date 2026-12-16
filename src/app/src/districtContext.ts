@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, Group, LinearFilter, LinearSRGBColorSpace,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Texture,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, ShaderChunk, Texture, type Material,
 } from "three";
 import owners from "./data/districtContext/owners.json";
 import { districtContextImageUrl } from "./districtContextImage";
@@ -13,6 +13,31 @@ const tiles = owners as [string, number, number][];
 const columns = 48;
 const rows = Math.ceil(tiles.length / columns);
 const corners = [0, 1, 2, 0, 2, 3];
+
+// Adjacent atlas slots rarely touch on the map. A linear sample just inside a
+// tile used to mix in another district's colour or fail the .999 alpha test.
+// Clamp only the outer half texel, preserving the original 16 m registration
+// and all interior clip masks. Resident eviction changes indices, never IDs.
+const bounded = new WeakSet<Material>();
+function isolateAtlasSlots(material: Material) {
+  if (bounded.has(material)) return;
+  bounded.add(material);
+  const previous = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = function(shader, renderer) {
+    previous.call(this, shader, renderer);
+    const varying = "flat varying vec2 vDistrictOrigin;\n";
+    shader.vertexShader = varying + shader.vertexShader.replace("#include <uv_vertex>", `
+#include <uv_vertex>
+int districtSlot = gl_VertexID / 4;
+vDistrictOrigin = vec2(districtSlot % ${columns}, ${rows - 1} - districtSlot / ${columns}) * 32.0;`);
+    shader.fragmentShader = varying + shader.fragmentShader.replace("#include <map_fragment>", `
+vec2 districtStep = 1.0 / vec2(textureSize(map, 0));
+vec2 districtUv = clamp(vMapUv, (vDistrictOrigin + 0.5) * districtStep, (vDistrictOrigin + 31.5) * districtStep);
+${ShaderChunk.map_fragment.replace("vMapUv", "districtUv")}`);
+  };
+  material.customProgramCacheKey = () => key + "|district-slot-clamp";
+  material.needsUpdate = true;
+}
 
 export function createDistrictContext(invalidate: () => void) {
   const indices = new Uint16Array(tiles.length * 6);
@@ -121,6 +146,7 @@ export function createDistrictContext(invalidate: () => void) {
       const native = mode === "minecraft";
       mesh.material = native || mode === "night" ? lit : mode === "schwellenraum"
         ? schwellenraumMaterialFor(mesh, day) as MeshBasicMaterial : day;
+      isolateAtlasSlots(mesh.material);
       const url = districtContextImageUrl(mode);
       if (requested === url) return;
       requested = url;

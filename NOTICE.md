@@ -17,6 +17,9 @@ tiles are produced independently for this repository.
 
 ## Data sources used by this project (additive fusion)
 
+- **Berlin architecture and landscapes in v1.0.285.** [Town halls](docs/townhalls-v405.md), [Mitte and the eastern housing estates](docs/marzahn-mitte-v405.md), [Schulfarm Scharfenberg and northern Berlin](docs/scharfenberg-v405.md) and [the Wannsee shores and islands](docs/wannsee-v405.md) use Geoportal Berlin LoD2, DOP20, surface and terrain data and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. The linked records distinguish measured building parts, mapped paths and landings from estimated window divisions, finishes, planting and other illustrative details.
+
+
 - The updated SportPark Poststadion geometry and Fritz-Schloß-Park trees use Berlin's public tree survey and LoD2, OpenStreetMap footprints, the 2026 Berlin true orthophoto and GeoBasis-DE/LGB elevation data. The shapes and colours are interpreted for this viewer. [Survey details and licences](docs/fritz-sportpark-v390.md)
 
 - **Urban landmarks and public places in v1.0.258.** Model geometry draws on the Berlin monument register, official LoD2 building surfaces, street surveys, terrain and canopy models, and Berlin orthophotos. © OpenStreetMap contributors supplied mapped public paths, streets, railways, retail sites and structures under ODbL 1.0. WSA Spree-Havel and the Berlin bridge register supplied bridge measurements. War-graves registers, cemetery authorities, public operators and historical records inform the individual site descriptions. The linked reports identify each source and its extent. [Location reports and data references](docs/berlin-landmarken-und-stadtwege-v378.md) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)

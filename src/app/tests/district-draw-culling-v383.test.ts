@@ -101,7 +101,7 @@ test("bridge, quay and monument batches preserve the street planner's original i
     const expected=draw(camera,group);
     expect(expected.length).toBeGreaterThan(0);
     expect(expected.reduce((sum,[start,end])=>sum+end-start,0)).toBeLessThan(group.count);
-    for(const name of ["bridge structure bodies","smooth quay walls","monument bodies"]){
+    for(const name of ["bridge structure bodies","smooth quay walls","monument bodies","riverside venue bodies","railway deck, piers and rails"]){
       mesh.name=name;
       expect(draw(camera,group)).toEqual(expected);
       material.onBeforeCompile=shader=>{shader.vertexShader += "/* unverified vertex transform */";};
@@ -274,11 +274,14 @@ test("a wide district material group retains visible blocks in a single trimmed 
   } finally { dispose(); }
 });
 
-test("park lawns publish complete bounds, preserve grass shaders and immediately fall back after edits", () => {
-  const block = 768 * 3, blocks = 80, scene = new Scene(), owner = new Group();
+for (const [batch, name] of [
+  ["surface-parks-1", "smooth parkland lawns"], ["surface-sand", "smooth park paths"],
+  ["surface-earth", "smooth earth desire paths"],
+]) test(name + " publishes complete bounds, preserves shaders and falls back after edits", () => {
+  const block = (batch.startsWith("surface-parks-") ? 768 : 192) * 3, blocks = 80, scene = new Scene(), owner = new Group();
   owner.name = "smooth OSM water and parkland";
   const geometry = new BufferGeometry(), material = new MeshBasicMaterial();
-  const mesh = new Mesh(geometry, material); mesh.name = "smooth parkland lawns";
+  const mesh = new Mesh(geometry, material); mesh.name = name;
   const points = new Float32Array(9 * blocks), indices = new Uint32Array(block * blocks);
   for (let b = 0; b < blocks; b++) {
     const x = (b % 4) * 100;
@@ -302,7 +305,7 @@ test("park lawns publish complete bounds, preserve grass shaders and immediately
   };
   const full = [[0, indices.length]];
   try {
-    const prepare = prepareParkLawnDraws(owner);
+    const prepare = prepareParkLawnDraws(owner, batch);
     expect(prepare.next().done).toBeFalse();
     expect(draw()).toEqual(full);
     for (const _ of prepare) {}
@@ -321,12 +324,12 @@ test("park lawns publish complete bounds, preserve grass shaders and immediately
     material.onBeforeCompile = original;
     index.needsUpdate = true;
     expect(draw()).toEqual(full);
-    const interrupted = prepareParkLawnDraws(owner);
+    const interrupted = prepareParkLawnDraws(owner, batch);
     expect(interrupted.next().done).toBeFalse();
     position.needsUpdate = true;
     for (const _ of interrupted) {}
     expect(draw()).toEqual(full);
-    for (const _ of prepareParkLawnDraws(owner)) {}
+    for (const _ of prepareParkLawnDraws(owner, batch)) {}
     expect(draw()).not.toEqual(full);
     expect(geometry.index).toBe(index); expect(geometry.getAttribute("position")).toBe(position);
     expect(geometry.drawRange).toEqual({start: 0, count: Infinity});

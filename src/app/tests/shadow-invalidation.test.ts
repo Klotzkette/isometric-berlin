@@ -37,7 +37,7 @@ expect(gateStart).toBeGreaterThan(frameStart);
 expect(renderStart).toBeGreaterThan(gateEnd);
 
 const render = new Function("runtime", "renderer", "composer", "cameraMoving",
-  source.slice(gateStart, gateEnd) + source.slice(renderStart, renderEnd),
+  "const cityFrames = undefined;\n" + source.slice(gateStart, gateEnd) + source.slice(renderStart, renderEnd),
 ) as (runtime: TestRuntime, renderer: { shadowMap: { enabled: boolean; needsUpdate: boolean } },
   composer: { render(): void }, cameraMoving: boolean) => void;
 

@@ -61,9 +61,33 @@ function createWestLakeSiteV194(source: Site, minecraft: boolean): Group {
     group.add(mesh);
   }
   if (site.boxes.length) {
-    const detail = justicePalaceV183Boxes(site.boxes, minecraft);
+    const detail = justicePalaceV183Boxes(tegelWindowProfiles(site, minecraft), minecraft);
     detail.name = minecraft ? `${site.name}: exterior-only native blocks` : `${site.name}: estimated recognition relief`;
     group.add(detail);
   }
   return group;
+}
+
+// Mouldings follow the existing window openings. Dimensions, colours and
+// metalwork are estimates, independent of the surveyed roof coordinates.
+function tegelWindowProfiles(site: Site, native: boolean) {
+  if (site.key !== "schloss-tegel" && site.key !== "villa-borsig") return site.boxes;
+  const rows = site.boxes.slice();
+  for (const pane of site.boxes) {
+    const glass = pane[native ? 6 : 7];
+    if (glass !== 0x53646a && glass !== 0x4e6061) continue;
+    const [x,y,z,w,h,d,yaw] = pane, dormer = glass === 0x4e6061;
+    const stone = dormer ? 0xb5a98b : site.key === "schloss-tegel" ? 0xf3eddd : 0xe9dcc0;
+    if (native) {
+      rows.push([x,y-h/2+.03,z,w+.14,.12,d+.14,stone]);
+      rows.push([x,y+h/2-.025,z,w+.07,.11,d+.07,0xa29984]);
+    } else {
+      const span = w+(dormer ? .2 : .38);
+      rows.push([x,y-h/2-.08,z,span,.1,d+.21,yaw,stone]);
+      rows.push([x,y+h/2+.07,z,span,.09,d+.12,yaw,0xa69b85]);
+      rows.push([x,y+h/2+.155,z,span+.07,.09,d+.18,yaw,stone]);
+      if (dormer) rows.push([x,y,z,.056,h,d+.06,yaw,stone]);
+    }
+  }
+  return rows;
 }

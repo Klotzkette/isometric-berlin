@@ -6,7 +6,9 @@ const maxLaneSpacingMs = 250;
 
 type FrameProgress = { readonly nextFrame: number; frameComplete(frame: number): boolean };
 
-export function createProgressiveUploadPacer(frames: FrameProgress, now = () => performance.now()) {
+export function createProgressiveUploadPacer(
+  frames: FrameProgress, now = () => performance.now(), desktopBusy?: () => boolean,
+) {
   let creditUsed = 0, creditFrame = 0, nextPermitAt = 0;
   const waiting: {frame: number; since: number; acknowledge: () => void}[] = [];
 
@@ -27,6 +29,10 @@ export function createProgressiveUploadPacer(frames: FrameProgress, now = () => 
   return {
     get nextFrame() { return frames.nextFrame; },
     afterParking(frame: number, bytes: number | undefined, acknowledge: () => void) {
+      if (desktopBusy && !waiting.length && !desktopBusy()) {
+        acknowledge();
+        return;
+      }
       // Normally the full frame completed during CPU compression and neither
       // producer waits. No per-packet timer, fence, GPU upload or extra draw.
       const time = now();
@@ -50,6 +56,12 @@ export function createProgressiveUploadPacer(frames: FrameProgress, now = () => 
       waiting.push({ frame, since: time, acknowledge });
     },
     afterOffscreenParking(acknowledge: () => void) {
+      // The callback rechecks both view matrices and re-enters afterParking
+      // when a road has become visible since the previous draw.
+      if (desktopBusy && !waiting.length) {
+        acknowledge();
+        return;
+      }
       // Admission remains one producer per animation opportunity. Offscreen
       // work requires no artificial city render to produce a GPU receipt.
       waiting.push({frame: 0, since: now(), acknowledge});

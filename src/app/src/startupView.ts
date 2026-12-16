@@ -155,11 +155,13 @@ export const STARTUP_ONLY_SIGHTS = [...new Set([
 // place link or restoring a visit. Ordinary startup keeps its small camera list.
 type PlaceView = (typeof MOABIT_VIEWS_V358)[string];
 let berlinPlaceViewsV378: Record<string, PlaceView & { native?: PlaceView }> = {};
+let civicViews: Record<string, PlaceView> = {};
 let surveyedCataloguePlaces: typeof catalogue.landmarks = [];
 let placeLoad: Promise<void> | undefined;
 export function loadBerlinPlaceViewsV378(): Promise<void> {
   return placeLoad ??= import("./berlinPlaceViewsV378").then(module => {
     berlinPlaceViewsV378 = module.berlinPlaceViewsV378;
+    civicViews = module.civicViewsV405;
     surveyedCataloguePlaces = catalogue.landmarks.filter(place => Object.hasOwn(berlinPlaceViewsV378, place.name));
     const known = new Set([...surveyedCataloguePlaces, ...STARTUP_ONLY_SIGHTS].map(place => place.name));
     for (const name of Object.keys(berlinPlaceViewsV378)) {
@@ -172,7 +174,8 @@ export function loadBerlinPlaceViewsV378(): Promise<void> {
 }
 
 export function isSurveyedOpeningV378(name: string): boolean {
-  return Object.hasOwn(berlinPlaceViewsV378, name);
+  // The permanent town halls have no outer packet to wait for.
+  return Object.hasOwn(berlinPlaceViewsV378, name) && !Object.hasOwn(civicViews, name);
 }
 
 export function startupOnlySight(name: string) {

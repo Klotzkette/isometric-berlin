@@ -1,3 +1,5 @@
+import { wannseeHostsV405, attachWannseeV405 } from "./wannseeV405";
+import { marzahnHousingHostsV405 } from "./marzahnHousingIndexV405";
 import {attachKollwitzKiezV381, kollwitzKiezHostsV381, kollwitzKiezIdsV381} from "./kollwitzKiezSitesV381";
 import {berlinRegionLoaderV380, berlinRegionsV380} from "./berlinRegionsV380";
 import type { SurroundingChunkGeometry } from "./SurroundingCityGeometry";
@@ -10,12 +12,32 @@ import waterwayIndex from "./data/waterwaysV378Hosts.json";
 import streetIds from "./data/neukoellnStreetHostsV378.json";
 
 type Host = { id: string; bounds: [number, number, number, number] };
+const wannsee = new Set(wannseeHostsV405.map(site => site.id));
 const streets = new Set(streetIds);
 const landscape = new Set(tegelHostsV378.map(site => site.id));
 const waterwayHosts = Object.entries(waterwayIndex).map(([id,bounds]) => ({id, bounds: bounds as Host["bounds"]}));
-export const exteriorSitesV378: Host[] = [...kollwitzKiezHostsV381, ...berlinRegionsV380, { id: "charlottenburger-tor-v379", bounds: [-2872,505,-2600,630] }, ...zooWestHostsV379, ...tegelHostsV378, ...retailHostsV378, ...transportExteriorTilesV378, ...waterwayHosts];
+export const exteriorSitesV378: Host[] = [
+  ...wannseeHostsV405, ...marzahnHousingHostsV405,
+  { id: "schulfarm-scharfenberg-v405", bounds: [-8712,-6559,-8148,-5557] },
+  ...kollwitzKiezHostsV381, ...berlinRegionsV380, { id: "charlottenburger-tor-v379", bounds: [-2872,505,-2600,630] }, ...zooWestHostsV379, ...tegelHostsV378, ...retailHostsV378, ...transportExteriorTilesV378, ...waterwayHosts];
 
 export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal) {
+  if (wannsee.has(id)) await attachWannseeV405(entry, id, native, signal);
+  if (id.startsWith("marzahn230-")) {
+    const { attachMarzahnFacadesV405 } = await import("./MarzahnFacadesV405");
+    signal.throwIfAborted();
+    attachMarzahnFacadesV405(entry, id, native);
+  }
+  if (id.startsWith("marzahn405-")) {
+    const { attachMarzahnHousingV405 } = await import("./MarzahnHousingV405");
+    signal.throwIfAborted();
+    await attachMarzahnHousingV405(entry, id, native, signal);
+  }
+  if (id === "schulfarm-scharfenberg-v405") {
+    const { attachScharfenbergV405 } = await import("./ScharfenbergV405");
+    signal.throwIfAborted();
+    attachScharfenbergV405(entry, native);
+  }
   if (id === "charlottenburger-tor-v379") {
     const [{ loadCharlottenburgerTorV379 }, { attachWorldSpaceDetail }] = await Promise.all([
       import("./CharlottenburgerTorV379"), import("./attachWorldSpaceDetail"),

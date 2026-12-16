@@ -943,6 +943,7 @@ type Runtime = {
   coreUbahnV326?:Map<Group,UbahnGroundRuntimeV326>;
   coreUbahnLifecycleV326?:ReturnType<typeof createCoreUbahnLifecycleV326<Group,NorthernFidelityBundleV309>>;
   surroundingCityPendingV323?: Promise<void>;
+  districtPreload?: ReturnType<typeof preloadSurroundingManifest>;
   resumeSurroundingOutlinesV379?: () => void;
   mobileConstruction?: ReturnType<typeof createMobileConstructionTasks>;
   firstUploadParkingV323?: FirstUploadScheduleV323;
@@ -2340,7 +2341,8 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
   }
   if (runtime.disposed || runtime.loadSignal.aborted || (reason === "ready" && runtime.firstUploadParkingV323?.pending) || runtime.surroundingCity || runtime.surroundingCityPendingV323) return;
   const manifestUrl = new URL("../surrounding-berlin-v159/manifest.json", runtime.sceneRootUrl);
-  const manifestPreload = preloadSurroundingManifest(manifestUrl, runtime.loadSignal);
+  const manifestPreload = runtime.districtPreload ?? preloadSurroundingManifest(manifestUrl, runtime.loadSignal);
+  runtime.districtPreload = undefined;
   const yieldConstruction = runtime.mobileConstruction?.yieldTask ?? yieldStartupWork;
   const pending = loadStartupModuleV323(()=>import("./SurroundingCity"),yieldStartupWork,()=>runtime.disposed||runtime.loadSignal.aborted).then(({ createSurroundingCity }) => {
   if (runtime.disposed || runtime.loadSignal.aborted) return;
@@ -2537,8 +2539,9 @@ function parkCompletedGeometry(runtime: Runtime, root: Object3D, instances = fal
         try {
           // Streamed parks are already on screen. Prepare their bounds while
           // their CPU geometry is still resident, before lossless parking.
-          if (!isCancelled() && String(task.root.userData.progressiveWorldBatchId ?? "").startsWith("surface-parks-"))
-            await completeCooperatively(prepareParkLawnDraws(task.root), {yieldTask: yieldConstruction, isCancelled, budgetMs: 4});
+          const batch = String(task.root.userData.progressiveWorldBatchId ?? "");
+          if (!isCancelled() && (batch.startsWith("surface-parks-") || batch === "surface-sand" || batch === "surface-earth"))
+            await completeCooperatively(prepareParkLawnDraws(task.root, batch), {yieldTask: yieldConstruction, isCancelled, budgetMs: 4});
           // A camera turn may have already retired this complete chunk.
           if (!isCancelled()) await parkAttachedWorldBuffers(task.root,
             task.root.userData.progressiveWorldBatch === true, task.instances,
@@ -8704,7 +8707,12 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       }
       const cityContext = renderer.getContext();
       const cityFrames = "fenceSync" in cityContext ? createCityFrameSubmission(cityContext) : undefined;
-      if (coarsePointer && cityFrames) runtime.progressiveUploadPacer = createProgressiveUploadPacer(cityFrames);
+      if (cityFrames) {
+        // On desktop, let an idle GPU keep both producers running. Apply the
+        // existing bounded mobile gate when a previous draw is still in flight.
+        runtime.progressiveUploadPacer = createProgressiveUploadPacer(
+          cityFrames, undefined, coarsePointer ? undefined : () => cityFrames.deferWarmup());
+      }
       // Only a different view may use the second GPU slot. A deferred frame
       // retains its invalidation, including at a still camera as details arrive.
       const submittedPosition = camera.position.clone();
@@ -9786,9 +9794,20 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           }
         }
       };
-      const onPageHide = () => {
+      const onPageHide = (event: PageTransitionEvent) => {
         recoveryPageHidden = true;
         onVisibilityChange();
+        // On a definitive browser unload, React need not unmount the root.
+        // Release the outgoing tab's worker and WebGL allocation before the
+        // next city competes for them. A cached page must remain resumable.
+        if (event?.isTrusted && event.persisted === false && !runtime.disposed) {
+          runtime.disposed = true;
+          contextRecovery?.dispose();
+          loadController.abort();
+          terminateProgressiveWorker(runtime.progressiveWorldWorker);
+          runtime.progressiveWorldWorker = undefined;
+          if (!runtime.contextLost) renderer.forceContextLoss();
+        }
       };
       const onPageShow = (event: PageTransitionEvent) => {
         recoveryPageHidden = false;
@@ -10426,10 +10445,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           runtime.lightingMode !== "schwellenraum" &&
           (rainVisible || snowVisible || minecraftEnvironmentVisible);
         const pedestrianInput = pedestrianInputRef.current;
-        const continuousInputActive =
-          runtime.renderInvalidated ||
-          (renderer.shadowMap.enabled && runtime.shadowInvalidated) ||
-          frameNavigationMoved ||
+        const controlsInMotion =
           touchGestureMoved ||
           directControlChanged ||
           controlsInteracting ||
@@ -10449,7 +10465,13 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
               Math.abs(pedestrianInput.turn) > 1e-6 ||
               Math.abs(pedestrianInput.look) > 1e-6 ||
               runtime.pedestrian.state?.grounded === false));
-        if (continuousInputActive) gpuWarmupInteractionUntil = timestamp + 80;
+        const continuousInputActive =
+          runtime.renderInvalidated ||
+          (renderer.shadowMap.enabled && runtime.shadowInvalidated) ||
+          frameNavigationMoved ||
+          controlsInMotion;
+        // A redraw for newly arrived geometry is not a camera gesture.
+        if (frameNavigationMoved || controlsInMotion) gpuWarmupInteractionUntil = timestamp + 80;
         let passiveFrameIntervalMs = floodAnimating
           ? FLOOD_FRAME_INTERVAL_MS : Number.POSITIVE_INFINITY;
         // Kite cloth and the rescue helicopter need a cadenced redraw, not a new city shadow atlas or
@@ -10941,6 +10963,13 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           // supplements compete with its renderer and construction work.
           void yieldStartupPaintV309(runtime.loadSignal)
             .then(() => {
+              // Transfer the bounded district index during first-upload storage.
+              // Geometry still waits for the existing mobile admission gates.
+              if (!runtime.disposed && !runtime.contextLost && !runtime.surroundingCity &&
+                  !runtime.surroundingCityPendingV323 && runtime.firstUploadParkingV323?.pending) {
+                runtime.districtPreload = preloadSurroundingManifest(
+                  new URL("../surrounding-berlin-v159/manifest.json", runtime.sceneRootUrl), runtime.loadSignal);
+              }
               runtime.surroundingCity?.refresh(performance.now(), runtime.pedestrian.enabled ? camera.position : controls.target);
               startSurroundingCity(runtime);
             }, () => undefined);
@@ -11743,6 +11772,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
         busStops = null;
         railAccess?.dispose();
         railAccess = null;
+        runtime.districtPreload?.discard();
+        runtime.districtPreload = undefined;
         runtime.firstUploadParkingV323?.release();
         runtime.firstUploadParkingV323=undefined;
         runtime.northernV309?.dispose();

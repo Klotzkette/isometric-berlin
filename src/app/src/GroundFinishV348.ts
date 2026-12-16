@@ -4,7 +4,7 @@ import type { SurroundingCityChunk } from './SurroundingCityGeometry';
 import { isSceneMaterialProgramRetirementV321 } from './sceneMaterialPrograms';
 import { registerGroundRangeShaderWrapperV383 } from './groundRangeShaderProvenanceV383';
 
-export type GroundFinishKindV348 = 'asphalt' | 'paving' | 'grass' | 'core-drawn' | 'core-native';
+export type GroundFinishKindV348 = 'asphalt' | 'paving' | 'grass' | 'core-drawn' | 'core-native' | 'canopy';
 type Role = 1 | 2 | 3 | 4; // asphalt, paving, grass, unspecified mapped path
 export type GroundFinishPartSpanV348 = { kind: string; indexStart: number; indexCount: number };
 type Selector = Readonly<{ colour: readonly number[]; y: number; role: Role }>;
@@ -13,7 +13,7 @@ const certificates = new WeakSet<GroundFinishPacketV348>();
 const packetMeshes = new WeakMap<Mesh, GroundFinishPacketV348>();
 const KEY = 'groundFinishV348';
 const ROLES = { asphalt: 1, paving: 2, grass: 3 } as const;
-const validKinds = new Set<string>(['asphalt', 'paving', 'grass', 'core-drawn', 'core-native']);
+const validKinds = new Set<string>(['asphalt', 'paving', 'grass', 'core-drawn', 'core-native', 'canopy']);
 const linear = (rgb: readonly number[]) => rgb.map(v => {
   const c = v / 255;
   return Math.round((c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4) * 255) / 255;
@@ -70,31 +70,53 @@ export function* certifyPacketGroundFinishV348Steps(
     }
     return inside;
   };
-  const supported = (x: number, z: number) => polygons.some((p, i) => {
-    const b = bounds[i];
-    return x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && insideRing(p.ring, x, z) &&
-      !p.holes.some(h => insideRing(h, x, z));
-  });
+  const supported = (x: number, z: number) => {
+    polygon: for (let i = 0; i < polygons.length; i++) {
+      const b = bounds[i];
+      if (!(x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3])) continue;
+      const p = polygons[i];
+      if (!insideRing(p.ring, x, z)) continue;
+      for (let j = 0; j < p.holes.length; j++) if (insideRing(p.holes[j], x, z)) continue polygon;
+      return true;
+    }
+    return false;
+  };
+  // Quantize once per packet. The three source tuples are disjoint, so
+  // one vertex has at most one role, even on mixed, untrusted triangles.
+  const targets = LEGACY_ROLES.map(s => ({
+    y: Math.round((s.y - chunk.origin[1]) * 100),
+    rgb: s.colour.map(v => Math.round(v * 65535)),
+  }));
+  const roleAt = (offset: number) => {
+    const y = vertices[offset + 1];
+    for (let i = 0; i < targets.length; i++) {
+      const s = targets[i];
+      if (s.y === y && s.rgb[0] === vertices[offset + 3] && s.rgb[1] === vertices[offset + 4] &&
+          s.rgb[2] === vertices[offset + 5]) return i;
+    }
+    return -1;
+  };
   const count = [0, 0, 0], rejected = [false, false, false];
   let part = 0;
   for (let at = 0; at < indices.length; at += 3) {
     if (at % 12288 === 0) yield;
     while (part < spans.length && at >= spans[part].indexStart + spans[part].indexCount) part++;
     const a = indices[at] * 6, b = indices[at + 1] * 6, c = indices[at + 2] * 6;
-    if ([a,b,c].some(i => i < 0 || i + 5 >= vertices.length) || part >= spans.length) return null;
+    if (a+5 >= vertices.length || b+5 >= vertices.length || c+5 >= vertices.length || part >= spans.length) return null;
     if (a === b || b === c || a === c) continue; // existing source-owner retirement
-    for (let r = 0; r < LEGACY_ROLES.length; r++) {
-      if (rejected[r]) continue;
-      const s = LEGACY_ROLES[r], y = Math.round((s.y - chunk.origin[1]) * 100);
-      const matches = (i: number) => vertices[i+1] === y && s.colour.every((v,k) => vertices[i+3+k] === Math.round(v * 65535));
-      const n = +matches(a) + +matches(b) + +matches(c);
-      if (!n) continue;
-      const area = (vertices[b] - vertices[a]) * (vertices[c+2] - vertices[a+2]) -
-        (vertices[c] - vertices[a]) * (vertices[b+2] - vertices[a+2]);
-      if (n !== 3 || spans[part].kind !== 'city' || area === 0 ||
-          !supported((vertices[a]+vertices[b]+vertices[c])/300, (vertices[a+2]+vertices[b+2]+vertices[c+2])/300)) rejected[r] = true;
-      else count[r]++;
+    const r = roleAt(a), second = roleAt(b), third = roleAt(c);
+    if (r !== second || r !== third) {
+      if (r >= 0) rejected[r] = true;
+      if (second >= 0) rejected[second] = true;
+      if (third >= 0) rejected[third] = true;
+      continue;
     }
+    if (r < 0 || rejected[r]) continue;
+    const area = (vertices[b] - vertices[a]) * (vertices[c+2] - vertices[a+2]) -
+      (vertices[c] - vertices[a]) * (vertices[b+2] - vertices[a+2]);
+    if (spans[part].kind !== 'city' || area === 0 ||
+        !supported((vertices[a]+vertices[b]+vertices[c])/300, (vertices[a+2]+vertices[b+2]+vertices[c+2])/300)) rejected[r] = true;
+    else count[r]++;
   }
   if (probes > 262144) return null;
   const selectors = LEGACY_ROLES.filter((_,r) => count[r] > 0 && !rejected[r]);
@@ -151,22 +173,36 @@ vec3 groundFinishV348(vec3 paint) {
  if(role<.5)return paint;
  vec3 n=cross(dx,dy);
  // Only upward-facing surface effect. Existing sidewalls/kerbs retain paint.
- if(abs(n.y)<length(n)*.8)return paint;
- float pixel=max(length(dx.xz),length(dy.xz));
+ if(n.y*n.y<dot(n,n)*.64)return paint;
+ float pixel=sqrt(max(dot(dx.xz,dx.xz),dot(dy.xz,dy.xz)));
  bool grass=role>2.5&&role<3.5;
- vec2 frequency=grass?vec2(5.,.7):vec2(12.,1.6);
+ bool paving=role>1.5&&role<2.5;
+ // Only exact core swatches: remove the synthetic colour step between
+ // adjacent 4 m slab runs of the same material. Preserve light, maps and
+ // authored markings. Packet colours are separately certified and untouched.
+ if(uGroundKindV348<0.){
+  vec3 average=grass?(uGroundSelectorsV348[4].rgb+uGroundSelectorsV348[5].rgb+uGroundSelectorsV348[6].rgb)/3.:
+   paving?(uGroundSelectorsV348[2].rgb+uGroundSelectorsV348[3].rgb)*.5:
+   (uGroundSelectorsV348[0].rgb+uGroundSelectorsV348[1].rgb)*.5;
+  paint*=average/vGroundPaintV348;
+ }
+ vec2 frequency=grass?vec2(5.,.145):paving?vec2(12.,.8):vec2(12.,1.6);
  vec2 footprint=pixel*frequency;
  float modulation=1.;
- // Filter each noise band in cells per screen pixel. Fine stone and coarse
- // grass grain have different scales. An unresolved band averages to zero.
- if(footprint.y<3.2){
-  modulation+=.018*groundNoiseV348(vGroundWorldV348.xz*frequency.y)*(1.-smoothstep(.2,3.2,footprint.y));
-  if(footprint.x<3.2)
-   modulation+=.036*groundNoiseV348(vGroundWorldV348.xz*frequency.x)*(1.-smoothstep(.2,3.2,footprint.x));
+ // Independently rotated world-space bands cross slab and packet boundaries.
+ // Fade unresolved grain before it can sparkle during distant camera motion.
+ if(footprint.y<1.){
+  vec2 field=mat2(.8,.6,-.6,.8)*vGroundWorldV348.xz;
+  float shade=groundNoiseV348(field*frequency.y)*(1.-smoothstep(.25,1.,footprint.y));
+  modulation+=(grass?.125:paving?.048:.018)*shade;
+  if(footprint.x<1.){
+   vec2 fleck=mat2(.96,-.28,.28,.96)*vGroundWorldV348.xz;
+   modulation+=.036*groundNoiseV348(fleck*frequency.x)*(1.-smoothstep(.25,1.,footprint.x));
+  }
  }
  if(uGroundNightV348<.5){
   float luma=dot(paint,vec3(.2126,.7152,.0722));
-  if(role>1.5&&role<2.5)paint=mix(paint,vec3(luma),.62)*.96;
+  if(paving)paint=mix(paint,vec3(luma),.62)*.96;
   else if(grass)paint=mix(paint,vec3(luma),.18)*.84;
   else if(role<1.5)paint=mix(paint,vec3(luma),.16)*.94;
   // role4 is mapped path of unspecified material: grain only, no recolour.
@@ -206,21 +242,37 @@ function install(material: Material, spec: Spec): boolean {
   const previous = material.onBeforeCompile, key = material.customProgramCacheKey;
   const binding: Binding = { spec, dead: false };
   bound.set(material, binding);
-  const selectors = Array.from({length:8}, (_,i) => {
-    const s=spec.selectors[i];return s?new Vector4(s.colour[0],s.colour[1],s.colour[2],s.y):new Vector4();
-  });
-  const roles=Array.from({length:8},(_,i)=>spec.selectors[i]?.role??0);
-  material.onBeforeCompile=function(shader,renderer){
-    previous.call(this,shader,renderer);
-    if(binding.dead)return;
-    const next=patchGroundFinishShaderV348(shader.vertexShader,shader.fragmentShader);
-    shader.vertexShader=next.vertex;shader.fragmentShader=next.fragment;
-    shader.uniforms.uGroundSelectorsV348={value:selectors};shader.uniforms.uGroundRolesV348={value:roles};
-    shader.uniforms.uGroundKindV348={value:spec.kind in ROLES?ROLES[spec.kind as keyof typeof ROLES]:0};
-    shader.uniforms.uGroundNightV348={value:+spec.night};
-  };
+  if (spec.kind === 'canopy') {
+    // The existing unit crown lobes carry all shape and species variation.
+    // Let their upper facets catch warmer light, with no fragment shader,
+    // texture, instance data or extra pass for foliage.
+    material.onBeforeCompile = function(shader, renderer) {
+      previous.call(this, shader, renderer);
+      if (binding.dead) return;
+      shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', `
+#include <color_vertex>
+#ifdef USE_INSTANCING_COLOR
+ vColor.rgb *= 1.0 + vec3(.145,.105,.055) * clamp(position.y,-1.,1.);
+#endif`);
+    };
+    material.customProgramCacheKey=function(){return key.call(this)+'|canopy-light';};
+  } else {
+    const selectors = Array.from({length:8}, (_,i) => {
+      const s=spec.selectors[i];return s?new Vector4(s.colour[0],s.colour[1],s.colour[2],s.y):new Vector4();
+    });
+    const roles=Array.from({length:8},(_,i)=>spec.selectors[i]?.role??0);
+    material.onBeforeCompile=function(shader,renderer){
+      previous.call(this,shader,renderer);
+      if(binding.dead)return;
+      const next=patchGroundFinishShaderV348(shader.vertexShader,shader.fragmentShader);
+      shader.vertexShader=next.vertex;shader.fragmentShader=next.fragment;
+      shader.uniforms.uGroundSelectorsV348={value:selectors};shader.uniforms.uGroundRolesV348={value:roles};
+      shader.uniforms.uGroundKindV348={value:spec.kind in ROLES?ROLES[spec.kind as keyof typeof ROLES]:spec.kind==='core-drawn'?-1:0};
+      shader.uniforms.uGroundNightV348={value:+spec.night};
+    };
+    material.customProgramCacheKey=function(){return key.call(this)+'|semantic-ground-v348';};
+  }
   registerGroundRangeShaderWrapperV383(previous, material.onBeforeCompile);
-  material.customProgramCacheKey=function(){return key.call(this)+'|semantic-ground-v348';};
   material.addEventListener('dispose',()=>{if(!isSceneMaterialProgramRetirementV321(material))binding.dead=true;});
   material.needsUpdate=true;
   return true;

@@ -14,6 +14,11 @@ const available = {
 export function loadHistoricArchitectureV378(tile: string, native: boolean):
   Promise<HistoricArchitectureTileV378> | undefined {
   const mode = native ? "minecraft" : "drawn";
+  // The footprint crosses 22 cm into the neighbouring drawn packet. The
+  // independent cardinal raster belongs entirely to the larger packet.
+  if (tile === "city183--5_9" || (tile === "city183--6_9" && !native)) {
+    return import(`./data/friedenauV405_${mode}_${tile}.json`).then(module => module.default);
+  }
   if (!available[mode].has(tile)) return;
   return import(`./data/historicArchitectureV378Tiles/${mode}_${tile}.json`)
     .then(module => module.default);

@@ -33,7 +33,7 @@ for (const recipe of recipes) {
  * yields every 4,096 source indices and introduces no GPU buffers or shaders. */
 export function* shadeAltMitteFacadeV186(
   vertices: Uint16Array, indices: Uint16Array | Uint32Array,
-  start: number, count: number,
+  start: number, count: number, origin?: readonly number[],
 ): Generator<void, number> {
   const unique = new Uint32Array(4);
   const end = start + count;
@@ -90,9 +90,21 @@ export function* shadeAltMitteFacadeV186(
           !(vertices[v] === vertices[b] && vertices[v + 2] === vertices[b + 2])) valid = false;
     }
     if (!valid) { at += 3; continue; }
+    // Distinct warm/cool reflections on the exact existing panes only.
+    // Use the physical pane centre, independent of vertex order and tile.
+    let reflection = 1;
+    if (origin && recipe.width === 125) {
+      const x = origin[0]+(vertices[a]+vertices[b])/200;
+      const z = origin[2]+(vertices[a+2]+vertices[b+2])/200;
+      if ((x>1080 && x<2010 && z>250 && z<1090) || (x>2120 && x<2870 && z>-300 && z<490)) {
+        const story = Math.round((origin[1]+low/100-6.55)/3.25);
+        const bay = Math.round(x*1.7 + z*2.9);
+        reflection = .8 + ((bay*17 + story*3)&7)*.043;
+      }
+    }
     for (const index of unique) {
       const v = index * 6, tone = vertices[v + 1] === high ? recipe.top : recipe.bottom;
-      for (let channel = 0; channel < 3; channel++) vertices[v + 3 + channel] = tone[channel];
+      for (let channel = 0; channel < 3; channel++) vertices[v + 3 + channel] = Math.round(tone[channel] * reflection);
     }
     changed++; at += 6;
   }

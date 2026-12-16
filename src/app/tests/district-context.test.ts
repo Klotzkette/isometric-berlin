@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
-import { Frustum, Matrix4, Mesh, PerspectiveCamera, Raycaster, Vector3 } from "three";
+import { Frustum, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Raycaster, ShaderLib, Vector3 } from "three";
 import { createDistrictContext } from "../src/districtContext";
 import owners from "../src/data/districtContext/owners.json";
 import { createSurroundingViewPlanV379 } from "../src/surroundingViewPlanV379";
@@ -68,6 +68,28 @@ test("one overview yields each exact resident, restores it after eviction, and c
     controller.setResident("-9_0", false);
     expect(Array.from(index.array.slice(slot * 6, slot * 6 + 6))).toEqual(original);
     controller.setMode("day");
+    const uv = mesh.geometry.attributes.uv;
+    for (const id of [0, 47, 48, 493, owners.length - 1]) {
+      // The clamp must not squeeze or displace any interior samples. Each
+      // original owner still spans all 32 texels in both dimensions.
+      expect(uv.getX(id * 4) * 1536).toBeCloseTo((id % 48) * 32, 3);
+      expect(uv.getX(id * 4 + 2) * 1536).toBeCloseTo((id % 48 + 1) * 32, 3);
+      expect((1 - uv.getY(id * 4)) * 1184).toBeCloseTo(Math.floor(id / 48) * 32, 3);
+      expect((1 - uv.getY(id * 4 + 2)) * 1184).toBeCloseTo((Math.floor(id / 48) + 1) * 32, 3);
+    }
+    for (const mode of ["day", "night", "schwellenraum", "snowstorm", "flood", "schwellenraum"] as const) {
+      controller.setMode(mode);
+      const material = mesh.material;
+      if (Array.isArray(material)) throw Error("A second district draw was introduced");
+      const base = material instanceof MeshStandardMaterial ? ShaderLib.standard : ShaderLib.basic;
+      const shader = { ...base } as Parameters<typeof material.onBeforeCompile>[0];
+      material.onBeforeCompile(shader, {} as Parameters<typeof material.onBeforeCompile>[1]);
+      expect(shader.vertexShader.match(/gl_VertexID \/ 4/g)).toHaveLength(1);
+      expect(shader.fragmentShader).toContain("clamp(vMapUv, (vDistrictOrigin + 0.5)");
+      expect(shader.fragmentShader).toContain("vDistrictOrigin + 31.5");
+      expect(shader.fragmentShader).toContain("texture2D( map, districtUv )");
+      expect(shader.fragmentShader.includes("schwellenraumLuma")).toBe(mode === "schwellenraum");
+    }
     const afterDispose = requests.at(-1)!.onload!;
     controller.dispose();
     afterDispose();

@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import source from "./data/townhallV227Profile.json";
 import { justicePalaceV183Boxes } from "./justicePalaceV183Batches";
@@ -57,30 +57,51 @@ function window(rows: Row[], windows: WindowRow[], f: Facade, u: number, y: numb
     const extent = axis === 0 ? w : d, normal = Math.abs(axis === 0 ? f.nx : f.nz);
     // Expose the glazed front beyond the native reveal even on oblique walls.
     // Merely shifting .13m hides the pane inside its wider diagonal AABB.
-    const out = Math.max(.13, ((extent + .18 - extent * .83) / 2 + .035) / normal);
-    rows.push([x,y,z,w+.18,height+.18,d+.18,0,r.trim]);
+    // Broader masonry returns on the lower bays, thinner metal reveals on
+    // the curtain-wall sites. Preserve the byte-pinned Neukölln predecessor.
+    const reveal = r === RECIPES.neukoelln ? .18 :
+      r.family.startsWith("modern") ? .11 : y < f.base + 4 ? .28 : .18;
+    const out = Math.max(.13, ((extent + reveal - extent * .83) / 2 + .035) / normal);
+    rows.push([x,y,z,w+reveal,height+reveal,d+reveal,0,r.trim]);
     rows.push([x+f.nx*out,y,z+f.nz*out,w*.83,height*.84,d*.83,0,r.glass]);
+    if (r === RECIPES.reinickendorf && y < f.base + 4) {
+      rows.push([x+f.nx*out,y+.32,z+f.nz*out,w*.83+.08,.09,d*.83+.08,0,r.trim]);
+    }
     if (arched) rows.push([x,y+height*.6,z,w*.55,.35,d*.55,0,r.trim]);
   } else windows.push({ x, y, z, w: width, h: height, yaw: Math.atan2(f.nx,f.nz), arch: arched });
 }
 function windowPrimitive(r: Recipe, arched: boolean): BufferGeometry {
   const pieces: BufferGeometry[] = [], tint = new Color();
+  const legacy = r === RECIPES.neukoelln;
+  const metal = r.family.startsWith("modern"), masonry = r.family === "civic-stone";
+  const limestone = r === RECIPES.reinickendorf;
   const cube = (x:number,y:number,z:number,w:number,h:number,d:number,color:number,rotation=0) => {
     const geometry = new BoxGeometry(w,h,d); geometry.rotateZ(rotation); geometry.translate(x,y,z); geometry.deleteAttribute("uv");
     const colors = new Float32Array(geometry.getAttribute("position").count*3); tint.setHex(color);
-    for(let i=0;i<colors.length;i+=3) tint.toArray(colors,i);
+    // Light from the sky, recessed head and shaded lower jambs. Each vertex
+    // belongs to the existing shared profile, never to an individual bay.
+    const pos = geometry.getAttribute("position");
+    for(let i=0;i<pos.count;i++) {
+      const shade = legacy ? 1 : color === r.glass ? (pos.getY(i) > 0 ? 1 : .65) :
+        pos.getZ(i) < z ? .69 : pos.getY(i) < y ? .88 : 1;
+      colors[i*3] = tint.r*shade;
+      colors[i*3+1] = tint.g*shade;
+      colors[i*3+2] = tint.b*shade;
+    }
     geometry.setAttribute("color",new BufferAttribute(colors,3)); pieces.push(geometry);
   };
   cube(0,0,0,.96,.96,.04,r.glass);
-  for(const side of [-1,1]) cube(side*.5,0,.05,.055,1.03,.11,r.trim);
-  cube(0,-.51,.075,1.15,.08,.24,r.trim);
-  cube(0,0,.065,.035,.96,.1,r.trim); cube(0,.12,.065,.96,.035,.1,r.trim);
+  const jamb = legacy ? .055 : metal ? .038 : limestone ? .082 : masonry ? .068 : .055;
+  for(const side of [-1,1]) cube(side*.5,0,.05,jamb,1.03,.11,r.trim);
+  cube(0,-.51,.075,metal ? 1.05 : 1.15,metal ? .05 : .08,metal ? .16 : .24,r.trim);
+  cube(0,0,.065,metal ? .024 : .035,.96,.1,r.trim);
+  cube(0,legacy ? .12 : metal ? .23 : limestone ? .16 : .145,.065,.96,metal ? .024 : .035,.1,r.trim);
   if(arched) {
     const g=new BufferGeometry();g.setAttribute("position",new BufferAttribute(new Float32Array([-.5,.48,.025,.5,.48,.025,0,.85,.025]),3));
     const colors=new Float32Array(9);tint.setHex(r.glass);for(let i=0;i<9;i+=3)tint.toArray(colors,i);
     g.setAttribute("color",new BufferAttribute(colors,3));g.computeVertexNormals();g.setIndex([0,1,2]);pieces.push(g);
     for(const side of [-1,1]) cube(side*.25,.665,.06,Math.hypot(.5,.37),.055,.11,r.trim,-side*Math.atan2(.37,.5));
-  } else cube(0,.5,.05,1.07,.055,.11,r.trim);
+  } else cube(0,.5,.05,limestone ? 1.16 : 1.07,limestone ? .105 : .055,limestone ? .19 : .11,r.trim);
   const geometry=mergeGeometries(pieces,false)!;pieces.forEach(g=>g.dispose());
   geometry.computeBoundingBox();geometry.computeBoundingSphere();return geometry;
 }
@@ -88,8 +109,17 @@ function addWindows(root: Group, site: Site, rows: WindowRow[]): void {
   const recipe=RECIPES[site.key], day=new MeshBasicMaterial({vertexColors:true}), night=new MeshStandardMaterial({vertexColors:true,roughness:.86});
   for(const arch of [false,true]) {
     const selected=rows.filter(row=>row.arch===arch);if(!selected.length)continue;
-    const mesh=new InstancedMesh(windowPrimitive(recipe,arch),day,0),matrices=new Float32Array(selected.length*16),matrix=new Matrix4(),scale=new Vector3();
-    selected.forEach((row,i)=>{matrix.makeRotationY(row.yaw).scale(scale.set(row.w,row.h,1));matrix.setPosition(row.x,row.y,row.z).toArray(matrices,i*16);});
+    const mesh=new InstancedMesh(windowPrimitive(recipe,arch),day,0),matrices=new Float32Array(selected.length*16);
+    let previous = NaN, c = 1, s = 0;
+    selected.forEach((row,i)=>{
+      if (!Object.is(row.yaw, previous)) {
+        previous = row.yaw; c = Math.cos(previous); s = Math.sin(previous);
+      }
+      const o = 16*i;
+      matrices[o] = c*row.w; matrices[o+2] = -s*row.w;
+      matrices[o+5] = row.h; matrices[o+8] = s; matrices[o+10] = c;
+      matrices[o+12] = row.x; matrices[o+13] = row.y; matrices[o+14] = row.z; matrices[o+15] = 1;
+    });
     mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16);mesh.count=selected.length;
     mesh.name=`${site.name} shared ${arch?"pointed":"rectangular"} windows v227`;
     mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,siteKey:site.key,fullStaticDetailOnTouch:true,displayFittingsEstimated:true};

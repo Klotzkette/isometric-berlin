@@ -642,7 +642,10 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     return null;
   };
   const failedAt = new Map<string, number>();
-  const desired = new Set<string>();
+  // Only a camera scan can make a resident unwanted. New packets must pass
+  // the desired check before admission. Keep the retiring IDs in Map order.
+  const retiring = new Set<string>();
+  let desired = new Set<string>();
   let previousDesired: Set<string> | null = null;
   let hasScanned = false;
   let selectedPlace: SurroundingPlaceFocusV383 | undefined = options.openingPlaceV378;
@@ -662,7 +665,9 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   let westAdmissionV302=options.westKiezV302?.(mode==="minecraft")===true;
   let disposed = false, processing = false, revision = 0;
   let active: { id: string; controller: AbortController } | null = null;
-  let queue: SurroundingChunkDescriptor[] = [];
+  // Publication and speculation share the same cursor. Never shift every
+  // remaining descriptor to the left when one foreground packet is claimed.
+  let queue: SurroundingChunkDescriptor[] = [], head = 0;
   let geometryBytes = 0, bufferCount = 0, lastScan = -Infinity;
   let openingParcelOnly = false;
   let focus: { x: number; z: number } | undefined;
@@ -702,6 +707,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     const entry = residents.get(id);
     if (!entry) return;
     residents.delete(id);
+    retiring.delete(id);
     gatedResidents.delete(id);
     residentAccess.delete(id);
     landscapeFloors.delete(id);
@@ -729,7 +735,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   const fillPrefetches = (): void => {
     if (disposed || earlyCamera || !activeView()) return;
     const minecraft = mode === "minecraft";
-    for (const descriptor of queue) {
+    for (let i = head; i < queue.length; i++) {
+      const descriptor = queue[i];
       if (prefetches.size >= SURROUNDING_CITY_PREFETCH_COUNT) break;
       if (missingOwners.size && !missingOwners.has(descriptor.id)) continue;
       if (exteriorDescriptorsV360.has(descriptor) || detailOnlyDescriptors.has(descriptor) || descriptor.id === active?.id || residents.has(descriptor.id) || prefetches.has(descriptor.id) ||
@@ -751,8 +758,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     if (disposed || processing || !manifest || !activeView()) return;
     processing = true;
     try {
-      while (!disposed && activeView() && queue.length) {
-        const descriptor = queue.shift()!;
+      while (!disposed && activeView() && head < queue.length) {
+        const descriptor = queue[head++];
         if (residents.has(descriptor.id) || !desired.has(descriptor.id)) continue;
         if (now() - (failedAt.get(descriptor.id) ?? -Infinity) < 30_000) continue;
         const familyRevision = revision;
@@ -876,9 +883,17 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           if(!earlyCamera&&options.publicSitesV326===true&&entry.geometryBytes>budget){release(entry.root);unpublished=null;throw Error("Complete public detail packet exceeds resident budget");}
           // New resources use the existing measured resident counter. Only
           // no-longer-visible packets retire; visible source detail is retained.
-          const retirees=[...residents].filter(([id])=>!desired.has(id));
           const limit = earlyCamera ? earlyBudget : budget;
-          for(const [id]of retirees){if(geometryBytes+entry.geometryBytes<=limit && (!earlyCamera || residents.size < MOBILE_EARLY_TILES))break;evict(id);}
+          if (retiring.size && (geometryBytes + entry.geometryBytes > limit ||
+              (earlyCamera && residents.size >= MOBILE_EARLY_TILES))) {
+            // Release hooks may synchronously change the view. Snapshot only
+            // under pressure and protect any tiles that have come back in view.
+            for (const id of Array.from(retiring)) {
+              if (geometryBytes + entry.geometryBytes <= limit &&
+                  (!earlyCamera || residents.size < MOBILE_EARLY_TILES)) break;
+              if (!desired.has(id)) evict(id);
+            }
+          }
           if (earlyCamera && geometryBytes + entry.geometryBytes > earlyBudget) {
             // Keep observable terrain intact. Remember only the measured size
             // while this tile is wanted, so every scan need not build it again.
@@ -946,7 +961,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     if (disposed) return;
     if (!activeView()) {
       manifestAttempt?.abort(); active?.controller.abort(); cancelPrefetches(true);
-      queue = []; lastScan = -Infinity; return;
+      queue = []; head = 0; lastScan = -Infinity; return;
     }
     notifyActivity();
     const beforeFirstFrame = options.openingPlaceV378?.beforeFirstFrame?.() === true;
@@ -1063,10 +1078,14 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     // The foreground follows new views immediately. Speculation after a camera
     // move waits one scan for continuing visibility, avoiding packets glimpsed
     // only during a fast turn. The initial view can prefetch immediately.
-    if (hasScanned) previousDesired = new Set(desired);
+    if (hasScanned) {
+      const reuse = previousDesired ?? new Set<string>();
+      previousDesired = desired;
+      desired = reuse;
+    }
     hasScanned = true;
     desired.clear();
-    queue = [];
+    queue = []; head = 0;
     const focusPoint = focus ?? (openingParcelOnly ? selectedPlace : undefined) ?? cameraPosition;
     const jumped = (focusPoint.x - lastFocusX) ** 2 + (focusPoint.z - lastFocusZ) ** 2 >= jumpDistanceSquared;
     lastFocusX = focusPoint.x;
@@ -1109,10 +1128,12 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     if (active && (!desired.has(active.id) || (missingOwners.size > 0 && !missingOwners.has(active.id)))) active.controller.abort();
     cancelPrefetches();
     let changed = false;
+    retiring.clear();
     for (const [id, entry] of residents) {
-      if (!desired.has(id) && (jumped || timestamp - entry.lastWanted >= retireMs || geometryBytes > budget)) {
+      if (desired.has(id)) continue;
+      if (jumped || timestamp - entry.lastWanted >= retireMs || geometryBytes > budget) {
         evict(id); changed = true;
-      }
+      } else retiring.add(id);
     }
     if (changed) options.onChange?.();
     if (processing) fillPrefetches();
@@ -1127,7 +1148,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     notifyActivity();
     active?.controller.abort();
     cancelPrefetches(true);
-    queue = [];
+    queue = []; head = 0;
     desired.clear(); previousDesired = null; failedAt.clear();
     for (const id of residents.keys()) evict(id);
     manifest = null; tilesById = undefined; selectView = undefined; footprintAt = undefined;
@@ -1322,7 +1343,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     },
     get residentBufferCount() { return bufferCount; },
     get residentChunkCount() { return residents.size; },
-    get pending() { return processing || queue.length > 0; },
+    get pending() { return processing || head < queue.length; },
     get manifest() { return manifest; },
     get navigationTiles() {
       return navigationTiles ??= Array.from(residents.values()).filter(entry => !entry.descriptor.detailCompanionOf &&

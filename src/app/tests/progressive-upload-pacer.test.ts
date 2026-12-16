@@ -84,3 +84,22 @@ test("offscreen ACKs restart at most one producer per animation opportunity and 
   pacer.advance();
   expect(receipts).toEqual(["first", "second"]);
 });
+
+test("desktop producers run freely when idle and bound unconfirmed large uploads when busy", () => {
+  let complete = 0, busy = false, time = 0;
+  const pacer = createProgressiveUploadPacer({
+    get nextFrame() { return complete + 1; }, frameComplete: n => n <= complete,
+  }, () => time, () => busy);
+  const acks: string[] = [];
+  pacer.afterParking(1, 2000000, () => acks.push("idle"));
+  busy = true;
+  pacer.afterOffscreenParking(() => acks.push("outside"));
+  pacer.afterParking(1, 2000000, () => acks.push("first"));
+  pacer.afterParking(1, 2000000, () => acks.push("second"));
+  time += 150; pacer.advance();
+  expect(acks).toEqual(["idle", "outside"]);
+  complete = 1; pacer.advance();
+  expect(acks).toEqual(["idle", "outside", "first"]);
+  time += 100; pacer.advance();
+  expect(acks).toEqual(["idle", "outside", "first", "second"]);
+});

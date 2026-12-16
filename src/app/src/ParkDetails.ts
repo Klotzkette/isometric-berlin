@@ -1,4 +1,5 @@
 import type { SurveyedNativeCrown } from "./terrainPayload";
+import { markGroundFinishV348 } from "./GroundFinishV348";
 import { cutInvalidenGeometryV371 } from "./invalidenGroundOwnershipV371";
 import { isFritzCourseV366, paintFritzCourseV366 } from "./fritzCourseV366";
 import { createGovernmentStreetLampBatchV286, type GovernmentStreetFurnitureTerrainAtV286 } from "./GovernmentStreetLampBatchV286";
@@ -1297,6 +1298,11 @@ function* addTreesSteps(
   const work: InstanceWork | undefined = packedScratch ? [] : undefined;
   const treeMesh = (name: string, geometry: BufferGeometry, surface: MeshStandardMaterial, transforms: TransformCollection) =>
     instanced(name, geometry, surface, transforms, work);
+  const foliage = (...args: Parameters<typeof treeMesh>) => {
+    const mesh = treeMesh(...args);
+    markGroundFinishV348(mesh, "canopy");
+    return mesh;
+  };
   const scratch = (): TransformCollection => packedScratch ? new PackedTransforms() : [];
   const trunks: TransformCollection = scratch();
   const branches: TransformCollection = scratch();
@@ -1621,7 +1627,7 @@ function* addTreesSteps(
   crowns.forEach((transforms, index) => {
     if (transforms.length > 0) {
       group.add(
-        treeMesh(
+        foliage(
           `OSM instanced five-lobed tree crowns variant ${index + 1}`,
           new IcosahedronGeometry(1, 1),
           material(0xffffff, 0.9),
@@ -1632,7 +1638,7 @@ function* addTreesSteps(
   });
   cutawayCrowns.forEach((transforms, index) => {
     if (transforms.length > 0 && cutaway) {
-      const mesh = treeMesh(
+      const mesh = foliage(
         `OSM instanced five-lobed tree crowns variant ${index + 1}`,
         new IcosahedronGeometry(1, 1),
         material(0xffffff, 0.9),
@@ -1657,7 +1663,7 @@ function* addTreesSteps(
         return;
       }
       group.add(
-        treeMesh(
+        foliage(
           `Geoportal Berlin ${family} crowns variant ${index + 1}`,
           geometry(),
           material(0xffffff, 0.94),
@@ -1669,7 +1675,7 @@ function* addTreesSteps(
       if (entries.length === 0 || !cutaway) {
         return;
       }
-      const mesh = treeMesh(
+      const mesh = foliage(
         `Geoportal Berlin ${family} crowns variant ${index + 1} focus cutaway`,
         geometry(),
         material(0xffffff, 0.94),
@@ -1800,7 +1806,7 @@ function* addTreesSteps(
     const faces = geometry.index
       ? geometry.index.count / 3
       : geometry.getAttribute("position").count / 3;
-    const mesh = treeMesh(
+    const mesh = foliage(
       `Geoportal Berlin settled-only official tree microcrowns variant ${index + 1}`,
       geometry,
       material(0xffffff, 0.9),
@@ -1899,6 +1905,7 @@ function* addMobileTreesSteps(group: Group, trees: ParkTree[], cooperative: bool
     material(0xffffff, 0.98),
     crowns, work,
   );
+  markGroundFinishV348(crownMesh, "canopy");
   crownMesh.castShadow = false;
   group.add(crownMesh);
   if (work) for (const job of work) yield* job;

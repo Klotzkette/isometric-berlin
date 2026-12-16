@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.285
+
+- Keep sampling inside each mapped ground tile. Filter kerb edges and vary foliage, ground cover and paving continuously in world space. Reuse the same surface classifications with fewer passes through the source triangles.
+- Use the eleven surveyed parts of Rathaus Friedenau, including the clock tower and courtyard. Shape 768 openings at the Rotes Rathaus and refine the window frames of the 23 district halls. Add direct views without changing the 93-stop route.
+- Place 1,643 additional residential buildings across Marzahn and Hellersdorf towards Hönow. Use roof samples and wall-based facade treatments around the Rotes Rathaus, Gendarmenmarkt and Hausvogteiplatz.
+- Add mapped piers, ferry landings and planting along both Wannsee shores and on Schwanenwerder and Pfaueninsel. Add the Schulfarm Scharfenberg, refine the Spandau Citadel and Eiswerder, and detail the Tegel landscape, Schloss Tegel and Villa Borsig.
+- Transfer the district index after the first paint while storing the opening geometry. Reuse district selection sets, retire only departed tiles and pace large uploads when the desktop GPU is busy. Skip off-camera park paths, railway structures and shoreline runs without changing visible geometry. Release the worker and graphics context on confirmed permanent unload.
+
 ## 1.0.284
 
 - Fit the museum’s seven display windows, its 63 upper panes and the Ruska Haus cellar lights to the retained Charité Campus Mitte fronts. The Hufelandweg bridge has a continuous interior at its join. Reuse facade storage for the same historic campus detail.

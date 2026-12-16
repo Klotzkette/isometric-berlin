@@ -1,0 +1,117 @@
+{
+  "additions": {
+    "src/app/src/MarzahnFacadesV405.ts": "4208b98024ce1932f72d090fbb2557aef72fa4ceb7a9f27805c3ab980cf207c3",
+    "src/app/src/MarzahnHousingV405.ts": "c0c3b7f2bbee2a56a9bfa681a5076f788c69daa0ef3915b0fdc25f59f3f05da7",
+    "src/app/src/ScharfenbergV405.ts": "9ee1d2121a637378376dac6ba51226e9328a8c880c86ed08ecca643df2e626dc",
+    "src/app/src/citadelReliefV405.ts": "88986d0371c0da5c9efb58ee901a98738a50adaa788bc1776353430b8a0877c9",
+    "src/app/src/data/friedenauV405_drawn_city183--5_9.json": "4035a3819f7ca879e364f6bb4bfa05b78d8dd14876f1b26a36d6439e5c30272d",
+    "src/app/src/data/friedenauV405_drawn_city183--6_9.json": "a80b5ce46a249ee7e7d0af727d657a52324d6047719a916d0e0f8019d01c417d",
+    "src/app/src/data/friedenauV405_minecraft_city183--5_9.json": "773fac2a3d1b7b66e1c087da912c75fee29f4a7f470fa954b39b843354dd7dd3",
+    "src/app/src/data/marzahnFacadesV405.json": "4c0f2e9a2aefd9b7c18e52a92cad33ab5f88e10b290b7f9f0c461bb29b37f6c3",
+    "src/app/src/data/marzahnHousingV405Drawn.json": "6aba247ecebade29a1e64eceb2d1fbc2f587eef263e4d34c83ab226c4f857025",
+    "src/app/src/data/marzahnHousingV405Index.json": "72dab659ca66b6ddb61c955963fc338138fdb3ed74f2f52fc493b3575cce775a",
+    "src/app/src/data/marzahnHousingV405Native.json": "3464066e0cf26041ab5955cc0742271edb579e42b7892f1a0998e6fb7835e233",
+    "src/app/src/data/mitteSurfaceV405.json": "3ada0d1554c4f46afa35c5de4ab076421f066858b3b57ffcf387efa994f79476",
+    "src/app/src/data/scharfenbergV405.json": "a8083e413b92146701edac60f7000555358c2f491915c81da3b2845aa957e3cc",
+    "src/app/src/data/wannseeV405-hosts.json": "3815630c0a4bce8c48f6e11e8cc8fb7d0141ac3717ed60236a40a4f11e59a10b",
+    "src/app/src/data/wannseeV405-ost.json": "50fbeb4ec3b5241081b856bc1b4836455f67656fc47d0f4d6b0adc200101e965",
+    "src/app/src/data/wannseeV405-pfaueninsel.json": "590ab9c20888ac82c7465a10cb9a4ecf1b70f53be2240e7bc80ea37c16ab4e1e",
+    "src/app/src/data/wannseeV405-schwanenwerder.json": "836b6d41c5fd6ac1f1fe342afd6821a6459ccefc03f17d014b798c1fce2e6fcb",
+    "src/app/src/data/wannseeV405-west.json": "2fd1d3a9d75e403c7ba5e693445cd4a03f9959a40113caa69fd5e89757b62cbc",
+    "src/app/src/districtViewsV405.ts": "9bded00809cb2aff24f28af77bf9c94d60aa4b7356ef0fe2bd473de24c185f54",
+    "src/app/src/marzahnHousingIndexV405.ts": "5c4a20759bad7209f2c58d8db90afa87f1d70e0284ed592726c73c2244e5f69b",
+    "src/app/src/mitteSurfaceV405.ts": "ff27fba5e168fc1612f7ac5455a18f000120bb3eae48b44dafac4fc37accd619",
+    "src/app/src/wannseeDetailsV405.ts": "307fe749a6b130ba094d389d6e92ae81cb52a0701ac159fe046b7500e550cf5a",
+    "src/app/src/wannseeV405.ts": "b191c9106cb009d187b49048b45f173e1284a6de98cdd56e830fc775d4e83b31"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "95e198dfcc6b4269e98f5829eaadfbfa3709a70b89c041bb8b538a2077e19606",
+      "before": "503cda78d170cc9478df358d28f157f4f30c1a4df9ac0b80e3153fee807e8f02"
+    },
+    "src/app/src/AlexanderCivicArchitecture.ts": {
+      "after": "847669379bd06c63787e9c533cf8483bf67bcab3b1b68e985e2936af3bd0afd2",
+      "before": "4ac92f1c0cb1a6f096c01f7d1e5f8fea059dba8e745321ced1d32da2966072f9"
+    },
+    "src/app/src/DistrictTownhallsV227.ts": {
+      "after": "48fcbe8202c7e5d635fe57036df798bd0b1423b4fc9eddf9d3d7dec8e1401abf",
+      "before": "1b20227685e7c09546e3c7596dfb6cc309b5ba4d678bebb3946e708b4302090c"
+    },
+    "src/app/src/GroundFinishV348.ts": {
+      "after": "69dad113e2905297435480b248a63a31f91c588bb0f670ffe34dd630156cdbad",
+      "before": "c6903d21a5213327fbca7976f7534a35cd065101c81d13dc7f88747e3079b5e8"
+    },
+    "src/app/src/ParkDetails.ts": {
+      "after": "ce5777eb705464d81d1b886063d3f17549902727da4ab850502e22b1f170a728",
+      "before": "3bce427ec308c7b071b604a1c2c94c3c833f766c789e2cb6ca07df843e156873"
+    },
+    "src/app/src/SpandauBotanicalV230.ts": {
+      "after": "8a583db9b1d17d4d34f4a02ecc93fa69082c4f0dd72af6462e60be42405563e0",
+      "before": "4ebac114ada3acd4ffc279375f748035e1719e2abdb1d65203a9f4b318245d1d"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "337326ebabcf05c45f517a7b7d9d080ab1c099a359ba6807d98e1a51d6ff4943",
+      "before": "1b7e79003c8ad16dd6d89c4b1d3a58bbfc59c56aa4624cce8c5b2e9758e417be"
+    },
+    "src/app/src/SurroundingCityGeometry.ts": {
+      "after": "c304c094ce669c83f6f0d8fdab0475973557381a5ef23b47adfd7bee7f1f517a",
+      "before": "1771131f45764c338064d22cd92effe3932e7fee4cd9c030ed22775c4794d0c9"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "25751551ce5a61a8fa0adccbe51e384906c2718553a4282aad3f017d29f61dac",
+      "before": "fd30058208b0f1652c043c7cb9c6c07f9efb403111c99d451a72d9469f453395"
+    },
+    "src/app/src/WestIndustrialV230.ts": {
+      "after": "a62cae252c2062e5aa4aca46d6427e8b68d0ddbd96ceda6e7706148677d3d7e0",
+      "before": "44ee3b00114f098ff0de5282c7078fa08645b45a7f7a642bbebefc2e7ea3f950"
+    },
+    "src/app/src/WestLakesV194.ts": {
+      "after": "c1c9a0e95f8f81c2270b6b4338ff35927025cd5c4faf4247faa5a720aadfa802",
+      "before": "d43a2dddbd7d3e7416f6d24e23a0e071bedba040c02f137f8ec440faa1fc9499"
+    },
+    "src/app/src/altMitteFacadeReliefV186.ts": {
+      "after": "33275ae0396b3974b8c7c24040cc75800f00c2f16b34a759e697f7235b3046da",
+      "before": "b0126cb1ac185679e92789d28a63e15a9b648975c9f645569853b7405389adc2"
+    },
+    "src/app/src/berlinDetailSitesV378.ts": {
+      "after": "6f3634bb7e046353a38105517cf4d373aefcef2b85700d9cb7e8a2ae48bc96b1",
+      "before": "9d70aeaf7b40be2a2487b9dc821c1579a5a2fcd7e10d198ecf3c78d7b0cb6e9f"
+    },
+    "src/app/src/berlinPlaceViewsV378.ts": {
+      "after": "4efa82bbe686aab28d9bda1e092aa5be31c875c2b0aac4a9c7c62045e61ddce8",
+      "before": "983b3d09a33a9de96c0feb045e3ea49023a19bda60cea9a8ff776668a8c53bf2"
+    },
+    "src/app/src/districtContext.ts": {
+      "after": "107b0d6e0ba921d3060b76a44fdbf636e515b8791f26cca9eaafa4fbcb2fc410",
+      "before": "c237ed4fd374561c3bebf5377466ed6fd66543b2304d4c9fa7c978768d61db3f"
+    },
+    "src/app/src/districtDrawCullingV383.ts": {
+      "after": "c5893c23faf4d5e30b359c10a292df7f0749af1bd425be46d39d62bd0def30ce",
+      "before": "210cc69da54481ae763498de24b37fa4b80b204f8d25fc66280c896ac09a01e6"
+    },
+    "src/app/src/historicArchitectureV378.ts": {
+      "after": "d1d0c1509feaf54791e03a83e905c50bb2c5156496157a863ead89f551c8973a",
+      "before": "34173f436faa08989ff6fa009e57cc6ccb34b8ddbc836c429594372cec220ed5"
+    },
+    "src/app/src/kerbStoneFinish.ts": {
+      "after": "7da450d44381532c0719ed8a461e493586abf1cab416dc8afadaddd40b11b247",
+      "before": "5b9bad5b203b474d116aaeed089fbeeb0cb6e198885a159bbfa65d4463d8f76d"
+    },
+    "src/app/src/progressiveUploadPacer.ts": {
+      "after": "b4cba3dc43dd8c7dfbf191743436774279113a1c67acd9f18ea966fa04b6fea0",
+      "before": "ce485bf071278e447c48a5b31f20bccdf9fc43673ce7f9bab88b179ed80c63ff"
+    },
+    "src/app/src/startupView.ts": {
+      "after": "07ef914858adbc034d208e1c82fdcf7bbbcf0bdaa9122a17506ae2becae0d99a",
+      "before": "f54405935e2115988032e7885f943c80ac9954eb5a0154e68b31e8febf77468f"
+    },
+    "src/app/src/tegelLandscapeV378.ts": {
+      "after": "230aadac69cc69c9118ea2607047aef9a35d10f66dff2f5dc24a0dbfb63632e6",
+      "before": "5289b9a1509745041a404cc5c828ef2d3fa47a54373eac0a406a1c666174389a"
+    },
+    "src/app/src/tegelLandscapeViewsV378.ts": {
+      "after": "78294cbb16c3351492bb7f880e4a02c38d56f40a29d2d3d9ab001360dc3feefc",
+      "before": "79c2a2122672be05dfd21a082d364021f69e59a1a47338cc848a79cbf26964b1"
+    }
+  }
+}

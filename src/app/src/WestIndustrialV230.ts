@@ -28,7 +28,7 @@ export function createWestIndustrialV230(native = false): Group {
     sourceReceipt: "west-industrial-source-v230.json", exactOwnershipReceipt: "westIndustrialV230Ownership.json" };
   if (native) {
     for (const site of blocks.sites) {
-      const mesh = justicePalaceV183Boxes(site.blocks, true); mesh.name = `${site.name} independent source-surface blocks`;
+      const mesh = justicePalaceV183Boxes(eiswerderBays(site.siteKey, site.blocks, true), true); mesh.name = `${site.name} independent source-surface blocks`;
       Object.assign(mesh.userData, { westIndustrialV230: true, siteKey: site.siteKey, chunkKey: site.key,
         nativeMinecraft: true, requiredBeforeNavigation: true, sourceOwnerIds: site.owners.slice() }); root.add(mesh);
       if(site.labels.length){
@@ -60,7 +60,7 @@ export function createWestIndustrialV230(native = false): Group {
         westIndustrialV230: true, siteKey: site.siteKey, chunkKey: site.key, requiredBeforeNavigation: true,
         sourceOwnerIds: site.owners.slice() };
       root.add(mesh);
-      const fits = justicePalaceV183Boxes(site.boxes, false);
+      const fits = justicePalaceV183Boxes(eiswerderBays(site.siteKey, site.boxes, false), false);
       fits.name = `${site.name} source-wall recognition`;
       fits.userData = {...fits.userData, westIndustrialV230: true, siteKey: site.siteKey, chunkKey: site.key};
       root.add(fits);
@@ -71,4 +71,24 @@ export function createWestIndustrialV230(native = false): Group {
     }
   }
   return freezeStaticSceneTransforms(root);
+}
+
+// Clay lintels, key bricks and a second steel rail only on the broad hall
+// bays. The narrow office windows keep their smaller existing divisions.
+function eiswerderBays(site: string, source: number[][], native: boolean) {
+  if (site !== "eiswerder") return source;
+  const rows = source.slice();
+  for (const pane of source) {
+    const [x,y,z,w,h,d,yaw] = pane;
+    if (pane[native ? 6 : 7] !== 0x657c7b || h < 1.8) continue;
+    if (native) {
+      rows.push([x,y+h/2+.09,z,w+.08,.14,d+.08,0xa66e4e]);
+      rows.push([x,y-h*.21,z,w+.04,.05,d+.04,0xa0ae9e]);
+    } else {
+      rows.push([x,y+h/2+.09,z,w+.31,.14,d+.08,yaw,0xa66e4e]);
+      rows.push([x,y+h/2+.095,z,.215,.21,d+.13,yaw,0xd7b586]);
+      rows.push([x,y-h*.21,z,w,.049,d+.033,yaw,0xa0ae9e]);
+    }
+  }
+  return rows;
 }

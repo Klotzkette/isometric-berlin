@@ -102,14 +102,18 @@ test("mobile page suspension releases the full-size frame targets once and resto
     arrivalRoadViewV376: { suspend: () => { arrivalsSuspended++; } },
     mobileConstruction: { setActive: (value: boolean) => construction.push(value) } };
   const input = { current: { set() {} } };
+  const unload: string[] = [];
   const bindings = {
+    terminateProgressiveWorker: () => unload.push("worker"),
+    loadController: { abort() { unload.push("load"); } },
+    renderer: { forceContextLoss() { unload.push("gl"); } },
     document: browser, runtime, coarsePointer: true, appliedWidth: 390, appliedHeight: 844, appliedPixelRatio: 1.35,
     setWaitingForGraphics() {}, cancelProgressiveRetry() {}, onProgressiveRecovery() {},
     resetTouchGesture() {}, cancelScheduledProgressiveWorld() {}, progressiveWorldVisibilityTransition: () => "none",
     retireSettledMobileWorker: () => { workerRetireChecks++; },
     orbitInputRef: input, panInputRef: input, flightInputRef: input,
     pedestrianInputRef: { current: {} }, PEDESTRIAN_IDLE_INPUT: {},
-    contextRecovery: { setActive: (active: boolean) => { calls.push(active); return false; } },
+    contextRecovery: { dispose() { unload.push("recovery"); }, setActive: (active: boolean) => { calls.push(active); return false; } },
     cityFrames: { reset: () => { gpuFenceResets++; } },
     composer: { setSize: (w: number, h: number) => sizes.push([w, h]) },
     resize: () => {},
@@ -141,4 +145,11 @@ test("mobile page suspension releases the full-size frame targets once and resto
   expect(workerRetireChecks).toBe(4);
   expect(arrivalsSuspended).toBe(4);
   expect(gpuFenceResets).toBe(4);
+  runtime.contextLost = false;
+  events.onPageHide({isTrusted: true, persisted: true});
+  events.onPageHide({isTrusted: false, persisted: false});
+  expect(unload).toEqual([]);
+  events.onPageHide({isTrusted: true, persisted: false});
+  events.onPageHide({isTrusted: true, persisted: false});
+  expect(unload).toEqual(["recovery", "load", "worker", "gl"]);
 });

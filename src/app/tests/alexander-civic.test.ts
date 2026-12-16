@@ -30,7 +30,15 @@ describe("Rotes Rathaus and St. Marien complete recognition architecture",()=>{
   const prior=JSON.stringify(source),root=native?createMinecraftAlexanderCivicArchitecture():createAlexanderCivicArchitecture();root.updateMatrixWorld(true);
   let instances=0,bytes=0,draws=0;
   root.traverse(o=>{if(!(o instanceof Mesh))return;draws++;for(const a of Object.values(o.geometry.attributes)){bytes+=a.array.byteLength;expect(Array.from(a.array).every(Number.isFinite)).toBeTrue();}bytes+=o.geometry.index?.array.byteLength??0;expect(o.matrixAutoUpdate).toBeFalse();for(const m of[o.userData.dayMaterial,o.userData.nightMaterial])expect(m.map).toBeNull();if(o instanceof InstancedMesh){instances+=o.count;bytes+=o.instanceMatrix.array.byteLength+(o.instanceColor?.array.byteLength??0);expect(Array.from(o.instanceMatrix.array).every(Number.isFinite)).toBeTrue();if(native)expect(o.geometry.attributes.position.count).toBe(24);}});
-  expect(draws).toBe(native?1:7);expect(instances).toBe(native?29467:32595);expect(bytes).toBe(native?2240140:2598060);
+  expect(draws).toBe(native?1:8);expect(instances).toBe(native?29467:25683);expect(bytes).toBe(native?2240140:2076204);
+  const heads = root.children.find(child=>child.name.endsWith("rathausRoundHeads")) as InstancedMesh | undefined;
+  if (native) expect(heads).toBeUndefined();
+  else {
+    expect(heads!.count).toBe(768);
+    heads!.geometry.computeBoundingBox();
+    expect(heads!.geometry.boundingBox!.min.y).toBeCloseTo(0);
+    expect(heads!.geometry.boundingBox!.max.y).toBeCloseTo(.5);
+  }
   const box=new Box3().setFromObject(root);expect(box.max.y).toBeCloseTo(97.46,2);expect(box.min.x).toBeGreaterThan(2388);expect(box.max.x).toBeLessThan(2585);
   const main=source.profiles.rathaus.parts.find(p=>p.holes.length===3)!;
   for(const court of main.holes){let x=court.reduce((n,p)=>n+p[0],0)/court.length,z=court.reduce((n,p)=>n+p[1],0)/court.length;expect(bebelplatzPartContains(main,x,z)).toBeFalse();const hits=new Raycaster(new Vector3(x,120,z),new Vector3(0,-1,0)).intersectObject(root,true);expect(hits).toHaveLength(0);}

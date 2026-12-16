@@ -1,3 +1,5 @@
+import { civicViewsV405, districtViewsV405 } from "./districtViewsV405";
+export { civicViewsV405 };
 import {mitteWestViewsV383} from "./mitteWestViewsV383";
 import { potsdamerPlatzViewsV385 } from "./potsdamerPlatzViewsV385";
 import {kollwitzKiezViewsV381} from "./kollwitzKiezViewsV381";
@@ -13,6 +15,7 @@ import { transportViewsV378 } from "./transportViewsV378";
 import { waterwayViewsV378 } from "./waterwayViewsV378";
 
 export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
+  ...civicViewsV405, ...districtViewsV405,
   ...charlottenburgerTorViewsV379,
   ...tierparkEastViewsV379,
   ...zooWestViewsV379,

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { InstancedMesh, Matrix4, Vector3, type Object3D } from "three";
+import { bindGroundFinishV348 } from "../src/GroundFinishV348";
 import scene from "../public/mesh/regierungsviertel/scene.json";
 import parkData from "../public/mesh/regierungsviertel/park-details.json";
 import voxelData from "../public/mesh/regierungsviertel/minecraft-voxels.json";
@@ -19,6 +20,26 @@ const park = parkData as unknown as ParkDetailsPayload;
 const raw = voxelData as unknown as VoxelPayload;
 const tunnel = scene.tiergartentunnel as unknown as TunnelPortalPayload;
 const first = earlyCanopiesV376();
+
+test("the Robert-Koch-Platz crown light touches foliage alone on both tree profiles", () => {
+  const tree = first[1].find(isKochChestnutV376)!;
+  for (const mobile of [false, true]) {
+    const stand = createParkTreeStand([tree], tunnel, true, mobile);
+    expect(bindGroundFinishV348(stand, true)).toBe(0);
+    expect(bindGroundFinishV348(stand)).toBeGreaterThan(0);
+    expect(bindGroundFinishV348(stand)).toBe(0);
+    stand.traverse(node => {
+      if (!(node instanceof InstancedMesh)) return;
+      const leaf = node.name.includes("crown") && !node.name.includes("snow caps");
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        expect(material.customProgramCacheKey().includes("|canopy-light")).toBe(leaf);
+        material.dispose();
+      }
+      node.geometry.dispose();
+      node.dispose();
+    });
+  }
+});
 
 test("the original park adopts every early tree at the three additional municipal stands once", () => {
   expect(first.map(s => s.length)).toEqual([483,39,141,96,181,53]);

@@ -1,3 +1,4 @@
+import { bindMitteCoursesV405, gradeMitteSurfaceV405 } from "./mitteSurfaceV405";
 import { admitSurveyedShellsV377, applySurveyedShellPartV377, retireSurveyedShellInkV377, surveyedShellNavigationV377, type ShellDataV377 } from "./surveyedBuildingShellsV377";
 import { createParkPathAccessMeshV373, isParkPathAccessSourceV373 } from "./ParkPathAccessV373";
 import { surveyedPavingPart } from "./surveyedPavingV368";
@@ -557,6 +558,7 @@ function* buildCityChunkWithPaletteV362(
     let indices = vertexCount <= 65_535 ? new Uint16Array(indexCount) : new Uint32Array(indexCount);
     const colourOwners = chunk.meshes.some(part => part.kind === "city" && part.colorType !== "u16linear")
       ? yield* surroundingColourOwners(chunk.nav.buildings, chunk.nav.groundY, chunk.origin[1], chunk.origin[0], chunk.origin[2], undefined, refineOuterRoofsV230(id), refineOuterHousePaletteV262(id), refineOuterHousePaletteV262(id) ? primaryHousePaletteV273 : undefined) : undefined;
+    let mitteCoursesV405: Uint8Array | undefined;
     const surfaceFinish = minecraft ? undefined : new PackedArchitecturalFinish();
     let vertexOffset = 0, indexOffset = 0;
     let groundOverlayStart: number | undefined;
@@ -599,7 +601,7 @@ function* buildCityChunkWithPaletteV362(
       // The v169 core resident packets contain source shells only. Refine the
       // existing streamed drawn window recipes; never add a second facade.
       if (part.colorType !== "u16linear" && !minecraft && !id.startsWith("alt-mitte-v169-") && part.kind === "alt-mitte-v169") {
-        const shaded = yield* shadeAltMitteFacadeV186(vertices, indices, indexOffset, written);
+        const shaded = yield* shadeAltMitteFacadeV186(vertices, indices, indexOffset, written, chunk.origin);
         root.userData.altMitteWindowRelief = (root.userData.altMitteWindowRelief ?? 0) + shaded;
       }
       // Already-decoded linear colours must not pass through historical palette
@@ -670,6 +672,13 @@ function* buildCityChunkWithPaletteV362(
       yield* applyTempelhoferFieldV345(chunk,meshIndex,indices,indexOffset);
       const hillTransfer=yield* applyMauerparkTerrainTrianglesV298(chunk,meshIndex,indices,indexOffset);
       if(hillTransfer)root.userData.mauerparkTerrainTrianglesV298=(root.userData.mauerparkTerrainTrianglesV298??0)+hillTransfer;
+      if (meshIndex === 0 && id.startsWith("alt-mitte-v169-") && part.kind === "alt-mitte-v169") {
+        const finish = yield* gradeMitteSurfaceV405(id, minecraft, part, vertices, count, chunk.origin[1]);
+        if (finish?.changed) {
+          root.userData.mitteSurfaceVerticesV405 = finish.changed;
+          if (count === vertexCount) mitteCoursesV405 = finish.courses;
+        }
+      }
       if (ownership.groundFinishV348 && !minecraft) groundSpansV348.push({kind:part.kind,indexStart:indexOffset,indexCount:written});
       if (surfaceFinish) {
         // Köpenick's courthouse already identifies its masonry and glazing separately.
@@ -722,6 +731,13 @@ function* buildCityChunkWithPaletteV362(
       body.scale.setScalar(0.01);
       body.userData.dayMaterial = dayMaterial;
       body.userData.nightMaterial = nightMaterial;
+      if (mitteCoursesV405) {
+        geometry.setAttribute("mitteWall", new BufferAttribute(mitteCoursesV405, 1));
+        geometryBytes += mitteCoursesV405.byteLength;
+        bufferCount++;
+        bindMitteCoursesV405(dayMaterial);
+        bindMitteCoursesV405(nightMaterial);
+      }
       if (groundOverlayStart !== undefined) {
         const offsetMaterial = (source: MeshBasicMaterial | MeshStandardMaterial) => {
           const material = source.clone();

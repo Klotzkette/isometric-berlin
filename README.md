@@ -344,11 +344,13 @@ uv run python3 scripts/package_static_site.py
 | Viewer und Bedienung / Viewer and controls | [docs/app.md](docs/app.md) |
 | Daten und Quellen / Data and sources | [docs/data.md](docs/data.md) |
 | Architekturdetails / Building detail | [docs/building-attribute-detail.md](docs/building-attribute-detail.md) |
+| Rathäuser und Wohnquartiere / Town halls and housing | [Rathäuser / Town halls](docs/townhalls-v405.md) · [Mitte, Marzahn, Hellersdorf](docs/marzahn-mitte-v405.md) |
+| Ufer und Inseln / Shores and islands | [Wannsee](docs/wannsee-v405.md) · [Scharfenberg, Tegel, Spandau](docs/scharfenberg-v405.md) |
 | Veröffentlichung und Pakete / Deployment and packaging | [docs/deployment.md](docs/deployment.md) |
 | Versionsgeschichte / Release history | [CHANGELOG.md](CHANGELOG.md) |
 
-**Local v1.0.284** ·
-[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.284/isometric-berlin-regierungsviertel-local.zip) ·
+**Local v1.0.285** ·
+[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.285/isometric-berlin-regierungsviertel-local.zip) ·
 [Releases](https://github.com/Klotzkette/isometric-berlin/releases)
 
 ## Quellen, Lizenz und Dank / Sources, license and credits
