@@ -3,7 +3,14 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { losslessJsonData } from "../losslessJsonData";
 
-test("the building worker omits the city terrain sources while retaining its complete district constructors", async () => {
+const constructorOnly = new Set([
+  "roofHouseV233.json", "houseCurbsV233.json", "houseDoorsV233.json",
+  "citywestStreetsV235.json", "cityStreetsV249.json", "mainStreetEdgesV254.json",
+  "westShopfrontsV254.json", "boulevardArchitectureV235.json", "tierparkV255.json",
+]);
+
+// Compile this entry just once for the v255 inventory and the terrain boundary.
+test("the building worker retains its constructors and owners without embedding district or terrain packets", async () => {
   const root = fileURLToPath(new URL("../", import.meta.url));
   const result = await build({
     configFile: false, root, publicDir: false, logLevel: "silent",
@@ -20,7 +27,23 @@ test("the building worker omits the city terrain sources while retaining its com
     }
   }
   expect(chunks.reduce((sum, chunk) => sum + Buffer.byteLength(chunk.code), 0)).toBeLessThan(10 * 1024 * 1024);
-  expect(bytes.get("westKiezV302.json") ?? 0).toBeGreaterThan(10_000);
+  // Since v1.0.280 the worker retains the core owners, while the district
+  // packets are fetched individually. district-recipe-assets checks every
+  // decoded packet against its original drawn and native source.
+  expect(bytes.get("WestKiezV302CoreOwnership.ts") ?? 0).toBeGreaterThan(0);
+  expect(bytes.get("westKiezV302CoreOwners.json") ?? 0).toBeGreaterThan(10_000);
+  expect(chunks.reduce((sum, chunk) => sum + chunk.code.length, 0)).toBeLessThan(16 * 1024 * 1024);
+  const retained = chunks.flatMap(chunk => Object.entries(chunk.modules))
+    .filter(([, module]) => module.renderedLength > 0).map(([id]) => id.replaceAll("\\", "/"));
+  expect(retained.some(id => id.endsWith("/IsometricCityWorld.ts"))).toBe(true);
+  for (const name of ["westKiezV302", "moabitMitteV300", "ostHousingV301", "berlinSenateV321"]) {
+    expect(retained.some(id => id.endsWith("/data/" + name + ".json"))).toBe(false);
+  }
+  expect(retained.some(id => id.endsWith("/data/drawnWaterBoundary.json"))).toBe(false);
+  expect(retained.filter(id =>
+    /\/data\/altMitteV169(?:Drawn|Native)\/packet-\d+\.json$/.test(id) ||
+    constructorOnly.has(id.split("/").at(-1)!),
+  )).toEqual([]);
   for (const name of ["drawnWaterBoundary.json", "altMitteGroundSeamsV206.json", "hbfInteriorTerrainBoundaryV291.json"]) {
     // A small module wrapper may remain after the unused dataset is removed.
     expect(bytes.get(name) ?? 0).toBeLessThan(512);
