@@ -35,7 +35,25 @@ for (const [name, field] of [["railTerrainContactApproachV309", "meshes"], ["rai
   const data = new Function("__decodeLosslessGzip", script)((encoded: string) => { reads++; return decodeLosslessGzipJson(encoded); });
   const eagerReads = name === "coreTerrainContactV307" ? 1 : 0;
   expect(reads).toBe(eagerReads); const variants = data.variants;
-  const first = data[field]; expect(first).toEqual(expected[field]); expect(data[field]).toBe(first); expect(reads).toBe(eagerReads + 1);
+  const first = data[field];
+  const split = ["railTerrainContactApproachV309","railTerrainContactV307","coreTerrainContactV307","railSseArchitectureV307"].includes(name);
+  if (split) {
+    // Metadata and filtering must never touch either family's payloads.
+    for (const native of [false,true]) {
+      const keys = (rows: {native:boolean; key:string}[]) => rows.filter(r=>r.native===native).map(r=>r.key);
+      expect(keys(first)).toEqual(keys(expected[field]));
+    }
+    expect(reads).toBe(eagerReads);
+    const largest = expected[field].reduce((best:number, row:{positions:string}, i:number) =>
+      row.positions.length > expected[field][best].positions.length ? i : best, 0);
+    const target = expected[field][largest].positions;
+    expect(first[largest].positions).toBe(target);
+    expect(reads-eagerReads).toBe(Math.ceil(target.length/(512*1024)));
+    console.info({ name, sourceBytes:text.length, moduleBytes:transformed.code.length });
+  } else {
+    expect(reads).toBe(eagerReads + 1);
+  }
+  expect(first).toEqual(expected[field]); expect(data[field]).toBe(first);
   if (variants) { expect(data.variants).toBe(variants); expect(data.variants).toEqual(expected.variants); }
   expect(JSON.stringify(data)).toBe(JSON.stringify(expected));
-});
+}, 120000);

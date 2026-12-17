@@ -29,10 +29,15 @@ export const exteriorSitesV378: Host[] = [
 export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal) {
   if (id.startsWith("monument406-")) await attachMonumentV406(entry,id,native,signal);
   if (id.startsWith("civic406-")) await attachCivicV406(entry,id,native,signal);
-  if (id.startsWith("publicInstitutions326-") && id !== "publicInstitutions326-27_14-p0") {
+  if (id === "civic406--7_-11") {
+    const { attachHumboldtGroundV407 } = await import("./HumboldtGroundV407");
+    signal.throwIfAborted();
+    attachHumboldtGroundV407(entry,native);
+  }
+  if (id === "buddhist347--9_-26" || (id.startsWith("publicInstitutions326-") && id !== "publicInstitutions326-27_14-p0")) {
     const { detailInstitutionWallsV406 } = await import("./civicFacadesV406");
     signal.throwIfAborted();
-    detailInstitutionWallsV406(entry);
+    detailInstitutionWallsV406(entry,id === "buddhist347--9_-26");
   }
   if (id.startsWith("mobility406-")) await attachMobilityV406(entry,id,native,signal);
   if (id.startsWith("tegel406-")) await attachTegelNatureV406(entry,id,native,signal);

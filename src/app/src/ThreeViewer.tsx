@@ -2134,7 +2134,12 @@ function ensureNorthernV309(runtime: Runtime, native: boolean): Promise<Northern
       await runtime.outerOutlineTaskV309;
       if (runtime.disposed || runtime.loadSignal.aborted) throw new DOMException("Northern loading cancelled", "AbortError");
       if (!runtime.outerThinOutlines) throw Error("Northern predecessor is not ready");
-      return import("./NorthernFidelityV309");
+      // Allow WebKit to release transient loading buffers before construction.
+      const mobile = runtime.mobileConstruction;
+      if (mobile) await mobile.yieldTask();
+      const module = await import("./NorthernFidelityV309");
+      if (mobile) await mobile.yieldTask();
+      return module;
     },
     build: (module, native, onCreate) => {
       const world = native ? runtime.voxelWorld : runtime.isoWorld;
@@ -2177,7 +2182,7 @@ function ensureNorthernV309(runtime: Runtime, native: boolean): Promise<Northern
     },
     rollback: bundle => { bundle.syncPrevious(runtime.scene, false); invalidateScenePresentation(runtime); },
     release: root => disposeObject3D(runtime, root),
-    yieldTask: yieldStartupWork,
+    yieldTask: runtime.mobileConstruction?.yieldTask ?? yieldStartupWork,
     signal: runtime.loadSignal,
   });
   return runtime.northernV309.ensure(native).then(bundle => {
@@ -2185,8 +2190,8 @@ function ensureNorthernV309(runtime: Runtime, native: boolean): Promise<Northern
       if (!northernReadyMarksV310.has(bundle.root)) {
         northernReadyMarksV310.add(bundle.root);
         performance.mark(native ? "isometric-northern-native-ready" : "isometric-northern-drawn-ready");
+        runtime.surroundingCity?.refresh();
       }
-      runtime.surroundingCity?.refresh();
     }
     return bundle;
   });
@@ -7841,6 +7846,10 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           fovDollyScale(DEFAULT_FOV_DEGREES, runtime.camera.fov),
         );
       }
+      const touchJump = runtime.coarsePointer && runtime.presentationReady && !openingView &&
+        !runtime.disposed && !runtime.contextLost &&
+        (target.x - runtime.controls.target.x) ** 2 + (target.z - runtime.controls.target.z) ** 2 >=
+          MOBILE_GPU_RESIDENCY_JUMP_METERS ** 2;
       runtime.controls.target.copy(target);
       runtime.camera.position.copy(target).add(cameraOffset);
       runtime.tunnelPortalInteriorVisible = isTunnelPortalFocus(name);
@@ -7869,6 +7878,16 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       }, 2400);
       updateSurfaceOrbitLimit(runtime);
       runtime.controls.update(immediate ? 1 : undefined);
+      if (touchJump) {
+        // A named jump has no travel velocity. Do not extrapolate the old
+        // view into a 900 m speculative lead past the new building.
+        runtime.mobileBuildingLastView = undefined;
+        // Match the mode switch: retire only unused GPU copies against the
+        // final lens before the destination starts fetching and decoding.
+        const now = performance.now();
+        runtime.gpuResidency?.refresh(now, true);
+        runtime.geometryResidency?.refresh(now, true);
+      }
       if (runtime.sceneRootUrl.pathname.endsWith("/mesh/regierungsviertel/")) {
         const { x, z } = target;
         const { required } = openingSiteOwnerV379(name, x, z);

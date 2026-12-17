@@ -20,3 +20,38 @@ test('a later source error cleans earlier meshes and exact optional flat shading
  const first=row('one');first.materials={day:{color:[.2,.3,.4],type:'MeshStandardMaterial',side:2,flatShading:true},night:{color:[.1,.2,.3],type:'MeshStandardMaterial',side:2,flatShading:true}};
  const invalid={...row('two'),triangles:0};let provisional:Group|undefined;const steps=createPackedRootStepsV309(owner,'source',false,[first,invalid],{},root=>{provisional=root;});expect(steps.next().done).toBe(false);const mesh=provisional!.children[0] as Mesh;expect(mesh.userData.dayMaterial.flatShading).toBe(true);expect(mesh.userData.nightMaterial.flatShading).toBe(true);let retired=0;mesh.geometry.addEventListener('dispose',()=>retired++);expect(()=>steps.next()).toThrow('Invalid finite');expect(retired).toBe(1);expect(provisional!.children).toHaveLength(0);expect(completePackedRootV307(provisional!,owner)).toBe(false);
 });
+
+test("large northern buffers can be cancelled before the next attribute is read", () => {
+  for (const native of [false,true]) {
+    const source = row("large");
+    source.native = native;
+    source.vertices = 50_000;
+    const reads: string[] = [];
+    Object.defineProperties(source, {
+      positions: { get() { reads.push("positions"); return bytes(new Float32Array(source.vertices*3)); } },
+      colors: { get() { reads.push("colors"); throw Error("cancelled work read an attribute"); } },
+    });
+    let staged: Group | undefined;
+    const steps = createPackedRootStepsV309(owner, "source", native, [source], {}, root => { staged = root; });
+    expect(steps.next().done).toBe(false);
+    expect(staged!.children).toHaveLength(0);
+    expect(completePackedRootV307(staged!,owner,native)).toBe(false);
+    steps.return(staged!);
+    expect(reads).toEqual(["positions"]);
+  }
+});
+
+test("construction decodes each selected attribute once, including optional source normals", () => {
+  const source = row("normals");
+  const reads: string[] = [];
+  const original = {...source,normals:bytes(new Float32Array([0,1,0,0,1,0,0,1,0]))};
+  for (const key of ["positions","colors","indices","normals"] as const) {
+    Object.defineProperty(source,key,{get(){reads.push(key);return original[key];}});
+  }
+  const made = createPackedRootV307(owner,"source",false,[source],{});
+  try {
+    expect(reads).toEqual(["positions","colors","indices","normals"]);
+    expect(completePackedRootV307(made,owner,false)).toBe(true);
+    expect(((made.children[0] as Mesh).geometry.getAttribute("normal") as BufferAttribute).getY(1)).toBe(1);
+  } finally { dispose(made); }
+});

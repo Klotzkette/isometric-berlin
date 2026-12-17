@@ -712,7 +712,7 @@ wheels = [
 
 [[package]]
 name = "isometric-berlin"
-version = "1.0.286"
+version = "1.0.287"
 source = { editable = "." }
 dependencies = [
     { name = "contextily" },

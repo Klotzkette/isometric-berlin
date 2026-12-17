@@ -1,4 +1,3 @@
-import { createGradedRingDetailV406 } from "./RingDetailV406";
 import {railTransportCarSolidsV385} from "./railTransportRemainderV385";
 /** Loaded only for a visible requested northern/clinical site, never the shell. */
 import { Group, Mesh, type Object3D } from "three";
@@ -79,8 +78,7 @@ export function* createNorthernFidelityStepsV309(native: boolean, mobileLike: bo
     const architecture = yield* createRailSseArchitectureStepsV309(native, { mobileLike }, child => { root.add(child); }); yield;
     const hospital = createHospitalArchitectureV308(native, { mobileLike }); root.add(hospital); yield;
     const bridges = yield* createGesundbrunnenRoadBridgesStepsV309(native, { mobileLike }, child => { root.add(child); }); yield;
-    const railFinish = createGradedRingDetailV406(native); root.add(railFinish); yield;
-    const children = [school, contact, architecture, hospital, bridges, railFinish];
+    const children = [school, contact, architecture, hospital, bridges];
     root.traverse(object => { if (object instanceof Mesh) object.geometry.userData.losslessStaticBacking = true; });
     freezeStaticSceneTransforms(root);
     const matrix = root.matrix.elements.slice(), position = root.position.toArray(), quaternion = root.quaternion.toArray(), scale = root.scale.toArray();

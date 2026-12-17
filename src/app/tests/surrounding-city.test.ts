@@ -7,7 +7,7 @@ import {
 } from "../src/SurroundingCityGeometry";
 import {
   createSurroundingCity, disposeSurroundingCityRoot, validateSurroundingManifest,
-  SURROUNDING_CITY_PREFETCH_BYTES,
+  SURROUNDING_CITY_PREFETCH_BYTES, SURROUNDING_CITY_SCAN_MS,
   type SurroundingCityManifest,
 } from "../src/SurroundingCity";
 
@@ -611,6 +611,48 @@ test("new camera regions load immediately but prefetch only after continuing vis
     await until(() => !city.pending);
     expect(city.residentChunkCount).toBe(6);
   } finally { city.dispose(); for (const release of gates.values()) release(); }
+});
+
+test("a named touch jump keeps foreground ownership and resumes speculation without dropping distant detail", async () => {
+  for (const mobile of [true, false]) {
+    const view = camera(-10000, 8000), calls: number[] = [], published: string[] = [];
+    let clock = 0, release!: () => void;
+    const first = new Promise<void>(resolve => { release = resolve; });
+    const city = createSurroundingCity({
+      camera: view, now: () => clock, retireAfterJumpM: mobile ? 128 : undefined,
+      manifestUrl: new URL("https://example.test/manifest.json"),
+      onAttach: group => published.push(group.name),
+      fetch: (async (input: URL | RequestInfo) => {
+        const path = new URL(String(input)).pathname;
+        if (path.endsWith("manifest.json")) return response(broadManifest());
+        const id = Number(path.slice(1).split(".")[0]); calls.push(id);
+        if (id === 2) await first;
+        return response(sample(id * 512));
+      }) as typeof fetch,
+    });
+    try {
+      await city.ready;
+      expect(calls).toEqual([]);
+      view.position.set(256, 500, 256); view.lookAt(256, 0, 256);
+      const destination = { x: 256, z: 256, required: ["wide-2", "wide-3", "wide-4"] };
+      clock = 300;
+      city.setPlaceFocusV383(destination);
+      await until(() => calls.length >= (mobile ? 1 : 3));
+      expect(calls).toEqual(mobile ? [2] : [2,3,4]);
+      clock += 2 * SURROUNDING_CITY_SCAN_MS;
+      city.setPlaceFocusV383(destination);
+      city.refresh(clock);
+      expect(calls).toEqual(mobile ? [2] : [2,3,4]);
+      clock += SURROUNDING_CITY_SCAN_MS;
+      city.refresh(clock);
+      await until(() => calls.length === 3);
+      release();
+      await until(() => !city.pending);
+      expect(published.slice(0,3)).toEqual([2,3,4].map(i => "Surrounding Berlin outline wide-" + i));
+      expect(calls.slice().sort()).toEqual([0,1,2,3,4,5]);
+      expect(city.residentChunkCount).toBe(6);
+    } finally { release(); city.dispose(); }
+  }
 });
 
 test("prefetch reserves worst-case bytes and ignores extraneous uncompressed decodedBytes", async () => {

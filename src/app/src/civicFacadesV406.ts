@@ -48,7 +48,7 @@ const windows = `
   }
 `;
 
-export function bindCivicFacadesV406(material: Material, retained: boolean) {
+export function bindCivicFacadesV406(material: Material, retained: boolean, hill = false) {
   const prior = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = function(shader,renderer) {
@@ -58,9 +58,9 @@ export function bindCivicFacadesV406(material: Material, retained: boolean) {
     // Köpenick has purpose-modelled openings, so its packet is excluded below.
     const setup = retained ? `
       vec3 civicWorld = (modelMatrix * vec4(position,1.)).xyz;
-      float publicWall = 1.-step(.008,length(color.rgb-vec3(166.,161.,139.)/255.));
-      float publicRoof = 1.-step(.008,length(color.rgb-vec3(86.,79.,67.)/255.));
-      vCivicWall = vec4(civicWorld.x,civicWorld.y-3.,civicWorld.z,publicWall-publicRoof);` :
+      float publicWall = 1.-step(.008,length(color.rgb-vec3(${hill ? "177.,131.,35." : "166.,161.,139."})/255.));
+      float publicRoof = 1.-step(.008,length(color.rgb-vec3(${hill ? "38.,41.,34." : "86.,79.,67."})/255.));
+      vCivicWall = vec4(civicWorld.x,civicWorld.y-${hill ? "14.82" : "3."},civicWorld.z,publicWall-publicRoof);` :
       "vCivicWall = vec4(civicPanel.xyz,0.);";
     shader.vertexShader = varying + (retained ? "" : "attribute vec3 civicPanel;\n") +
       shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n"+setup);
@@ -74,17 +74,17 @@ export function bindCivicFacadesV406(material: Material, retained: boolean) {
     shader.fragmentShader = varying +
       shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + mask + windows);
   };
-  material.customProgramCacheKey = () => key + (retained ? "/public-v406" : "/institution-v406");
+  material.customProgramCacheKey = () => key + (hill ? "/hill-v407" : retained ? "/public-v406" : "/institution-v406");
   rememberSurveyedFacadeMask(material);
 }
 
-export function detailInstitutionWallsV406(entry: SurroundingChunkGeometry) {
+export function detailInstitutionWallsV406(entry: SurroundingChunkGeometry, hill = false) {
   const bound = new Set<Material>();
   for (const body of entry.root.children) {
     if (!(body instanceof Mesh) || !body.userData.surroundingCity) continue;
     for (const material of [body.userData.dayMaterial,body.userData.nightMaterial]) {
       if (!material || bound.has(material)) continue;
-      bindCivicFacadesV406(material,true);
+      bindCivicFacadesV406(material,true,hill);
       bound.add(material);
     }
   }

@@ -18,6 +18,11 @@ export function readRequiredPackedWordsV307(encoded:string,count:number,stride:1
  if(codec===`u32-delta-byteplanes-stride${stride}-v1`)return decodeLosslessWordPlanesV309(encoded,count,stride);
  throw Error('Unknown finite v309 word codec');
 }
+// Read exactly once and keep the base64 primitive out of the generator frame.
+function readNormals(q:RequiredPackedV307) {
+ const value=q.normals;
+ return value ? decodeBase64Bytes(value) : undefined;
+}
 type AttributePin={attribute:BufferAttribute;storage:ReturnType<typeof staticStorageInfo>;version:number;count:number;itemSize:number;normalized:boolean};
 type Pose={matrix:number[];position:number[];quaternion:number[];scale:number[];auto:boolean;worldAuto:boolean};
 type Pin={mesh:Mesh;geometry:BufferGeometry;attributes:Map<string,AttributePin>;index:AttributePin;day:Material;night:Material;grade:Material;pose:Pose};
@@ -48,13 +53,23 @@ export function* createPackedRootStepsV309(owner:symbol,name:string,native:boole
   for(const q of source){
    if(q.native!==native||!['u16linear','f32linear'].includes(q.colorType)||!['u16cm','f32'].includes(q.positionType)||q.origin.length!==3||q.origin.some(v=>!Number.isFinite(v))||!Number.isSafeInteger(q.vertices)||!Number.isSafeInteger(q.triangles)||q.vertices<=0||q.triangles<=0)throw Error('Invalid finite v307 required schema');
    if(q.positionsCodec!==undefined&&q.positionType!=='f32')throw Error('Word codec requires exact Float32 positions');
-   const p=q.positionType==='u16cm'?decodeBase64Bytes(q.positions):readRequiredPackedWordsV307(q.positions,q.vertices*3,3,q.positionsCodec),c=decodeBase64Bytes(q.colors),indices=readRequiredPackedWordsV307(q.indices,q.triangles*3,1,q.indicesCodec);
+   // The production catalogue inflates one attribute per property read.
+   // Yield only around substantial buffers. Keep the complete predecessor
+   // live through cancellation, including work before a mesh exists.
+   const p=q.positionType==='u16cm'?decodeBase64Bytes(q.positions):readRequiredPackedWordsV307(q.positions,q.vertices*3,3,q.positionsCodec);
+   if(p.byteLength>=524288)yield;
+   const c=decodeBase64Bytes(q.colors);
+   if(c.byteLength>=524288)yield;
+   const indices=readRequiredPackedWordsV307(q.indices,q.triangles*3,1,q.indicesCodec);
+   if(indices.byteLength>=524288)yield;
    if(p.byteLength!==q.vertices*(q.positionType==='u16cm'?6:12)||c.byteLength!==q.vertices*(q.colorType==='u16linear'?6:12)||indices.byteLength!==q.triangles*12)throw Error('Incomplete v307 required attributes');
    const positions=q.positionType==='u16cm'?new Uint16Array(p.buffer,p.byteOffset,p.byteLength/2):new Float32Array(p.buffer,p.byteOffset,p.byteLength/4);
    const colors=q.colorType==='u16linear'?new Uint16Array(c.buffer,c.byteOffset,c.byteLength/2):new Float32Array(c.buffer,c.byteOffset,c.byteLength/4);
    if(positions.some(v=>!Number.isFinite(v))||indices.some(v=>v>=q.vertices))throw Error('Invalid v307 required geometry');
    const geometry=new BufferGeometry();resources.add(geometry);geometry.addEventListener('dispose',()=>{if(!isSceneGeometryGpuRetirementV309(geometry))invalidate();});
-   geometry.setAttribute('position',new BufferAttribute(positions,3));geometry.setAttribute('color',new BufferAttribute(colors,3,q.colorType==='u16linear'));geometry.setIndex(new BufferAttribute(indices,1));if(q.normals){const n=decodeBase64Bytes(q.normals);if(n.byteLength!==q.vertices*12)throw Error('Incomplete exact source normals');geometry.setAttribute('normal',new BufferAttribute(new Float32Array(n.buffer,n.byteOffset,n.byteLength/4),3));}else geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();geometry.userData.exactIndexPending=false;geometry.userData.losslessStaticBacking=true;
+   geometry.setAttribute('position',new BufferAttribute(positions,3));geometry.setAttribute('color',new BufferAttribute(colors,3,q.colorType==='u16linear'));geometry.setIndex(new BufferAttribute(indices,1));
+   const n=readNormals(q);
+   if(n){if(n.byteLength!==q.vertices*12)throw Error('Incomplete exact source normals');geometry.setAttribute('normal',new BufferAttribute(new Float32Array(n.buffer,n.byteOffset,n.byteLength/4),3));}else geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();geometry.userData.exactIndexPending=false;geometry.userData.losslessStaticBacking=true;
    const day=q.materials?.day.type==='MeshStandardMaterial'?new MeshStandardMaterial({vertexColors:true,side:q.materials.day.side as Side,roughness:q.materials.day.roughness??1,metalness:q.materials.day.metalness??0,flatShading:q.materials.day.flatShading??false}):new MeshBasicMaterial({vertexColors:true,side:(q.materials?.day.side??DoubleSide)as Side}),night=q.materials?.night.type==='MeshBasicMaterial'?new MeshBasicMaterial({vertexColors:true,side:q.materials.night.side as Side}):new MeshStandardMaterial({vertexColors:true,side:(q.materials?.night.side??DoubleSide)as Side,flatShading:q.materials?.night.flatShading??(q.materials?false:native),roughness:q.materials?.night.roughness??.92,metalness:q.materials?.night.metalness??0});if(q.materials){day.color.fromArray(q.materials.day.color);night.color.fromArray(q.materials.night.color);}resources.add(day);resources.add(night);day.addEventListener('dispose',()=>{if(!isSceneMaterialProgramRetirementV321(day))invalidate();});night.addEventListener('dispose',()=>{if(!isSceneMaterialProgramRetirementV321(night))invalidate();});
    const mesh=new Mesh(geometry,day);mesh.name=q.key;mesh.position.fromArray(q.origin);if(q.positionType==='u16cm')mesh.scale.setScalar(.01);
    mesh.userData={dayMaterial:day,nightMaterial:night,textureFree:true,fullStaticDetailOnTouch:true,nativeMinecraft:native,blockNative:native,keepInMinecraft:native,fieldKey:q.field,requiredV307:true};

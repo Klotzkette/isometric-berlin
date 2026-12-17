@@ -1,0 +1,160 @@
+{
+  "additions": {
+    "src/app/src/HumboldtGroundV407.ts": "811139ab04f01527cef7cba8becb9f69f67092eb44535cd764c968b6e6a05e97",
+    "src/app/src/data/humboldtGroundV407.json": "742544da221abdbae4de1c68d8a34fe70d3ff35e578ab49a4161acc77da27247"
+  },
+  "changes": {
+    "src/app/losslessJsonData.ts": {
+      "after": "fd7bee0d309189f82a301ba974c52e2159d422591b2583d6518f169604e1a954",
+      "before": "172762503e464857d5846ae15ccfe634ec22dcf86fcca0f303ea3647925de21c"
+    },
+    "src/app/package.json": {
+      "after": "db990ea1db50e0d69916cd45fa73522b8efe577bb69e0b8c07c80215def277af",
+      "before": "db8bbbe2c340e7d94b859a9ca1797e3f58076d22f26d2fedf6ca96be048654ac"
+    },
+    "src/app/src/NorthernFidelityV309.ts": {
+      "after": "7bf0c5640b75b7c7b802e708a2d0beb6449d7a671ac4bcc5d06ca90eb6d0a2f0",
+      "before": "a6ac978b7c96568199a55b02996c9ea667d60744497a5280de0ec924c00d3aa1"
+    },
+    "src/app/src/RequiredSiteEnvelopesV209.ts": {
+      "after": "17f360e418ae42aab913e0332b846e02d43f31b7895e6bd013c571bede967ee9",
+      "before": "52aafe57e10525929d0562fe4b616ef10e4fd788c19ac27c0a54fa805739017d"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "f898b133ca58c34b64780c442d6cfbf0ac23e390eb6dd88c9b82971886b6da40",
+      "before": "337326ebabcf05c45f517a7b7d9d080ab1c099a359ba6807d98e1a51d6ff4943"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "5e9b2b4f6b01950bb049214f184dfb21d07dc6501e99900dd3157ec9848dfdc2",
+      "before": "25751551ce5a61a8fa0adccbe51e384906c2718553a4282aad3f017d29f61dac"
+    },
+    "src/app/src/berlinDetailSitesV378.ts": {
+      "after": "b98b545fcc2fe6b095a4aee49f489fe1591357c22a3d5902c655fe2626354a97",
+      "before": "0047ddeee55d8058a56957fcf271259bf4757ae41652e30427f2eb1cb6598431"
+    },
+    "src/app/src/civicFacadesV406.ts": {
+      "after": "6e1d5d51b3761e1969079a8cc59f32e96572f022b93eb1fff1ebc2bede7a5c3a",
+      "before": "00b17223b4dd93f354ee5d720504c9fea734ecc7961ae3c7f9139b08f3d2e372"
+    },
+    "src/app/src/data/civicHostsV406.json": {
+      "after": "6fea824c9ca2f3e65a3465a0f8a49e00ac238b8762a1ff232d808b7732c98db3",
+      "before": "8ce4e13f6f9a7965eab1998490e1ec7f049b0a50e0df4ccb86b8d239dcd29764"
+    },
+    "src/app/src/data/institutionViewsV406.json": {
+      "after": "a73ccbb3a71243fffa301c81a81e09cfaedc2fac232126a9aeec3aa6a7feec1b",
+      "before": "e1a4abce3dd93ef37eec2e0c0089027ed9ef85a3b62533164b4449172ca4b795"
+    },
+    "src/app/src/data/institutionsV40600.json": {
+      "after": "f5c83ee9dee496c1b4945ee945779c5784e42fefa7c2cce59ef1187eb9472128",
+      "before": "1547cfe4d16f9b2e458b0f3bad8193cd6313d190dfbc0f1cce899482b9dc53e2"
+    },
+    "src/app/src/data/institutionsV40601.json": {
+      "after": "2c0f2dc775a83484f8364a5810b588a5647588bb97392b588dcb0560bae19b03",
+      "before": "25b2bc603cf01164655208ecb00330916815b75dfdc1f594688f106ae88d6b50"
+    },
+    "src/app/src/data/institutionsV40602.json": {
+      "after": "5d080d381a21574eea44d56c516ba3db9dc0d4fcd6907947ee7a453f40c2fcc5",
+      "before": "0d41a86fcd1f43f16cc2cbc32a4f306246a968ac9a2ee053cb55fbfd06ecff05"
+    },
+    "src/app/src/data/institutionsV40603.json": {
+      "after": "133d5d9f9f18a3f76df510b78c491212f81cf777d8f28a9e94f72ffffb90ab08",
+      "before": "30a3eb8adb1e327bd4463f2ea64c2bdf05df5f4c5f3dabee08058e8a82917752"
+    },
+    "src/app/src/data/institutionsV40604.json": {
+      "after": "7b353677c995b257ac1cf147977fb2c928cc473a2646f3b1ba0866690a9fd503",
+      "before": "a5527e90c063c383b3a25704f26eae08e028048789064dcf51bd5207cd88c69b"
+    },
+    "src/app/src/data/institutionsV40605.json": {
+      "after": "afcd2fb13b7bce331a3d515b806d067aca335350dbb2b289d42bb2203f92e1fe",
+      "before": "9f99b9fd5b2c8ef06afcaf8e13f2d3fd65453fd35e233e00dea636927639873a"
+    },
+    "src/app/src/data/institutionsV40606.json": {
+      "after": "1c4858b75eba123c086f11f93005aea52a122aab64fa131c028afecbaf7842d1",
+      "before": "74ce506f9e0d828d5756b27b419a80aada2b302eafcf141cf146338df87337b1"
+    },
+    "src/app/src/data/institutionsV40607.json": {
+      "after": "a587f559baa7737d1ab5476760ecd2502e240913a43da1a002331629e4375875",
+      "before": "ae40362366ab970460f4eab48c0f9caa2f5829f5ae12491671375a6f47c527d9"
+    },
+    "src/app/src/data/institutionsV40608.json": {
+      "after": "3200cae5388cd0157b9d4e4184aae6dfc763199c5b135362b423da7208b1ea1a",
+      "before": "fbfa0065ca9f807a5ee114e4458aa789891086609b8bd15ba52cfeffdf2a0f09"
+    },
+    "src/app/src/data/institutionsV40609.json": {
+      "after": "1382123782c8d9292e481904a52e6994b6d5e457b201eab8eaca8b03231b17cc",
+      "before": "5a0cd7ec4efade7f2fa308ef143de3a2f4850a1564021850241f9920489003c4"
+    },
+    "src/app/src/data/institutionsV40610.json": {
+      "after": "8afa4e4e3b5c08f4ca6cbc238ca489bc5a1a6bed4bc033fc800b72d149073f57",
+      "before": "0cc1773fc789d505d282a930b3143f16c4caca621b79a314e259c47adb95d2fd"
+    },
+    "src/app/src/data/institutionsV40611.json": {
+      "after": "1ea5ccde7f6d0d1586eaeb02216da4d7c90446cae4642507b96da2ff273e0903",
+      "before": "4949ac4f35ac0f4f8e234f7144f97ed3ae5e55290f049c51d8e4324acf973bb0"
+    },
+    "src/app/src/data/institutionsV40612.json": {
+      "after": "4753dbadc0e31181766eacc3bd1e0e7c9544f2060e3214d911c3f30dc8a35f30",
+      "before": "0f2335dcff465e9b826a8fcf1358dce487267225ffa9745004440de3d936b00e"
+    },
+    "src/app/src/data/institutionsV40613.json": {
+      "after": "2edfb845245c15278a3ab92354fbe2310775c8b96b470a9694d9a09928232140",
+      "before": "a82d9992caca96c531e9847a645f5b88bd487a9c3d0e5ae45f30baf39ca4fafb"
+    },
+    "src/app/src/data/institutionsV40614.json": {
+      "after": "a250666d8f826917866d7f3893bb8aca782edc81143bf17e368cef4604efde98",
+      "before": "dec20d5a9d5538c5b0dfebaacd310b7ccfb7c60e813aea8fc84b10608ddd215a"
+    },
+    "src/app/src/data/institutionsV40615.json": {
+      "after": "44fdaf9fe71bc83f3bed257828d534e732a90211a07ae54226cc6e0c8974c947",
+      "before": "68b7eb5aaf34f5765a106e958368285f9806d680a6495fe97c396d71050c3b8f"
+    },
+    "src/app/src/data/institutionsV40616.json": {
+      "after": "b3b011d88218f84ff3c137e61f93d479611b984d7669b7fd04405d0a277a200c",
+      "before": "fca2422ee772824a9d45a76773350dbe296ef6eb59384b018ea780fe5d6be7cb"
+    },
+    "src/app/src/data/institutionsV40617.json": {
+      "after": "cc05f211a4a1ee86c50488813ac90f4d75afb47f6a9810db50c252a2f3eab673",
+      "before": "43965862649807d7be33ff5a3d200e38e65516457802e99191eaf67f2141700f"
+    },
+    "src/app/src/data/institutionsV40618.json": {
+      "after": "13d7955faae12acdd6e696d00cf25fb6504f0433c066ae6562f42b140e4f17c2",
+      "before": "2959e8b1e36276545847fa762b84bae35c29926a3b34e2a22f4e9f09239ed966"
+    },
+    "src/app/src/data/institutionsV40619.json": {
+      "after": "35b288d99c65e1228eb1654ed87607b1dfc9eef20dc12454d31ef5d8cd85d187",
+      "before": "e5e6e97753375c14a6cab90a07a8d149b6f338b19533d3668ccf63a500ae5ae1"
+    },
+    "src/app/src/data/institutionsV40620.json": {
+      "after": "5329599749df78898cf25c16c26993a4b08077d88ddbae3356c396ecd7dc94f7",
+      "before": "0cb5e39ad31def11d48ea8820ee758e9ce2a9545040a0ffa72ca487dde005c5b"
+    },
+    "src/app/src/data/institutionsV40621.json": {
+      "after": "dfac9b676fbba6fa86b5dabbad412190b592b2709a8d78d76c767e4c7c06f256",
+      "before": "1bfa764964f9f73e16c11ee157edf7b85efa8bd463c0aa10b04a582976f436bc"
+    },
+    "src/app/src/data/institutionsV40622.json": {
+      "after": "13283127c4c3d78b65c0f41d47525ac37a04b458c231c636eee984dd0f37b3b4",
+      "before": "b3ba4ad5a35d0495bb9d3a9bfaa2103c36ffa8f56ba2a2e5f85504ad98457a69"
+    },
+    "src/app/src/data/institutionsV40623.json": {
+      "after": "e142c70c8cdabd44427105c694ac79b6b626ed4a7c1a18e0bf04db573810a603",
+      "before": "6ce3302ea914f7a073471b7d5108e85675bc23cfa49cc53c2404f90a601e4860"
+    },
+    "src/app/src/data/institutionsV40624.json": {
+      "after": "7f8139cc2d675d7f6aa650c44c14b25f02b28790465042d6319a10bc906418e1",
+      "before": "67ee93831656b5ed4a3b881fac5a07ab3f5e7357a09cbb84e7ac19fa652b8ed1"
+    },
+    "src/app/src/data/institutionsV40625.json": {
+      "after": "6974dba0133654df8b55d08bcfd57bbeadd7ca70011f13bcdea3093f9b6ecf0f",
+      "before": "b7bedccb88ad0adc6060b2b71f10936a6d8eb381bc6d305155ceb2923fba6c48"
+    },
+    "src/app/src/institutionViewsV406.ts": {
+      "after": "04dbe5b70cfa1d42c3d7ebfa1e6278ed52610fbe9e9b6d0244854f118a16bd08",
+      "before": "7f18e049b3c8ae58678d8a0cc0c9b7de29fab579250999ed3b6ce4e1a2d31fd5"
+    },
+    "src/app/src/requiredPackedRootV307.ts": {
+      "after": "d6c0824cba2d2e7d1c581443df98f8019c9ea9e9465b8f404a834793fa51e9a7",
+      "before": "73ab36b8a4d1671409fbacab125b2a780f637e7e35f7c0ea84ca3c94cabfab29"
+    }
+  }
+}

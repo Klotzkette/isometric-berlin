@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import re
+import struct
 import sys
 import unicodedata
 from pathlib import Path
@@ -76,11 +77,10 @@ def parts(g):
 
 def nav():
   for row in read(city / "manifest.json")["chunks"]:
-    if not row.get("buildingCount"):
-      continue
+    # Outline and slope packets can contain buildings even without a count.
     q = json.loads(gzip.open(city / row["drawn"]["url"]).read())
     x, _, z = q["origin"]
-    for b in q["nav"]["buildings"]:
+    for b in q.get("nav", {}).get("buildings", []):
       if not b.get("ring"):
         continue
       base = q["nav"]["groundY"] + b.get("groundOffset", 0)
@@ -140,6 +140,43 @@ for f in [
 for b in read(data / "prisonsMemorialsV209Navigation.json")["owners"]:
   add(shape(b["geometry"]))
 add(poly(read(data / "bundeswehrHospitalV215Navigation.json")))
+
+
+# Marzahn / Hellersdorf V405 is streamed separately from the V326 manifest.
+# A school or place of worship in a residential building shares that body.
+# Empty-height records are supporting ground and cannot own a building.
+def housing():
+  for tile, encoded in read(data / "marzahnHousingV405Drawn.json").items():
+    ox, oz = [int(q) * 600 for q in tile.removeprefix("marzahn405-").split("_")]
+    raw = base64.b64decode(encoded, validate=True)
+    offset = 0
+    while offset < len(raw):
+      key, height, count = struct.unpack_from("<16sHB", raw, offset)
+      offset += 19
+      loops = []
+      for _ in range(count):
+        size, x, z = struct.unpack_from("<Hii", raw, offset)
+        offset += 10
+        loop = [(ox + x / 100, oz + z / 100)]
+        for _ in range(1, size):
+          dx, dz = struct.unpack_from("<hh", raw, offset)
+          x += dx
+          z += dz
+          offset += 4
+          loop.append((ox + x / 100, oz + z / 100))
+        loops.append(loop)
+      if height and loops:
+        add(
+          valid(Polygon(loops[0], loops[1:])),
+          tile,
+          key.decode("ascii"),
+          3 + height / 100,
+          3,
+        )
+    assert offset == len(raw)
+
+
+housing()
 # Check every packet including holes and already dedicated civic and prison bodies.
 tree = STRtree(old)
 print("Index", len(old), flush=True)
@@ -228,11 +265,15 @@ for f in sorted(w.glob("LoD2_*.zip.json")):
 print("Matched", len(matched), "New", len(solids), "LoD", len(lod), flush=True)
 
 
-# Tile-local centimetres keep distant details stable. Encode deltas as integers.
+# The wire unit is cm. Retain the millimetre precision of surveyed corners:
+# reducing these to whole cm can fold a narrow recess back across a wall.
+def cm(value):
+  mm = round(value * 1000)
+  return mm // 10 if mm % 10 == 0 else mm / 10
+
+
 def ring2(r, x, z):
-  return [
-    [round((a - x) * 100), round((b - z) * 100)] for a, b, *_ in list(r.coords)[:-1]
-  ]
+  return [[cm(a - x), cm(b - z)] for a, b, *_ in list(r.coords)[:-1]]
 
 
 def package(p, x, z):
@@ -260,13 +301,7 @@ def native(p):
 
 def faces(items, x, z, zero):
   return [
-    [
-      [
-        [round((u - x) * 100), round((v - z) * 100), round((h - zero) * 100)]
-        for u, v, h in ring[:-1]
-      ]
-      for ring in face
-    ]
+    [[[cm(u - x), cm(v - z), cm(h - zero)] for u, v, h in ring[:-1]] for ring in face]
     for face in items
   ]
 
@@ -342,7 +377,8 @@ def parsePaint(b, key):
 
 
 def emit(key, p, y, who, sheets=None, base=None):
-  if occupied(p):
+  p = sh.set_precision(p, 0.001)
+  if p.is_empty or occupied(p):
     return False
   card = native(p)
   if not card:
@@ -426,7 +462,7 @@ def pad(g, i, j, kind):
     g = g.difference(sh.union_all(cuts))
   if g.is_empty:
     return
-  for q in parts(g):
+  for q in parts(sh.set_precision(g, 0.001)):
     if q.area < 2:
       continue
     pads[i, j].append([kind, package(q, 800 * i, 800 * j)])
@@ -463,7 +499,7 @@ for i, j in sorted(groups, key=lambda key: (key[0] // 10, key[1] // 10, key)):
   payload = dump([800 * i, 800 * j, groups[i, j], pads[i, j]])
   packed = base64.b64encode(gzip.compress(payload, compresslevel=9, mtime=0)).decode()
   region = i // 10, j // 10
-  if region != prev or load + len(packed) > 155000:
+  if region != prev or load + len(packed) > 149000:
     banks.append({})
     load = 0
     prev = region

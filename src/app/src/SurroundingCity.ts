@@ -653,6 +653,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   const missingOwners = new Set<string>();
   const prefetches = new Map<string, Prefetch>();
   let prefetchedBytes = 0;
+  let resumePrefetchAt = -Infinity;
   const projection = new Matrix4(), matrix = new Matrix4(), frustum = new Frustum();
   const cameraPosition = new Vector3();
   let selectView: ReturnType<typeof createSurroundingViewPlanV379> | undefined;
@@ -734,6 +735,10 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   };
   const fillPrefetches = (): void => {
     if (disposed || earlyCamera || !activeView()) return;
+    if (resumePrefetchAt !== -Infinity) {
+      if (now() < resumePrefetchAt) return;
+      resumePrefetchAt = -Infinity;
+    }
     const minecraft = mode === "minecraft";
     for (let i = head; i < queue.length; i++) {
       const descriptor = queue[i];
@@ -1234,6 +1239,13 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       if (same && focus?.x === place.x && focus?.z === place.z) return;
       selectedPlace = place;
       if (!same) for (const id of place.required) failedAt.delete(id);
+      // Only touch clients opt into jump retirement. The foreground keeps its
+      // full plan, including every explicit owner. Temporarily avoid two extra
+      // packet buffers while the old view retires and the new one uploads.
+      if ((place.x - lastFocusX) ** 2 + (place.z - lastFocusZ) ** 2 >= jumpDistanceSquared) {
+        resumePrefetchAt = now() + 3 * SURROUNDING_CITY_SCAN_MS;
+        cancelPrefetches(true);
+      }
       lastScan = -Infinity;
       refresh(now(), place);
     },

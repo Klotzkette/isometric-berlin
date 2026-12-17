@@ -32,8 +32,9 @@ by direction. All 27 have direct views, including
 Fittings, sign placement, colours, sections and structural rhythms are
 illustrative. The clocks are static. Earlier platform and terrain approximations
 remain, including the margins of the Gesundbrunnen cutting. This pass adds
-no new navigation surfaces, route geometry or station shells. The 25 ordinary
-stations and two terrain-dependent ones attach to their respective owners.
+no new navigation surfaces, route geometry or station shells. All 27 fitting groups use absolute station coordinates. In v407 both groups
+attach with the station identities during the required pass. The later terrain
+transfer can settle without creating a second set of the same fittings.
 One culled instance batch per station adds 265,164 bytes of matrix and colour
 buffers in drawn mode or 582,312 in native mode, before GPU and object overhead.
 

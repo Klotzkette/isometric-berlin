@@ -397,6 +397,53 @@ const GZIP_DECODER = fileURLToPath(new URL("./src/losslessGzipJson.ts", import.m
 const STREET_FIELD_DECODER = fileURLToPath(new URL("./src/losslessSurveyFieldV383.ts", import.meta.url));
 const BASE85_DECODER = fileURLToPath(new URL("./src/losslessGzipBase85.ts", import.meta.url));
 
+/**
+ * The northern builders read a tiny catalogue, select one variant, then
+ * construct a single mesh at a time. Never inflate the other variant or
+ * its triangle provenance while enumerating keys. Retain the outer weak
+ * array identity. The inner payloads are immutable primitive strings, so
+ * recomputing one on a later read preserves observable value identity.
+ */
+function northernAttributePlan(
+  sourcePath: string,
+  field: string,
+  value: unknown,
+  pack: (json: string) => { encoded: string },
+): string | undefined {
+  const catalogue = sourcePath === "data/railSseArchitectureV307.json" && field === "models";
+  const contacts = field === "meshes" && (
+    sourcePath === "data/coreTerrainContactV307.json" ||
+    sourcePath === "data/railTerrainContactApproachV309.json" ||
+    sourcePath === "data/railTerrainContactV307.json"
+  );
+  if ((!catalogue && !contacts) || !Array.isArray(value) || !value.length ||
+    !value.every(row => row && typeof row === "object" && typeof row.native === "boolean" &&
+      typeof row.key === "string" && typeof row.positions === "string" &&
+      typeof row.colors === "string" && typeof row.indices === "string")) return;
+  const attributes = new Set(["positions", "colors", "indices", "normals", "sourceTriangleOrdinals"]);
+  // A single index attribute is up to 12 MB. Bound each inflater and JSON
+  // parser invocation even for that mesh. Only one attribute is joined.
+  const limit = 512 * 1024;
+  const rows = value.map(row => {
+    const properties = Object.entries(row).map(([key, data]) => {
+      const property = JSON.stringify(key);
+      if (!attributes.has(key) || typeof data !== "string" || !data.length) {
+        return `[${property}]:${exactJson(data)}`;
+      }
+      const parts: string[] = [];
+      for (let start=0; start<data.length; start+=limit) {
+        const { encoded } = pack(JSON.stringify(data.slice(start, start+limit)));
+        parts.push(`__decodeLosslessGzip(${JSON.stringify(encoded)})`);
+      }
+      const decode = parts.length === 1 ? parts[0] : `[${parts.join(",")}].join("")`;
+      return `get [${property}](){return ${decode}},` +
+        `set [${property}](v){Object.defineProperty(this,${property},{value:v,enumerable:true,writable:true,configurable:true})}`;
+    });
+    return `{${properties.join(",")}}`;
+  });
+  return `[${rows.join(",") }]`;
+}
+
 /** JSON.stringify normally changes -0 and non-finite parsed JSON numbers. */
 function exactJson(value: unknown): string {
   const ordinary = JSON.stringify(value);
@@ -587,7 +634,11 @@ export function transformLosslessJsonData(
       const cityMesh = constructionObject && packCityMeshField(sourceName, key, value, exactJson, pack);
       const kerbs = key === "curbs_m" && sourcePath === "data/districtStreets.json" && eagerV320.length
         ? packStreetKerbs(value) : undefined;
-      if (surveyMeshes || kerbs) {
+      const northern = constructionObject && northernAttributePlan(sourcePath, key, value, pack);
+      if (northern) {
+        decode = northern;
+        gzipUsed = true;
+      } else if (surveyMeshes || kerbs) {
         decode = `__decodeLosslessGzip(${exactJson(surveyMeshes ?? kerbs)})`;
         gzipUsed = true;
         surveyUsed = !base85;
