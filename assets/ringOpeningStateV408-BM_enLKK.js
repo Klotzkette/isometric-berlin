@@ -1,0 +1,1 @@
+var e=e=>e?`Ringbahn · native station structures v408`:`Ringbahn · drawn station structures v408`,t=[new WeakMap,new WeakMap];function n(n,r,i){let a=t[Number(r)],o=a.get(n);if(i){o&&(o.visible=!0),a.delete(n);return}if(o){o.visible=!1;return}let s=n.getObjectByName(e(r));s&&(s.visible=!1,a.set(n,s))}export{n,e as t};
