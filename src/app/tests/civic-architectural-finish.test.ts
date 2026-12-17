@@ -7,6 +7,7 @@ import { markMappedBuildingWalls } from "../src/highRiseWallFinish";
 import { createSurroundingCityChunk, type SurroundingCityChunk } from "../src/SurroundingCityGeometry";
 import { courtPaneMasksV333 } from "../src/CourtsParkV293";
 import { createDistrictCourtEnvelopesV229 } from "../src/DistrictCourtEnvelopesV229";
+import { buildWeddingV411 } from "../src/WeddingV411";
 import { createDistrictCourtsV229 } from "../src/DistrictCourtsV229";
 import { createFederalMinistriesV321, hasCompleteFederalMinistriesV321 } from "../src/FederalMinistriesV321";
 import { presentArchitecturalSheen } from "../src/architecturalSheen";
@@ -119,6 +120,9 @@ test("district court masonry and windows follow 18 actual fronts, with the three
     }
     expect(mixedWithLettering).toBeGreaterThan(10);
     expect(plaqueOnly.sort()).toEqual(["charlottenburg-register", "tiergarten-bereitschaft", "tiergarten-kirch"].sort());
+    // The Wedding relief now belongs to the streamed frontage across the square.
+    buildWeddingV411({root:courts,origin:[0,0,0],bufferCount:0,geometryBytes:0,
+      nav:{buildings:[],water:[],ground:[],groundY:3}}, "wedding411-brunnenplatz", false);
     for (const name of ["Wedding Brunnenplatz curtain arch, tracery and double portal v333", "Charlottenburg plaza sandstone courses, windows and open iron balcony"]) {
       const finish = civicArchitecturalFinish(courts.getObjectByName(name) as Mesh);
       expect(typeof finish).toBe("object");

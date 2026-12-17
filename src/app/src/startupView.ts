@@ -45,7 +45,7 @@ const AMENITY_VIEWS_V332: typeof GARDEN_VIEWS_V330 = {
 };
 
 const COURT_VIEWS_V333: typeof GARDEN_VIEWS_V330 = {
-  "Amtsgericht Wedding": { position: [165, 49, -3352], target: [254.65, 16, -3439.50] },
+  "Amtsgericht Wedding": { position: [488, 55, -3415], target: [364.98, 23, -3541.95] },
   "Amtsgericht Charlottenburg": { position: [-5148, 37, 1186], target: [-5212.30, 13, 1299.85] },
 };
 
@@ -163,6 +163,15 @@ export function loadBerlinPlaceViewsV378(): Promise<void> {
   return placeLoad ??= import("./berlinPlaceViewsV378").then(module => {
     berlinPlaceViewsV378 = module.berlinPlaceViewsV378;
     civicViews = { ...module.civicViewsV405, ...module.ringViewsV406, ...module.staticInstitutionViewsV406 };
+    // The historical view supersedes the older institution catalogue
+    // target on Orthstraße. The separate Mahngericht remains on its static
+    // V229 envelope, with its own address node at Schönstedtstraße 5.
+    for (const [name,view] of Object.entries(COURT_VIEWS_V333))
+      berlinPlaceViewsV378[name] = { ...view, fov: 16 };
+    delete civicViews["Amtsgericht Wedding"];
+    berlinPlaceViewsV378["Amtsgericht Wedding · Zentrales Mahngericht"] = {
+      position: [307.82,20,-3475.7], target: [289.04,13,-3457.52], fov: 52,
+    };
     // Graded Ring stops also need the surrounding district under their platforms.
     delete civicViews["S-Bahnhof Gesundbrunnen"];
     delete civicViews["S-Bahnhof Landsberger Allee"];

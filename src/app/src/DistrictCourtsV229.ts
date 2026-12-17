@@ -19,11 +19,22 @@ export function createDistrictCourtsV229(native = false, previousPanes?: CourtPa
     group.name = `${site.key}: ${site.name}`;
     group.userData = {...root.userData,siteKey:site.key,sourceOwner:site.owner};
     const replacement = previousPanes?.has(site.key)
-      ? (site.key === "wedding" ? createWeddingCourtV333(site, native) : createCharlottenburgCourtV333(site, native))
+      ? (site.key === "wedding" ? createWeddingCourtV333(site, native, true) : createCharlottenburgCourtV333(site, native))
       : null;
-    const rows = replacement?.rows ?? (native ? site.nativeRows : site.boxes).map(r=>[...r]);
+    // 411: 27100650 is the Brunnenplatz frontage. The other court at
+    // Orthstraße keeps its own windows, without the misplaced twin portal.
+    const annex = site.key === "wedding" && !!replacement;
+    const front = site.key === "wedding-mahn" && site.owner === "27100650,DEBE01YYK0003t80";
+    const sourceRows = native ? site.nativeRows : site.boxes;
+    const rows = front ? sourceRows.slice(0, native ? 1106 : 88)
+      : replacement?.rows ?? sourceRows.map(r=>[...r]);
     const rods = replacement?.rods ?? (native ? [] : site.rods.map(r=>[...r]));
-    for (const label of replacement?.labels ?? site.labels) {
+    // The address node 427152483 lies on the long north-east wall of
+    // DEBE01YYK00041Iw. Move the service lettering to its proper owner.
+    const labels = annex ? site.labels.map(label=>({...label,text:"MAHNGERICHT",
+      center:[289.83,10.01,-3458.29],direction:[-.69563,0,-.7184],normal:[.7184,0,-.69563]}))
+      : front ? [] : replacement?.labels ?? site.labels;
+    for (const label of labels) {
       const {center:c,direction:d,normal:n}=label;
       for (const path of letteringStrokePaths(label.text,label.height)) for(let i=1;i<path.length;i++) {
         const a=[c[0]+d[0]*path[i-1][0],c[1]+path[i-1][1],c[2]+d[2]*path[i-1][0]];
@@ -58,7 +69,7 @@ export function createDistrictCourtsV229(native = false, previousPanes?: CourtPa
     group.add(mesh);
     if (replacement) {
       group.userData.courtFacadeV333 = true;
-      group.add(replacement.root);
+      if (!annex) group.add(replacement.root);
     }
     root.add(group);
   }

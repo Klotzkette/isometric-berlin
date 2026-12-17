@@ -63,7 +63,7 @@ export function isSourceAdditionV359(path: string): boolean {
   return Object.hasOwn(receipt.additions, path) || isSourceAdditionV360(path);
 }
 export function sourceAtBeforeV359(path: string, bytes: Uint8Array): Uint8Array {
-  if (acceptedEarlier[path]?.has(digest(bytes)) || receipt.changes[path]?.before === digest(bytes)) return bytes;
+  if (acceptedEarlier[path]?.has(digest(bytes)) || (receipt.changes[path] && receipt.changes[path].before === digest(bytes))) return bytes;
   bytes = sourceAtBeforeV360(path, bytes);
   const entry = receipt.changes[path];
   if (!entry) return bytes;

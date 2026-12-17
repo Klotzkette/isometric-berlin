@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.291
+
+- Add [188 new views](docs/heritage-views-v411.md) and retain the original 93-stop tour. Model 86 additional works, replace 80 generic markers and refine 39 existing portraits, statues and steles. See the [monument count and evidence](docs/heritage-v411.md).
+- Reframe the Kastanienbaum school court, close the west roof and add walkable blue mounds, paths and play equipment at Weinbergspark.
+- Move the Wedding court portal to Brunnenplatz, retain the separate Schönstedtstraße entrance and place the old cathedral cross at the Domfriedhof.
+- Refine all five Museum Island exteriors. Keep the altar reveal reversible. Show the Waisenstraße inn, two medieval wall fragments, ten Berlin Wall sections and the damaged concrete panels beside Gropius Bau.
+
 ## 1.0.290
 
 - Refine Potsdam's Brandenburg Gate and Luisenplatz, the Barberini, the Landtag, Nikolaikirche and the Alte Fahrt waterfront. Retain the previous Potsdam links.

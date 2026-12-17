@@ -1,3 +1,4 @@
+import type { HeritageBaseV411 } from "./heritageArrivalV411";
 import { prepareSacrowTransferV409 } from "./palacesIndexV409";
 import { loadSurroundingDetailSourcesV362, type SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
 import { createSurroundingViewPlanV379 } from "./surroundingViewPlanV379";
@@ -199,6 +200,7 @@ export type SurroundingCityOptions = {
   publicSitesV326?:boolean;
   transportDetailsV334?: boolean;
   berlinDetailsV378?: boolean;
+  heritageReadyV411?: (owner: HeritageBaseV411) => boolean;
   openingPlaceV378?: {
     x: number; z: number; required: readonly string[]; meshName?: string;
     /** Other districts can start as soon as the selected city view has painted. */
@@ -648,7 +650,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       const [x0,z0,x1,z1] = floor.descriptor.bounds;
       if (x<x0 || x>x1 || z<z0 || z>z1) continue;
       const y = floor.root.userData.tegelLandscapeFloorV378?.(x,z) ?? floor.root.userData.zooWestFloorV379?.(x,z) ?? floor.root.userData.kreuzbergPlaetzeFloorV380?.(x,z)
-        ?? floor.root.userData.wasserturmParkFloorV381?.(x,z) ?? floor.root.userData.kollwitzplatzFloorV381?.(x,z);
+        ?? floor.root.userData.wasserturmParkFloorV381?.(x,z) ?? floor.root.userData.kollwitzplatzFloorV381?.(x,z)
+        ?? floor.root.userData.schoolFloorV411?.(x,z);
       if (y != null) return y;
       if (floor.nav.ground.some(poly => surroundingPolygonContains(poly,x-floor.origin[0],z-floor.origin[2]))) return floor.nav.groundY;
     }
@@ -889,7 +892,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           if (detailOnly) entry.root.name = `Surrounding Berlin outline ${descriptor.id}${minecraft ? " native Minecraft" : ""}`;
           unpublished = entry.root;
           if (options.berlinDetailsV378) {
-            await attachBerlinDetailsV378(entry, descriptor.id, minecraft, task.signal);
+            await attachBerlinDetailsV378(entry, descriptor.id, minecraft, task.signal, options.heritageReadyV411);
             task.signal.throwIfAborted();
           }
           if (options.steelRailBridgesV369 && (railHostIds.has(descriptor.id) ||
@@ -947,7 +950,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           }
           const access = publicAccessV326.get(entry.root);
           if (access) residentAccess.set(descriptor.id, access);
-          if (siteExteriors.has(descriptor) && (entry.root.userData.tegelLandscapeFloorV378 || entry.root.userData.zooWestFloorV379 || entry.root.userData.kreuzbergPlaetzeFloorV380 || entry.root.userData.wasserturmParkFloorV381 || entry.root.userData.kollwitzplatzFloorV381 || entry.nav.ground.length)) landscapeFloors.set(descriptor.id, residents.get(descriptor.id)!);
+          if (siteExteriors.has(descriptor) && (entry.root.userData.tegelLandscapeFloorV378 || entry.root.userData.zooWestFloorV379 || entry.root.userData.kreuzbergPlaetzeFloorV380 || entry.root.userData.wasserturmParkFloorV381 || entry.root.userData.kollwitzplatzFloorV381 || entry.root.userData.schoolFloorV411 || entry.nav.ground.length)) landscapeFloors.set(descriptor.id, residents.get(descriptor.id)!);
           if (entry.root.userData.updateTransportV378) airportBeacon = entry.root;
           geometryBytes += entry.geometryBytes;
           bufferCount += entry.bufferCount;

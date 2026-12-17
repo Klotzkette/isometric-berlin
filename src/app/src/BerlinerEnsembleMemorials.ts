@@ -1,3 +1,4 @@
+import { paintCarvingV411 } from "./sculptureColourV411";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -34,9 +35,9 @@ const GROUND_Y_M = 4.08;
 const BRECHT_YAW_RAD = -0.62;
 const WEIGEL_YAW_RAD = 0.2;
 
-const BRONZE = 0x5a4638;
-const BRONZE_LIGHT = 0x806451;
-const BRONZE_DARK = 0x352a24;
+const BRONZE = 0x4c504c;
+const BRONZE_LIGHT = 0x74756a;
+const BRONZE_DARK = 0x292f2f;
 const DARK_STONE = 0x25292a;
 const SETT_LIGHT = 0xaaa59a;
 const SETT_DARK = 0x89877f;
@@ -191,7 +192,9 @@ function addPainted(
   const edgeGeometry = inked ? new EdgesGeometry(geometry, 28) : null;
   const renderedGeometry = geometry.index ? geometry.toNonIndexed() : geometry;
   if (renderedGeometry !== geometry) geometry.dispose();
-  paintGeometry(renderedGeometry, color);
+  if (color === BRONZE || color === BRONZE_LIGHT || color === BRONZE_DARK || color === DARK_STONE) {
+    paintCarvingV411(renderedGeometry, color);
+  } else paintGeometry(renderedGeometry, color);
   (lamp ? builder.lamps : builder.parts).push(renderedGeometry);
   if (edgeGeometry) builder.edges.push(edgeGeometry);
 }
@@ -354,7 +357,7 @@ function addLocalVerticalCylinder(
   addPainted(builder, geometry, color, inked);
 }
 
-function createBrechtMemorial(): Group {
+export function createBrechtMemorial(): Group {
   const builder = createBuilder();
   const fineBuilder = createBuilder();
   const [x, z] = BERLINER_ENSEMBLE_PROFILE.brechtMonumentWorld;
@@ -553,7 +556,7 @@ function createBrechtMemorial(): Group {
       BRECHT_YAW_RAD,
       BRONZE,
       kneeX + side * 0.025,
-      GROUND_Y_M + 0.2,
+      GROUND_Y_M + 0.295,
       -0.82,
       0.16,
       0.09,
@@ -566,7 +569,7 @@ function createBrechtMemorial(): Group {
       BRECHT_YAW_RAD,
       BRONZE_DARK,
       kneeX + side * 0.025,
-      GROUND_Y_M + 0.145,
+      GROUND_Y_M + 0.236,
       -0.84,
       0.27,
       0.035,
@@ -695,7 +698,7 @@ function createBrechtMemorial(): Group {
       x,
       z,
       BRECHT_YAW_RAD,
-      BRONZE_LIGHT,
+      0x5c6059,
       -0.28 + earSide * 0.245,
       GROUND_Y_M + 2.23,
       -0.01,
@@ -750,7 +753,7 @@ function createBrechtMemorial(): Group {
       x,
       z,
       BRECHT_YAW_RAD,
-      BRONZE_LIGHT,
+      0x5c6059,
       -0.28 + eyeSide * 0.105,
       GROUND_Y_M + 2.22,
       -0.235,
@@ -766,7 +769,7 @@ function createBrechtMemorial(): Group {
     x,
     z,
     BRECHT_YAW_RAD,
-    BRONZE_LIGHT,
+    0x5c6059,
     -0.28,
     GROUND_Y_M + 2.285,
     -0.285,
@@ -780,13 +783,13 @@ function createBrechtMemorial(): Group {
     x,
     z,
     BRECHT_YAW_RAD,
-    BRONZE_LIGHT,
+    0x5c6059,
     -0.28,
     GROUND_Y_M + 2.205,
     -0.325,
-    0.07,
-    0.052,
-    0.07,
+    0.057,
+    0.045,
+    0.061,
     false,
   );
   localBeam(
@@ -795,8 +798,8 @@ function createBrechtMemorial(): Group {
     z,
     BRECHT_YAW_RAD,
     BRONZE_DARK,
-    [-0.365, GROUND_Y_M + 2.145, -0.282],
-    [-0.195, GROUND_Y_M + 2.145, -0.282],
+    [-0.347, GROUND_Y_M + 2.143, -0.282],
+    [-0.213, GROUND_Y_M + 2.143, -0.282],
     0.009,
     false,
   );
@@ -805,7 +808,7 @@ function createBrechtMemorial(): Group {
     x,
     z,
     BRECHT_YAW_RAD,
-    BRONZE_LIGHT,
+    0x5c6059,
     -0.28,
     GROUND_Y_M + 2.105,
     -0.245,
@@ -819,13 +822,13 @@ function createBrechtMemorial(): Group {
     x,
     z,
     BRECHT_YAW_RAD,
-    BRONZE_LIGHT,
+    0x5c6059,
     -0.28,
-    GROUND_Y_M + 2.45,
+    GROUND_Y_M + 2.47,
     0.005,
-    0.23,
-    0.085,
-    0.205,
+    0.166,
+    0.065,
+    0.137,
     false,
   );
   for (const side of [-1, 1]) {
@@ -982,7 +985,7 @@ type BrechtVoxelBlock = {
 };
 
 const BRECHT_VOXEL_COLORS: Readonly<Record<BrechtVoxelPalette, number>> = {
-  bronze: 0x6a4f3d,
+  bronze: BRONZE,
   darkStone: 0x242829,
   settDark: 0x87857e,
   settLight: 0xb1aca1,

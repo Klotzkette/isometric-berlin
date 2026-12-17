@@ -1,3 +1,10 @@
+import type { HeritageBaseV411 } from "./heritageArrivalV411";
+import { legendsHostsV411, attachLegendsV411 } from "./legendsIndexV411";
+import { museumsHostsV411, attachMuseumsV411 } from "./museumsIndexV411";
+import { wallsHostsV411, attachWallsV411 } from "./wallsIndexV411";
+import { weddingHostsV411, attachWeddingV411 } from "./weddingIndexV411";
+import { schoolHostsV411, attachSchoolV411 } from "./schoolIndexV411";
+import { peopleHostsV411, attachPeopleV411 } from "./peopleIndexV411";
 import { riverHostsV410, attachRiverV410 } from "./riverIndexV410";
 import { westHostsV410, attachWestV410 } from "./westIndexV410";
 import { mitteHostsV410, attachMitteV410 } from "./mitteIndexV410";
@@ -32,6 +39,7 @@ const streets = new Set(streetIds);
 const landscape = new Set(tegelHostsV378.map(site => site.id));
 const waterwayHosts = Object.entries(waterwayIndex).map(([id,bounds]) => ({id, bounds: bounds as Host["bounds"]}));
 export const exteriorSitesV378: Host[] = [
+  ...legendsHostsV411, ...museumsHostsV411, ...wallsHostsV411, ...weddingHostsV411, ...schoolHostsV411, ...peopleHostsV411,
   ...riverHostsV410, ...westHostsV410, ...mitteHostsV410, ...prenzHostsV410, ...kreuzHostsV410,
   ...horizonHostsV409, ...potsdamBaseHostsV409, ...orbitalHostsV409, ...palacesHostsV409,
   ...monumentHostsV406, ...mobilityHostsV406, ...tegelNatureHostsV406, ...civicHostsV406,
@@ -41,9 +49,23 @@ export const exteriorSitesV378: Host[] = [
   ...scienceHostsV409, ...boroughsHostsV409,
 ];
 
-export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal) {
+export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal, ready?: (base: HeritageBaseV411) => boolean) {
   // These owners have no historical recipes. Avoid the legacy tile lookups
   // and do not enter a second builder after publishing the first.
+  if (id.startsWith("legends411-")) return attachLegendsV411(entry, id, native, signal, ready);
+  if (id.startsWith("museums411-")) {
+    await attachMuseumsV411(entry, id, native, signal, ready);
+    entry.root.userData.heritageV411 = true;
+    return;
+  }
+  if (id.startsWith("walls411-")) {
+    await attachWallsV411(entry, id, native, signal, ready);
+    entry.root.userData.heritageV411 = true;
+    return;
+  }
+  if (id.startsWith("wedding411-")) return attachWeddingV411(entry, id, native, signal);
+  if (id.startsWith("school411-")) return attachSchoolV411(entry, id, native, signal);
+  if (id.startsWith("people411-")) return attachPeopleV411(entry, id, native, signal, ready);
   if (id.startsWith("havel410-")) return attachRiverV410(entry, id, native, signal);
   if (id.startsWith("west410-")) return attachWestV410(entry, id, native, signal);
   if (id.startsWith("mitte410-")) return attachMitteV410(entry, id, native, signal);

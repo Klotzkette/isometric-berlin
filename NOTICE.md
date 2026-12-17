@@ -17,6 +17,16 @@ tiles are produced independently for this repository.
 
 ## Data sources used by this project (additive fusion)
 
+- **Berlin heritage and public art, v1.0.291.** [Evidence by site](docs/heritage-v411.md)
+  includes the [portrait register](docs/people-v411.md), [walls](docs/walls-v411.md),
+  [school and park](docs/school-v411.md), [courts and Domfriedhof](docs/wedding-v411.md)
+  and [Museum Island](docs/museums-v411.md). Map data © [OpenStreetMap
+  contributors](https://www.openstreetmap.org/copyright), ODbL 1.0,
+  via Geofabrik. Buildings and boundary data from Geoportal Berlin, with
+  the data licences and dated records linked in the site notes.
+  Sculpture inventories, archival photographs and architectural references
+  inform the procedural models. No third-party photos are distributed.
+
 - **Historic Potsdam and Berlin neighbourhoods, v1.0.290.** See the
   [site sources and modelling limits](docs/neighbourhoods-v410.md).
   They include Geoportal Berlin, the retained project surveys and

@@ -1,0 +1,98 @@
+{
+  "additions": {
+    "src/app/scripts/build-museums-v411.ts": "61ebc89fd03c9cd2173493a00027a2f0d254b98b0f08c63d1c5d49c9464ba77e",
+    "src/app/src/LiteraryReliefV411.ts": "8ea0019b94eb7eb2c1742d2dc6b85bd540c2251fb75f136eb4108ed3693e01f9",
+    "src/app/src/MuseumsV411.ts": "4b45c2fa23b171a27ba944a3d743c5cc58a1cd1b0cb826a4168f58c34b1826a5",
+    "src/app/src/PeopleV411.ts": "5f1393838a8aed1bc8ab331b0c26c39f15434b7b02fa5198ff669c70b7206860",
+    "src/app/src/SchoolCourtV411.ts": "42d3d7f76db90fe9de4b5053a99bfc22de8ef3b0ba9517b7d513bd1ec781673c",
+    "src/app/src/SchoolParkV411.ts": "3d4fe2273246302825803ecd0176f854c77abeda5c6a3d4c8e821f0cbf9e60b2",
+    "src/app/src/SchoolV411.ts": "d5325f959fa7815f4d6f1d375bf81f6841b519e1fb0fe78b98e2cfd7bd881a7a",
+    "src/app/src/WallsV411.ts": "7d7b0fde02b4708e9cfe1834b624223e6362bd771e86ac050d902aae46e05c41",
+    "src/app/src/WeddingV411.ts": "d28eeeddf6033870bed97b1d8c59cd22f6c0de78eab5f27da630c41fe907a4c2",
+    "src/app/src/data/museumsAltesV411.json": "0a4819294f0e4e5d40bde2364f3e7a4ec813cf6d2c8079932f75be5ef4d3c63a",
+    "src/app/src/data/museumsBodeV411.json": "a2ed617675f9fd50f1d1e7e2310016921b5e4ea26e2f63700a51a0f8d22a6cb3",
+    "src/app/src/data/museumsMembersV411.json": "61c7769a6778fb22a0520ce2803939797549294586893bbbd59b4cb3b6c046b7",
+    "src/app/src/data/museumsNationalV411.json": "5284f72c823a81481d9606cce6de239bd1724a32f43e4904579d74e99b65d0ac",
+    "src/app/src/data/museumsNeuesV411.json": "a3aac5f160d20f2e7ce83baee6da09741e82e1b5ffcb454ab14a1162b8c6d987",
+    "src/app/src/data/museumsPergamonV411.json": "fa171b99a832fd965b709176d61985182aa5da8fd41989e7e714c15bf736949f",
+    "src/app/src/data/peopleBankV411.json": "1ccf74ce34fee208f1f55806fda321e4fa740e68e944a99e93987ecdf10ed06b",
+    "src/app/src/data/peopleHostsV411.json": "af32ed8539b2b046ffa75ca2170e6015a0d4c64a0c8d484ba6fc7d46ede96a5a",
+    "src/app/src/data/peopleKeysV411.json": "f14cc2f65a6d59f32ccf7450d6186ddaca98b2d078088e9b5661c6ef208ab773",
+    "src/app/src/data/schoolParkV411.json": "9067089acdfb748f96fce4611bbbd98866dac179933f7983c7e8333be84cafa7",
+    "src/app/src/data/wallsIndexV411.json": "a111e326db88baf449b7388f5b90c5473f6c9180fb81d18a0a333e81c7063e98",
+    "src/app/src/data/wallsPacketsV411.json": "e52d81d634cbea8c793b5a9980e2ab267f7c394c10b193dc7d1eb53f4bf425f9",
+    "src/app/src/heritageArrivalV411.ts": "dc3803944fe9c1df558a9d8794924bc489b842d3aad5c452d231a19f4d98d671",
+    "src/app/src/legendsIndexV411.ts": "6b9bc18e34c3acd7584d0e578329287c862d352403d3875507f5609ef6847706",
+    "src/app/src/legendsViewsV411.ts": "a195445ae5461deb1c13efe36c6edab4f5b5d18e87f4acf03fade6298258aa15",
+    "src/app/src/museumsIndexV411.ts": "5e2375b304b2e66932b6edb7b08001175eee1df42a6406e7d8c9c1e411af1d5c",
+    "src/app/src/museumsViewsV411.ts": "08b31b131397fe475620701478c2371a1daf90a554a8ced661b0c4a90d80d3a1",
+    "src/app/src/peopleIndexV411.ts": "f7fece4998019894af241af19b85572813811665b2852e097fe1790d031f5a97",
+    "src/app/src/peopleViewsV411.ts": "519ad58757f94eb7d5f7e108c7ea4e0b567fbd5674818ce306254f4393ded375",
+    "src/app/src/schoolIndexV411.ts": "5c422bba54fbe775f3211c91b1957655f8203abbaef37a0ddb7fd4920daf0aa2",
+    "src/app/src/schoolViewsV411.ts": "c1f31ca7186ef1fa024ac0c8c369164f11ef5df62b662966863f9792f0dd0f9a",
+    "src/app/src/sculptureColourV411.ts": "33c70624b3542e01e26a62ebe0a6563dced6509cc5ce7096a44217ac2f7e4fdd",
+    "src/app/src/wallsIndexV411.ts": "147d5c825acda7ce30f2a848ed2458b5edfea009341c04156e45646a7b145aea",
+    "src/app/src/wallsViewsV411.ts": "e92434a4be94a2737fcb404cc286455b9c2edd9b7192e82be7ec2e236b73e31b",
+    "src/app/src/weddingIndexV411.ts": "c28e0177627bb9a1d5d552b5cab568f251fd3f6c75928352d861780a68847925",
+    "src/app/src/weddingTraceryV411.ts": "8ae58ce582d0a6b75f306d4a79d75ebe724e86d116fee57f039c7e0deae0616e",
+    "src/app/src/weddingViewsV411.ts": "b5a33d3d1207d3632f42a1c0525c2abaa56d81b496b150bc0f72e2a246fd25ff"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "cd35b72c6934d2f390e11a84aa4ff0c227b60d2757603f3889750184b4558a4f",
+      "before": "614bb6ff6275556a338173b96a7c90c8f5b53d43cc76a5b400870c81e775e146"
+    },
+    "src/app/src/BerlinerEnsembleMemorials.ts": {
+      "after": "e95c8e11d8210c79e17011124e31db4ba0e3a0fce8568fa992d86e7eed2d3294",
+      "before": "6e18b896619844b53beba84a982ee6a2994dd08a53f48b87ea5d4a117c9918c7"
+    },
+    "src/app/src/BismarckMoltkeMonuments.ts": {
+      "after": "a45d58d539b386842ce865fd3cff2bebaab63e481d10548d59d4271680b87d54",
+      "before": "7d08a3865eb781784bd46c89dc7b9286dfc8f8f15753e9bc903ba0d3d5f9c189"
+    },
+    "src/app/src/DistrictCourtsV229.ts": {
+      "after": "88cfbbe8fd1171b5f0cbfe0acee51248d39f94592a98ba670b12a2b9f8c28427",
+      "before": "31c4c46d2a64fb35350b02fd19ce6fe59cf4d49b67fb5d4a01d1a2daaf13fac9"
+    },
+    "src/app/src/MitteV410.ts": {
+      "after": "d23bfe0dd7450e5dfe5b405c8de7a9c0d5b5f6f087ba9a7fdffaaac82af5315f",
+      "before": "7bcf8606ec000f41c6af8b697fd96178b0b53f5aeddfeee52fdc7e20db2f3565"
+    },
+    "src/app/src/MonumentsV406.ts": {
+      "after": "d7170381528e8b2a71db5b8894553a7f9bf01ae1897b2c73ea5990df433d1984",
+      "before": "12ea193c29f95ee886d30b22069883250d50027f0fce3daec12a7f03ba55d0b9"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "f2872289cffef2c9456be9c97ee0d835ebe0f215b74fa393650ba8f991350908",
+      "before": "442741b6552dfee78353681534e37beb8cbaa8f950acb728946612bbc1fbc089"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "63b3ab4d5ad25e444e04164b5b10c0dfd2bffaa00aad1be84cbfeb72ea971dcb",
+      "before": "bcdcb7b4fa09f7f67f4225f0e2eb5822217f1789b7e6c774988b8ef5c23b17c4"
+    },
+    "src/app/src/TiergartenLiteraryMemorials.ts": {
+      "after": "05c0cb12b9f2a97142f683b44850dc308872cfe1b9bdd5dafdd7adc36e08c1d5",
+      "before": "6f6d82948a83ffdd6d68f99d2d5d1a1c9e91668ea311562c9961e25687de58dc"
+    },
+    "src/app/src/WeddingCourtV333.ts": {
+      "after": "83ed84a48c097bc9d5db99d3f148000efebc0411a01261979202f626507e2d82",
+      "before": "058009392a7ce9cef990f15564a1ce564180edf9f2da5988b6bf55b97fc231a5"
+    },
+    "src/app/src/berlinDetailSitesV378.ts": {
+      "after": "7ff3475e64a11d7ac1e93aa2b0ccbd3c5d46d4a0686be2c2bb588391ccb6a4eb",
+      "before": "ce89290c5602c7f51a973c2e1362b50604e9987e5979bdb1350c68da91480eea"
+    },
+    "src/app/src/berlinPlaceViewsV378.ts": {
+      "after": "d9d6cf11e748553dd932a5053811c1f3cd94742ed40813dce85139a4c88ab823",
+      "before": "1108a610ec9a1e90771b31ee4ee841a65b87c0b73f9a5104b1c0a6e8de9c758a"
+    },
+    "src/app/src/mitteViewsV410.ts": {
+      "after": "9735e0507ede3f153ac72d0b5dbb58a13cf51402ff3697ddddd629f8033ecc5c",
+      "before": "80b20ab84061d3d015a98af2d65e560667ac48e78984e539d090a56fa6893130"
+    },
+    "src/app/src/startupView.ts": {
+      "after": "d6df00a96999c0ace87e880073bbf838c45b3082ca63b69985d6d7e99ae77c9b",
+      "before": "628185e1147526e870e5bb30206f01063dfd047c845ad99588151a24b0579225"
+    }
+  }
+}

@@ -1,0 +1,168 @@
+osm_node,lon,lat,name,material,artist,wikidata,source_height,title,form,profile,display_height,yaw
+5350975990,13.3219838,52.5105871,Johann Christoph Friedrich von Schiller,,,,,Schiller · Charlottenburg,poet,mane,5.7,0
+9171843379,13.3256006,52.5087985,Karl Reichsfreiherr vom und zum Stein,bronze,Heinrich Brockmeier,Q111749665,,Karl Reichsfreiherr vom und zum Stein · Büste,bust,wave,2.04,0
+731078590,13.3265324,52.5134917,Werner von Siemens,bronze,Wilhelm Wandschneider,Q110636226,,Werner von Siemens · Denkmal,coat,wave,3.65,0
+3354316107,13.3275992,52.5114534,Franz Reuleaux Denkmal,,,,,Franz Reuleaux Denkmal,stele,,1.85,0
+3877070406,13.3300109,52.5070588,Cemal Kemal Altun,granite,,,,Cemal Kemal Altun · Mahnmal,slit,,2.45,0
+9814959233,13.3414345,52.5092899,Constantin von Doppelmair,,,,,Constantin von Doppelmair · Gedenkstein,stone,,1.06,0
+2267145410,13.3429792,52.5059677,Alexander von Humboldt,,,Q22330292,,Alexander von Humboldt · Tiergarten,coat,beard,4.65,-1.44
+1813041532,13.3435919,52.5050626,Wilhelm von Humboldt,,,,,Wilhelm von Humboldt · Tiergarten,coat,mane,4.7,-1.44
+869509747,13.3463699,52.5228798,Albrecht Haushofer,,,Q116266860,,Albrecht Haushofer · Büste,bust,bald,1.94,2.9
+2267145414,13.346409,52.5229634,Georg Elser,,,Q116258125,,Georg Elser · Büste,bust,wave,2.04,-0.23
+869509725,13.3464943,52.5228633,Ludwig Mies van der Rohe,,,Q116255526,,Ludwig Mies van der Rohe · Büste,bust,bald,1.94,2.9
+2361233160,13.3465222,52.5229497,Käthe Kollwitz,,,Q116259937,,Käthe Kollwitz · Büste,bust,bun,1.96,-0.23
+869509734,13.3466093,52.5228489,Walter Rathenau,,,Q116258190,,Walther Rathenau · Büste,bust,wave,2.04,2.9
+941436592,13.346644,52.5229371,Ludwig Erhard,,,Q116266535,,Ludwig Erhard · Büste,bust,bald,1.94,-0.23
+26972366,13.3472206,52.5227738,Konrad Zuse,,,Q116263323,,Konrad Zuse · Büste,bust,moustache,2.01,2.9
+2267145406,13.3472535,52.5228605,Albert Einstein,,,Q116266909,,Albert Einstein · Straße der Erinnerung,bust,einstein,2.18,-0.23
+869509752,13.347347,52.5227584,Thomas Mann,,,Q116266652,,Thomas Mann · Büste,bust,moustache,2.01,2.9
+941436582,13.347368,52.5228466,Edith Stein,,,Q116247668,,Edith Stein · Büste,bust,bun,1.96,-0.23
+6058645893,13.3474922,52.522829,Helmut Kohl,,,Q116246259,,Helmut Kohl · Büste,bust,bald,1.94,-0.23
+1327995152,13.3498381,52.5172555,von-Bredow-Denkmal,sandstone,,Q119267712,,von-Bredow-Denkmal,stone,,1.06,0
+278706862,13.350644,52.5154443,Helmuth Karl Bernhard von Moltke,marble,Joseph Uphues,Q24976693,,Helmuth von Moltke · Großer Stern,moltke,cap,9.2,-0.358771
+13347648673,13.3515821,52.506105,Walter Lübcke,bronze,Mohamed Smith,Q137205366,,Walter Lübcke · Bronzestatue,coat,bald,2.15,0
+8622274093,13.3510146,52.5262227,Prof. Dr. Wilhelm Schwartz,bronze,Friedrich Pfannschmidt,Q32661268,,Prof. Dr. Wilhelm Schwartz · Büste,bust,beard,2.1,0
+310193598,13.3514784,52.5451538,Peter Joseph Lenné,bronze,Otto Weber-Hartl,,,Peter Joseph Lenné · Büste,bust,wave,2.04,0
+12060230494,13.3551501,52.5233384,Carl von Ossietzky,granite,,Q138337499,,Carl von Ossietzky · Gedenkstein,stone,hewn,1.06,0
+1698545931,13.3563192,52.5295288,Fritz Schloß,,,Q120917344,,Fritz Schloß · Gedenkstein,stone,,1.06,0
+1327995154,13.3610037,52.5174893,Gedenkstätte für den Gefreiten Will,,,Q112152776,,Gedenkstätte für den Gefreiten Will,stone,,1.06,0
+6697801379,13.3634707,52.5445243,Gedenkstein für Max Josef Metzger,stone,Ajit Kai Dräger,Q113565584,,Gedenkstein für Max Josef Metzger,stone,hewn,1.06,0
+4558402533,13.3726758,52.5247211,Günter Litfin,,,,,Günter Litfin · Gedenkstein,stone,,1.06,0
+5528443766,13.3753778,52.5258073,Rudolf Virchow,bronze,Bernhard Afinger,Q111622175,,Rudolf Virchow · Büste,bust,beard,2.1,1.6
+7390353734,13.3759725,52.5098515,Denkmal Giordano Bruno,bronze,Alexander Polzin,Q63053348,,Giordano Bruno · Potsdamer Platz,robe,mane,4.9,0
+5528443780,13.3754693,52.5257206,Paul Langerhans,bronze,Frank Herweg,Q111598340,,Paul Langerhans · Büste,bust,wave,2.04,-1.4
+5528443738,13.3763724,52.5251957,Friedrich Kraus,bronze,,Q111595906,,Friedrich Kraus · Büste,bust,beard,2.1,0
+2618331717,13.3771491,52.525614,Franz König,bronze,Ferdinand Hartzer,Q111625777,,Franz König · Büste,bust,beard,2.1,0
+6877396666,13.3771943,52.5245416,Ernst von Leyden,bronze,Eugen Boermel,Q111605587,,Ernst von Leyden · Büste,bust,beard,2.1,0
+2618331713,13.3774869,52.5253105,Adolf Bardeleben,bronze,Martin Wolff,Q111626305,,Adolf Bardeleben · Büste,bust,beard,2.1,0
+5528443743,13.3776424,52.5238356,Otto Heubner,bronze,,Q111603560,,Otto Heubner · Büste,bust,beard,2.1,0
+2618331720,13.3780721,52.5237501,Friedrich Althoff,bronze,Ferdinand Hartzer,Q111628718,,Friedrich Althoff · Charité,bust,bald,1.94,1.3
+2609485454,13.3781129,52.5263047,Rahel Hirsch,bronze,Susanne Wehland,Q119944570,,Rahel Hirsch · Büste,bust,bun,1.96,0
+5473650725,13.3795535,52.5251828,Andreas Christian Gerlach,,,,,Andreas Christian Gerlach · Denkmal,coat,beard,3.1,0
+2609497801,13.380284,52.5252961,Wilhelm Dieckerhoff,,,,,Wilhelm Dieckerhoff · Büste,bust,beard,2.1,0
+2609497803,13.3803147,52.525147,Wilhelm Schütz,,,,,Wilhelm Schütz · Büste,bust,beard,2.1,0
+393372276,13.3813741,52.5072964,Heinrich Friedrich Karl vom und zum Stein,bronze,Hermann Schievelbein,Q61769307,,Heinrich Friedrich Karl vom und zum Stein · Denkmal,coat,bald,4.95,0
+5643775357,13.3818533,52.5073484,Karl August von Hardenberg,bronze,Martin Götze,Q108601735,,Karl August von Hardenberg · Denkmal,coat,bald,5.2,0
+2609456702,13.3816378,52.5240971,Otto Brahm,bronze,Eberhard Bachmann,Q141613172,,Otto Brahm · Büste,bust,moustache,2.01,0
+2609456700,13.3816772,52.5240006,Heinz Hilpert,,,,,Heinz Hilpert · Büste,bust,bald,1.94,0
+2609456701,13.3821489,52.5242033,Max Reinhardt,bronze,Wilfried Fitzenreiter,Q110984862,,Max Reinhardt · Büste,bust,wave,2.04,0
+2609456703,13.3821852,52.5240986,Wolfgang Langhoff,,,,,Wolfgang Langhoff · Büste,bust,bald,1.94,0
+6181021258,13.3836924,52.528418,Luther,marble,Johann Gottfried Schadow,Q110165255,,Martin Luther · Denkmal,robe,,3.7,0
+966034386,13.3843932,52.5116599,Hans Joachim von Zieten,bronze,,Q24976973,,Hans Joachim von Zieten · Denkmal,hussar,cap,6.1,-2.93
+966034376,13.3846343,52.5117504,Friedrich Wilhelm von Seydlitz,bronze,,Q24976982,,Friedrich Wilhelm von Seydlitz · Denkmal,general,cap,6.35,-2.93
+966034366,13.3846743,52.5116754,Jakob von Keith,bronze,Jean-Pierre-Antoine Tassaert,Q24976985,,Jakob von Keith · Denkmal,general,cap,6.35,-2.93
+12723579077,13.3853361,52.4936937,Carl Herz,bronze,Joachim Dunkel,Q113330286,,Carl Herz · Büste,bust,wave,2.04,0
+966034362,13.3857887,52.5119762,Kurt Christoph von Schwerin,bronze,,Q24976986,,Kurt Christoph von Schwerin · Denkmal,general,cap,6.35,-2.93
+966034381,13.3858287,52.5119004,Hans Karl von Winterfeldt,bronze,,Q24976984,,Hans Karl von Winterfeldt · Denkmal,general,cap,6.35,-2.93
+3942971825,13.3862883,52.5363837,Ernst-Reuter,bronze,Harald Haacke,Q66102790,,Ernst Reuter · Büste,bust,wave,2.04,0
+6736065255,13.3879445,52.5243323,"Gedenkstele für Max Reinhardt, Hans Poelzig und Erik Charell",concrete,,,,"Gedenkstele für Max Reinhardt, Hans Poelzig und Erik Charell",stele,,1.85,0
+6900137647,13.3881652,52.523564,Claire-Waldoff-Denkmal,bronze,Reinhard Jacob,Q111530623,,Claire-Waldoff-Denkmal,bust,bun,1.96,0
+4161559367,13.3874509,52.5450627,Alexander von Humboldt 1769 - 1859,stone,Karl Wenke,Q137388498,2,Alexander von Humboldt 1769 - 1859 · Stele,stele,,2.0,0
+3058015348,13.3932623,52.5178141,Theodor Mommsen,,,Q24976703,,Theodor Mommsen · Ehrenhof,seated,beard,4.2,0
+437319063,13.3934583,52.5176016,Wilhelm von Humboldt,,,Q24976694,,Wilhelm von Humboldt · Ehrenhof,seated,mane,4.95,0.12
+3058015347,13.393474,52.5177506,Max Planck,,,Q24976701,,Max Planck · Denkmal,coat,moustache,3.6,0
+1608998742,13.3935948,52.519323,Hegel,bronze,Gustav Blaeser,Q61769305,,Hegel · Büste,bust,mane,2.18,0
+3058015349,13.3937304,52.5178477,Hermann von Helmholtz,,,Q24976702,,Hermann von Helmholtz · Denkmal,robe,wave,5.3,0.14
+3058015350,13.3940178,52.5177915,Lise Meitner,bronze,Anna Franziska Schwarzbach,Q107399685,,Lise Meitner · Ehrenhof,dress,bun,2.2,-0.5
+437319127,13.3940809,52.5176423,Alexander von Humboldt,,,Q17351109,,Alexander von Humboldt · Ehrenhof,globe,mane,4.95,0.13
+13159407601,13.39461,52.5185729,Eilhard Mitscherlich,bronze,Ferdinand Hartzer,Q14537918,,Eilhard Mitscherlich · Denkmal,coat,beard,3.6,0
+8725243863,13.3948088,52.5182706,Denkmal Heinrich Heine,bronze,Waldemar Grzimek,Q112112981,,Heinrich Heine · Platz der Märzrevolution,heine,mane,3.4,1.55
+12221450096,13.3951484,52.5186829,Carl Friedrich Christian Fasch,,Fritz Schaper,Q111672335,,Carl Friedrich Christian Fasch · Büste,bust,wave,2.04,0
+279158441,13.3955788,52.5165746,August von Gneisenau,,Christian Daniel Rauch,Q61769303,,August von Gneisenau · Denkmal,general,,6.8,-3.02
+279158443,13.3957416,52.5165721,Gebhard von Blücher,,Christian Daniel Rauch,Q51846342,,Gebhard von Blücher · Denkmal,general,,7.3,-3.02
+279158444,13.3959003,52.5165948,Ludwig Yorck,,Christian Daniel Rauch,Q61769306,,Ludwig Yorck · Denkmal,general,,6.8,-3.02
+8983347074,13.3968671,52.5073342,Väter der Einheit: George Bush,,,,,George Bush · Väter der Einheit,bust,wave,2.04,3.14
+8983347073,13.3969082,52.5073459,Väter der Einheit: Helmut Kohl,,,,,Helmut Kohl · Väter der Einheit,bust,bald,1.94,3.14
+8983347072,13.3969568,52.50734,Väter der Einheit: Michail S. Gorbatschow,,,,,Michail S. Gorbatschow · Väter der Einheit,bust,bald,1.94,3.14
+5364256424,13.3990679,52.523047,Chamisso,marble,,Q61769328,,Chamisso · Büste,bust,mane,2.18,0
+11135473281,13.4005739,52.5183844,Herbert-Baum-Denkmal,stone,Jürgen Raue,Q111380100,,Herbert-Baum-Denkmal,stele,,1.65,0
+789378133,13.4027487,52.506049,Benedikt Waldeck,marble,,Q112980924,,Benedikt Waldeck · Denkmal,coat,,4.4,0
+3092038965,13.4026324,52.512333,Gertraudendenkmal,,,Q1515489,,Gertraudendenkmal · Gertraudenbrücke,robe,,3.4,0
+697335603,13.4049748,52.5050935,Otto Suhr,granite,Max Rose,Q60321509,,Otto Suhr · Gedenkstein,stone,hewn,1.06,0
+6064105775,13.405729,52.4967362,Hans Böckler,stone,Karl Trumpf,Q134984364,,Hans Böckler · Büste,bust,,2.01,0
+4808149382,13.4195307,52.4687,Gedenkstätte Werner Seelenbinder,,,Q112619237,,Gedenkstätte Werner Seelenbinder,stele,,2.1,0
+5830283131,13.1411376,52.3967931,Willi Marzahn,,,,,Willi Marzahn · Kreuz,cross,,1.6,0
+6481717692,13.2471044,52.5620518,Gedenkstein Darius Ekbatani,,,,,Gedenkstein Darius Ekbatani,stone,low,0.94,0
+944650536,13.1753097,52.5739726,Gedenkstein Kirsten Sahling,,,,,Gedenkstein Kirsten Sahling,stone,,0.76,0
+10919372809,13.4844274,52.4650233,Johann Sebastian Bach,bronze,Manfred Strehlau,Q112571524,,Johann Sebastian Bach · Büste,bust,mane,2.18,0
+12318208578,13.6371066,52.4536156,Frauenbüste Clara Zetkin,bronze,,,,Frauenbüste Clara Zetkin · Büste,bust,bun,1.96,0
+1234359982,13.2406457,52.6217883,August Borsig,,,,,August Borsig · Büste,bust,beard,2.1,0
+13076121343,13.526531,52.5055796,Karl Foerster,bronze,Senta Baldamus,,,Karl Foerster · Tierpark,bust,bald,1.94,0
+13087518127,13.2973145,52.5393415,Paul Hertz,metal,,,,Paul Hertz · Büste,bust,bald,1.94,0
+2607087972,13.5281795,52.5024917,P. J. Lenné,bronze,Senta Baldamus,,,Peter Joseph Lenné · Tierpark,bust,beard,2.1,0
+2877251143,13.5873388,52.5115136,Denkmal für Pfarrer Heinrich Grüber,,,Q109621633,,Denkmal für Pfarrer Heinrich Grüber,bust,wave,2.04,0
+4916071549,13.5866195,52.5431277,Ernst Haeckel,,,,,Ernst Haeckel · Büste,bust,mane,2.18,0
+6467775271,13.5897981,52.4426566,Salvador Allende,bronze,Dietrich Rohde,Q111671751,,Salvador Allende · Büste,bust,moustache,2.01,0
+10692092482,13.3014918,52.6357658,Polizeioberwachtmeister Herbert Bauer,granite,,Q142320365,,Polizeioberwachtmeister Herbert Bauer · Kreuz,cross,,1.83,0
+12920858282,13.6800554,52.4443601,Emil Schwarzenstein,,,,,Emil Schwarzenstein · Kreuz,cross,,1.83,0
+13124819500,13.1867037,52.5910662,Gedenkkreuz Adolf Philipp,wood,,,,Gedenkkreuz Adolf Philipp,cross,,1.83,0
+2423234967,13.1418505,52.5512572,Gedenkkreuz Willi Block,,,,,Gedenkkreuz Willi Block,cross,,1.83,0
+9757358391,13.4274016,52.3863213,Horst Kullack,wood,,,,Horst Kullack · Kreuz,cross,,1.83,0
+2558880631,13.2805995,52.5916867,Gebrüder Humboldt,bronze,Detlef Kraft,Q116337935,,Brüder Humboldt · Tegel,pair,,2.55,0
+5325412091,13.3087678,52.455592,Friedrich Paulsen,,,Q111912659,,Friedrich Paulsen · Büste,bust,,2.05,0
+5922487349,13.3066378,52.4572023,Friedrich Althoff,stone,Hans Krückeberg,Q137667697,,Friedrich Althoff · Botanischer Garten,stone,,1.27,0
+5922487350,13.3067988,52.4572705,Gedenkstein Familie Urban,sandstone,,Q137667698,,Gedenkstein Familie Urban,stone,hewn,1.2,0
+6855580426,13.3063913,52.4571804,Georg Schweinfurth,granite,,Q137667704,,Georg Schweinfurth · Gedenkstein,stone,hewn,1.14,0
+6855612803,13.3060922,52.457044,Adolf Engler,granite,,Q137667703,,Adolf Engler · Gedenkstein,stone,granite,1.07,0
+12057874649,13.4141012,52.5271139,Rosa Luxemburg,metal,Rolf Biebl,,,Rosa Luxemburg · Denkmal,dress,bun,2.12,0
+1221616930,13.2785055,52.5032801,AVUS Motorradfahrer Denkmal (Ewald Kluge und Ernst Jakob Henne),bronze,Max Esser,Q116459916,,Ewald Kluge und Ernst Jakob Henne · AVUS,racers,,2.6,0
+13281425274,13.2923891,52.5200827,Käthe Kollwitz-Denkmal,bronze,Gustav Seitz,,,Käthe Kollwitz · Charlottenburg,seated,bun,2.6,0
+1226265142,13.2957684,52.5205461,Reiterstandbild des Großen Kurfürsten,bronze,,Q21130084,,Großer Kurfürst · Schloss Charlottenburg,rider,,7.5,0.1
+1226272397,13.2960218,52.5190508,Prinz Albrecht von Preußen,bronze,,Q2110523,,Prinz Albrecht von Preußen · Denkmal,general,moustache,5.9,0
+1367821304,13.2972934,52.5205261,Friedrich I. (Preußen),,,,,Friedrich I. (Preußen) · Denkmal,general,,4.5,0
+1491865933,13.4137257,52.5132831,Heinrich Zille,,,Q61769334,,Heinrich Zille · Denkmal,walker,cap,3.05,0
+1576124806,13.4239526,52.5677584,Fritz Ritter,,,,,Fritz Ritter · Denkmal,coat,,2.15,0
+1825738374,13.5704511,52.5657867,Clara Zetkin,bronze,Gerhard Thieme,Q107425214,,Clara Zetkin · Denkmal,dress,bun,3.4,0
+2136037041,13.2720377,52.4539092,Baron von Steuben,bronze,Albert Jaegers,Q110246766,,Baron von Steuben · Denkmal,general,cap,4.4,0
+2531692344,13.4453733,52.4752027,Friedrich Wilhelm I.,bronze,Alfred Reichel,Q110224688,,Friedrich Wilhelm I. · Denkmal,general,cap,4.25,0
+280434798,13.3164947,52.433647,Otto-Lilienthal-Denkmal,bronze,,Q32305694,,Otto-Lilienthal-Denkmal,wings,,4.0,0
+536404808,13.5747384,52.4457848,Hauptmann von Köpenick,bronze,Spartak Babajan,Q110163243,,Hauptmann von Köpenick · Rathaus,captain,cap,1.86,-1.5
+611095612,13.4196808,52.4860429,Jahn-Denkmal,,,Q1678557,,Jahn-Denkmal · Hasenheide,cairn,beard,7.0,0
+7599832544,13.2664979,52.4809784,Arthur Nikisch,,,,,Arthur Nikisch · Denkmal,coat,,2.4,0
+7733972642,13.2852025,52.4920002,Bismarckdenkmal,bronze,Max Klein,Q113301550,,Bismarck · Grunewald,walker,moustache,3.8,0
+8579438790,13.3213164,52.4978235,Hl. Ludwig und seine Gattin Margarete,stone,,Q113008535,,Ludwig und Margarete · Ludwigkirchplatz,royal,,2.7,0
+9195975856,13.312557,52.4894569,Marko Marulić,,Slavomir Drinković,Q110250153,,Marko Marulić · Denkmal,robe,beard,2.7,0
+9389619501,13.4080527,52.5733386,Carl von Ossietzky,bronze,Klaus Simon,Q53324432,,Carl von Ossietzky · Pankow,coat,bald,2.75,0
+9589506928,13.3962017,52.5690174,Johannes R. Becher,bronze,Fritz Cremer,,,Johannes R. Becher · Denkmal,coat,,2.7,0
+12278664844,13.1416386,52.5514891,Willi Block,,,,,Willi Block · Stele,stele,,2.0,0
+12309152009,13.1445062,52.5285064,Dieter Wohlfahrt,metal,,,,Dieter Wohlfahrt · Stele,stele,,2.1,0
+12753676305,13.5822079,52.4151919,Georg Wilhelm Büxenstein,,,,,Georg Wilhelm Büxenstein · Stele,stele,,1.85,0
+12839727716,13.6891175,52.4308744,Gedenkstein für August Hermann,sandstone;bronze,Paul Gruson,Q114345790,,Gedenkstein für August Hermann,stele,tablet,1.85,0
+12849156635,13.4867079,52.4718374,Gedenkstein für Willi Sänger,stone,unknown,,,Gedenkstein für Willi Sänger,stele,,1.85,0
+14341962476,13.3663008,52.5329006,Otto-Weidt,,,,,Otto Weidt · Stele,stele,,1.85,0
+1536825995,13.2764163,52.4904779,Walther Rathenau,stone,,,,Walther Rathenau · Stele,stele,slab,2.42,0
+1792699195,13.5800112,52.4554112,Rudolf Mandrella,stone,,,,Rudolf Mandrella · Stele,stele,,1.85,0
+1915142491,13.4688899,52.4589207,Gedenkstele für Chris Gueffroy,corten_steel,Karl Biedermann,Q112582007,,Gedenkstele für Chris Gueffroy,stele,split,2.2,0
+2336769459,13.6635048,52.4113366,Johann Jacob Baeyer,stone,Hans Füssel,,,Johann Jacob Baeyer · Stele,stele,,1.85,0
+3922092409,13.4872609,52.5760513,Günther Fries Gedenkstein,stone,,Q141182548,,Günther Fries Gedenkstein,stele,,1.85,0
+4081746489,13.4816346,52.5288416,Hans Rosenthal,stone,,,,Hans Rosenthal · Stele,stele,,1.85,0
+4624014006,13.5905613,52.4189031,Werner Sylten,bronze;concrete,,Q112073663,,Werner Sylten · Stele,stele,tablet,1.85,0
+4916158390,13.5502059,52.5473922,Werner Steinbrink,marble,,Q48756602,,Werner Steinbrink · Stele,stele,,1.85,0
+5680109791,13.225998,52.4209718,Gedenkkreuz Karl-Heinz Kube,wood,,,,Gedenkkreuz Karl-Heinz Kube,cross,,1.64,0
+6488282969,13.5824483,52.4157922,Stefan Heym Gedenkstele,,Rüdiger Roehl,Q109647324,,Stefan Heym Gedenkstele,stele,,1.85,0
+12735164625,13.3940611,52.4416965,Friedrich Küter,granite,,Q137947595,,Friedrich Küter · Gedenkstein,stone,granite,1.06,0
+12863176492,13.19565,52.5861984,Gedenkstein Walter Pfalzgraf,stone,,,,Gedenkstein Walter Pfalzgraf,stone,,1.06,0
+13327981563,13.1532193,52.4008678,Revierförster Siegfried Geisler,stone,,,,Revierförster Siegfried Geisler · Gedenkstein,stone,,1.06,0
+13434688327,13.4241927,52.5277789,Alexander von Blomberg,stone,,,,Alexander von Blomberg · Gedenkstein,stone,,1.06,0
+13909372171,13.1349143,52.4362582,Kunckelstein,granite,,Q112254164,,Kunckelstein,stone,granite,1.06,0
+1420733516,13.3267197,52.4697284,Georg-Hermann-Gedenkstein,,,Q113027769,,Georg-Hermann-Gedenkstein,stone,,1.06,0
+1767718066,13.5787323,52.4471165,Gedenkstein Alexander Futran,"bronze, granite",,Q112208770,,Gedenkstein Alexander Futran,stone,tablet,1.06,0
+2206294637,13.2805706,52.5871551,Ludwig Brunow,,,,,Ludwig Brunow · Gedenkstein,stone,,1.06,0
+3181885303,13.4664289,52.5572261,Bismarckstein,granite,,Q123574905,,Bismarckstein,stone,granite,1.06,0
+3487523946,13.2828265,52.4489805,Gedenkstein Clara Immerwahr,,,,,Gedenkstein Clara Immerwahr,stone,,0.92,0
+4553566672,13.280342,52.6300043,Fürst von Donnersmarck,,,,,Fürst von Donnersmarck · Gedenkstein,stone,,1.06,0
+5086509921,13.4169892,52.5289024,Karl Liebknecht Gedenkstein,,,Q32653671,,Karl Liebknecht Gedenkstein,stone,,1.06,0
+5677629332,13.4813324,52.5114022,Harro Schulze-Boysen 1909 - 1942,,,Q112053386,,Harro Schulze-Boysen 1909 - 1942 · Gedenkstein,stone,,1.06,0
+6228375621,13.3656684,52.563091,Franz-Neumann-Gedenkstein,granite,,Q111579250,,Franz-Neumann-Gedenkstein,stone,granite,1.06,0
+6609642862,13.3072329,52.5005536,Gedenkstein Mete Ekşi,granite,,Q109555742,,Gedenkstein Mete Ekşi,stone,granite,1.06,0
+7548668085,13.3829548,52.5613805,Harald Juhnke,stone,,Q119572675,,Harald Juhnke · Gedenkstein,stone,,1.06,0
+7553598720,13.444606,52.4750883,Amos Comenius,stone,,,,Amos Comenius · Gedenkstein,stone,,1.06,0
+8261588229,13.1802179,52.4140891,Gedenkstein Graf von Waldersee,stone,,,,Gedenkstein Graf von Waldersee,stone,,1.06,0
+9041645195,13.543317,52.3998462,,stone,,,,Alfred Grünberg · Gedenkstein,stone,,1.06,0
+10287251588,13.4766425,52.4770104,,sandstone,Werner Richter,,,Erich Lodemann · Stele,stele,,1.85,0
+5004491375,13.3270981,52.4442568,,,,,,Paul Schwarz · Gedenkstein,stone,,1.06,0
+2960713489,13.198904,52.5560277,Klinke-Denkmal,,,,,Klinke-Denkmal,general,,3.8,0
+3091522195,13.1772966,52.4215162,Bismarck,,,,,Bismarck · Wannsee,general,,2.6,0
+3972090145,13.4402587,52.5129608,Karl Liebknecht,,Ingeborg Hunzinger,Q109403319,,Karl Liebknecht · Denkmal,coat,,2.5,0
+4820651707,13.2843005,52.6586973,Oberst Wilhelm Staehle,,Franz-Wilhelm Garske,Q111984598,,Oberst Wilhelm Staehle · Stele,stele,,2.1,0
+11506092788,13.4111173,52.5559574,José Martí,bronze;plastic,Felix Madrigal Echemendía,,1.65,José Martí · Denkmal,coat,moustache,1.65,0

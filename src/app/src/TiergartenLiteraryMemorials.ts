@@ -1,3 +1,4 @@
+import { paintCarvingV411 } from "./sculptureColourV411";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -263,7 +264,8 @@ function addGeometry(
   color: number,
   inked = false,
 ): void {
-  paintGeometry(geometry, color);
+  if (color === GOETHE_INSCRIPTION_GOLD || color === SNOW) paintGeometry(geometry, color);
+  else paintCarvingV411(geometry, color);
   builder.parts.push(geometry);
   if (inked) builder.edges.push(new EdgesGeometry(geometry, 29));
 }
@@ -621,7 +623,7 @@ function createGoetheSnow(): Group {
   return snow;
 }
 
-function createGoetheMemorial(): Group {
+export function createGoetheMemorial(): Group {
   const memorial = new Group();
   memorial.name = "Goethe-Denkmal exact literary memorial";
   memorial.position.set(...GOETHE_WORLD_M);
@@ -891,7 +893,7 @@ function createLessingSnow(): Group {
   return snow;
 }
 
-function createLessingMemorial(): Group {
+export function createLessingMemorial(): Group {
   const memorial = new Group();
   memorial.name = "Lessing-Denkmal exact literary memorial";
   memorial.position.set(...LESSING_WORLD_M);
@@ -1293,11 +1295,11 @@ function createLessingBlocks(blocks: Block[], size: number): void {
 }
 
 /** Both monuments as one texture-free, block-native Minecraft draw call. */
-export function createTiergartenLiteraryMemorialsMinecraft(): InstancedMesh {
+export function createTiergartenLiteraryMemorialsMinecraft(only?: "goethe" | "lessing"): InstancedMesh {
   const blockSizeM = 0.56;
   const blocks: Block[] = [];
-  createGoetheBlocks(blocks, blockSizeM);
-  createLessingBlocks(blocks, blockSizeM);
+  if (only !== "lessing") createGoetheBlocks(blocks, blockSizeM);
+  if (only !== "goethe") createLessingBlocks(blocks, blockSizeM);
   if (blocks.length > 850) throw new Error(`Literary memorial Minecraft budget exceeded: ${blocks.length}`);
   const geometry = new BoxGeometry(1, 1, 1);
   const material = new MeshStandardMaterial({
@@ -1345,7 +1347,7 @@ export function createTiergartenLiteraryMemorialsMinecraft(): InstancedMesh {
     lessingFenceOutline: "chamfered-octagon",
     lessingFenceSegmentCount: 8,
     mode: "minecraft",
-    ownedOsmKeys: [...TIERGARTEN_LITERARY_MEMORIAL_OSM_KEYS],
+    ownedOsmKeys: only ? [TIERGARTEN_LITERARY_MEMORIALS_PROFILE[only].osmKey] : [...TIERGARTEN_LITERARY_MEMORIAL_OSM_KEYS],
     smoothGeometryExcluded: true,
     textureFree: true,
   };

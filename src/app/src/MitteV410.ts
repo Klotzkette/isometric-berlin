@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Uint8BufferAttribute } from "three";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { attachWorldSpaceDetail } from "./attachWorldSpaceDetail";
+import { appendSchoolCourtV411, finishDirectorHouseV411, schoolWingV411 } from "./SchoolCourtV411";
 import { decodeBase64Bytes } from "./decodeBase64Bytes";
 import copper from "./data/mitteCopperV410.json";
 import sources from "./data/mitteV410.json";
@@ -193,6 +194,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
       put(0,h-.44,.136,w-.086,.074,.183,0xd39872);
       // The panelled left leaf survives. Tiny lock, brass and drip mould.
       if (front) {
+        finishDirectorHouseV411(put,pitch);
         put(-1.5*pitch+.556,1.103,.434,.108,.29,.06,bronze);
         put(-1.5*pitch+.476,1.11,.496,.188,.041,.09,brass);
         for (let i=0;i<34;i++) put((i-16.5)*.394,h-.286,.48,.203,.208,.214,i%2 ? brick : fired);
@@ -260,6 +262,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
   }
 
   if (native && id==="mitte410-bms") supportUpperSchool(group,boxes,true);
+  if (id==="mitte410-school") appendSchoolCourtV411(boxes,native);
   const mesh=justicePalaceV183Boxes(boxes,native);
   // A low-contrast three-tone cut in the unlit palette keeps the narrow
   // exposed sides distinct. Night uses the same tint and its own material.
@@ -275,6 +278,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
   mesh.name=id+" · architectural details and mapped fittings";
   group.userData.roles=roles;
   group.add(mesh);
+  if (!native && id==="mitte410-school") group.add(schoolWingV411());
   if (!native && id==="mitte410-bms") supportUpperSchool(group,boxes,false);
   attachWorldSpaceDetail(entry,group);
   entry.root.userData.mitteV410=true;

@@ -14,6 +14,16 @@ const palette: Record<string,number> = {
   bronze:0x5d7569, steel:0x8e9697, metal:0x6a777a, clay:0xb36a48, wood:0x966948,
 };
 
+// Keep the already published dimensions, names and terrain contracts. These
+// small courses refine the original solids in the same mesh and draw call.
+const beard = new Set(["n2607088028","n262462848","n3912945637","n3962637207","n5630560624"]);
+const waves = new Set(["n1404558735","n13754799167","n13076121344","n6358821408","n2610507818","n262462848"]);
+const personStelae = new Set([
+  "n5036589124","n1488267020","n12309209446","n12794608676","n1709701199",
+  "n12438721636","n12195009195","n6501756204","n5951865481","n8911517713",
+  "n539477733","n6844112900","n9999683994","n10896855632","n656309943",
+]);
+
 /** The ground owner is retained separately. Each detail packet has one mesh. */
 export function buildMonumentsV406(entry: SurroundingChunkGeometry, id: string, native: boolean) {
   const items = (records as unknown as Record<string,MonumentV406[]>)[id];
@@ -58,8 +68,7 @@ export function buildMonumentsV406(entry: SurroundingChunkGeometry, id: string, 
       slice(0,ph*.055,w,d,foot);
       slice(ph*.055,ph*.97,w*.93,d*.93,plinth);
       slice(ph*.97,ph,w,d,band);
-      // A restrained shoulder, collar, neck, jaw, brow and crown silhouette.
-      // No speculative portrait, clothing insignia or lettering.
+      // Neck, jaw, brow and crown. No insignia or lettering.
       const level=(t:number)=>ph+bh*t;
       if (native) {
         slice(ph,level(.18),bw*.67,bw*.41,metal);
@@ -91,6 +100,22 @@ export function buildMonumentsV406(entry: SurroundingChunkGeometry, id: string, 
         }
         slice(level(.61),level(.742),bw*.081,bw*.079,metal,bw*.045,bw*.04,bw*.261);
       }
+      const shade = material==="granite" || material==="stone" ? 0x76736c : 0x3e544b;
+      const detail=(a:number,b:number,u:number,v:number,t:number,l:number,c=metal) =>
+        slice(level(a),level(b),bw*t,bw*l,c,bw*t,bw*l,v*bw,u*bw);
+      for (const sign of [-1,1]) {
+        detail(.22,.343,sign*.15,.155,.14,.088);
+        detail(.638,.78,sign*.181,-.004,.058,.099);
+        detail(.73,.755,sign*.085,.209,.118,.034,shade);
+        if(waves.has(source)){
+          detail(.734,.906,sign*.18,-.045,.093,.234);
+          detail(.848,.941,sign*.133,-.03,.095,.287);
+        }
+      }
+      if(beard.has(source)){
+        slice(level(.383),level(.61),bw*.138,bw*.125,metal,bw*.286,bw*.193,bw*.151);
+        detail(.59,.65,0,.24,.221,.067,shade);
+      }else detail(.564,.581,0,.232,.121,.043,shade);
     } else if (kind === "obelisk") {
       slice(0,h*.042,w,d,foot);
       slice(h*.042,h*.093,w*.86,d*.86,stone);
@@ -117,6 +142,13 @@ export function buildMonumentsV406(entry: SurroundingChunkGeometry, id: string, 
       slice(0,h*base,w,d,foot);
       slice(h*base,h*.978,w*.97,d*.97,stone);
       slice(h*.978,h,w*.97,d*.97,stone,w*.90,d*.90);
+      if(personStelae.has(source)){
+        // A narrow foot rebate and bevel around the top preserve the
+        // original clearance, even on the thin metal panels.
+        slice(h*base,h*(base+.029),w,d,band);
+        slice(h*.947,h*.957,w,d,foot);
+        slice(h*.957,h*.977,w,d,stone,w*.976,d*.976);
+      }
     }
 
     const l=x-entry.origin[0]-w/2, t=z-entry.origin[2]-d/2;
@@ -140,5 +172,7 @@ export function buildMonumentsV406(entry: SurroundingChunkGeometry, id: string, 
   mesh.userData.nightMaterial=night;
   mesh.userData.blockNative=native;
   mesh.userData.monumentSourcesV406=items.map(([source])=>source);
+  mesh.userData.refinedPortraitsV411=items
+    .filter(([source,,,,,,,kind])=>kind==="bust" || personStelae.has(source)).map(([source])=>source);
   attachWorldSpaceDetail(entry,mesh);
 }

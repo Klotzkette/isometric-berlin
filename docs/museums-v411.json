@@ -1,0 +1,96 @@
+{
+  "metric": "Geoportal Berlin LoD2, EPSG:25833, x = E − 389500, y = source height − 30, z = 5820000 − N",
+  "files": {
+    "domAltesMuseumSource.json": {
+      "sha256": "aef4a397a95c98f67281827c2fbd40baa3eefce01d5fd82c0b38ac8c47237f49",
+      "license": "dl-de/zero-2-0"
+    },
+    "museumTriadSource.json": {
+      "sha256": "f8ac78a9a05245367e47deddb2d6d0d0501a0e08daecf62f6777fa9604ecb753",
+      "license": "dl-de/zero-2-0"
+    },
+    "spreeRecognitionSource.json": {
+      "sha256": "d712b51ce4fe5655a0c127c9c65f71abdbfe1988f37772fec40341ebba3e800e",
+      "license": "dl-de/zero-2-0"
+    }
+  },
+  "sources": {
+    "museums411-altes": {
+      "file": "domAltesMuseumSource.json",
+      "key": "altes",
+      "parent": "DEBE01YYK00000kr",
+      "parts": 16,
+      "tile": "https://gdi.berlin.de/data/a_lod2/atom/LoD2_391_5819.zip",
+      "tileSha256": "8936aadae40bdd1531c00cd2d726c8bc5214c8cf783eec0d0b72c8d5d3b8768f"
+    },
+    "museums411-national": {
+      "file": "museumTriadSource.json",
+      "key": "nationalgalerie",
+      "parent": "DEBE01YYK00000rL",
+      "parts": 1,
+      "tile": "https://gdi.berlin.de/data/a_lod2/atom/LoD2_391_5820.zip",
+      "tileSha256": "ed927ae9ab86d06815eaa9e95e4a7abf328a876e7e680986192314155e203a08"
+    },
+    "museums411-neues": {
+      "file": "museumTriadSource.json",
+      "key": "neues",
+      "parent": "DEBE01YYK00001VG",
+      "parts": 13,
+      "tile": "https://gdi.berlin.de/data/a_lod2/atom/LoD2_391_5820.zip",
+      "tileSha256": "ed927ae9ab86d06815eaa9e95e4a7abf328a876e7e680986192314155e203a08"
+    },
+    "museums411-pergamon": {
+      "file": "museumTriadSource.json",
+      "key": "pergamon",
+      "parent": "DEBE01YYK0000AdR",
+      "parts": 12,
+      "tile": "https://gdi.berlin.de/data/a_lod2/atom/LoD2_391_5820.zip",
+      "tileSha256": "ed927ae9ab86d06815eaa9e95e4a7abf328a876e7e680986192314155e203a08"
+    },
+    "museums411-bode": {
+      "file": "spreeRecognitionSource.json",
+      "key": "bode",
+      "parent": "DEBE01YYK00002jp",
+      "parts": 4,
+      "tile": "https://gdi.berlin.de/data/a_lod2/atom/LoD2_391_5820.zip",
+      "tileSha256": "ed927ae9ab86d06815eaa9e95e4a7abf328a876e7e680986192314155e203a08"
+    }
+  },
+  "visualReferences": [
+    {
+      "owner": "museums411-altes",
+      "page": "https://commons.wikimedia.org/wiki/File:Altes_Museum,_Berlin-Mitte,_170117,_ako.jpg",
+      "sha256": "cfd543c78d4b6c7fb3f4879174e104291b4b788a190703967fb815bfe2c2f341"
+    },
+    {
+      "owner": "museums411-national",
+      "page": "https://commons.wikimedia.org/wiki/File:Alte_Nationalgalerie,_2024_(02).jpg",
+      "sha256": "cf08f02e77623d83f740482151e92b2a0ae2f7bfbffbd837cfff448a1169d1a2"
+    },
+    {
+      "owner": "museums411-pergamon",
+      "page": "https://commons.wikimedia.org/wiki/File:Berlin,_Pergamonmuseum_2014-07.jpg",
+      "sha256": "4a5cc90851e726b6eaa61ee189d5caa47c3a3171822538627e19e1c45d48f08c"
+    },
+    {
+      "owner": "museums411-bode",
+      "page": "https://commons.wikimedia.org/wiki/File:Bode-Museum_front_detail.jpg",
+      "sha256": "ac68ccad4343c73fcb561e98e09e0b5219ce77aa8dcd80372820f8a8cadbc276"
+    },
+    {
+      "owner": "museums411-neues",
+      "page": "https://commons.wikimedia.org/wiki/File:Neues_Museum_Berlin.jpg",
+      "sha256": "408b67fc79e86e541d5a961b3b838223054e70d02ad72944ad0838c7582005a3"
+    },
+    {
+      "owner": "museums411-neues",
+      "page": "https://commons.wikimedia.org/wiki/File:Berlin,_Neues_Museum_2014-07_(1).jpg",
+      "sha256": "8b5d445067e7480c8c6fe8bfbe5c0c1c38eb903e1dfbc93b5a5a1274207d49fd"
+    },
+    {
+      "owner": "museums411-national",
+      "page": "https://commons.wikimedia.org/wiki/File:Alte_Nationalgalerie,_2024_(01).jpg",
+      "sha256": "3eab978164248a5534e20d57f7eadec639b380f9a223879f0d47a45eb34b3e07"
+    }
+  ]
+}

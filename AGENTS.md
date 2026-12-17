@@ -639,6 +639,15 @@ surfaces, the 93 stops, the six styles and the existing download limits.
 See [the district notes](docs/neighbourhoods-v410.md) for site identification
 and the distinction between mapped features and interpreted detail.
 
+### Step 10 — v411 · Berlin heritage and public art
+
+The owner requested the Kastanienbaum school, the blue playground, personal
+monuments across Berlin, the historic walls and the inn, the Wedding court,
+the old cathedral cross and all five Museum Island buildings. Preserve both
+court addresses, the original tour and the independent monument coordinates.
+Keep the reversible Pergamon reveal and avoid drawing the temporary and
+permanent buildings together. See [the site register](docs/heritage-v411.md).
+
 ## 4. Hard data / licensing rules — additive source fusion
 
 **Owner policy: additive data fusion.** Use all available permitted

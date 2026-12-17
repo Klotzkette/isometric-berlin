@@ -1,3 +1,9 @@
+import { legendsViewsV411 } from "./legendsViewsV411";
+import { museumsViewsV411 } from "./museumsViewsV411";
+import { wallsViewsV411 } from "./wallsViewsV411";
+import { weddingViewsV411 } from "./weddingViewsV411";
+import { schoolViewsV411 } from "./schoolViewsV411";
+import { peopleViewsV411 } from "./peopleViewsV411";
 import { riverViewsV410 } from "./riverViewsV410";
 import { westViewsV410 } from "./westViewsV410";
 import { mitteViewsV410 } from "./mitteViewsV410";
@@ -31,6 +37,7 @@ import { transportViewsV378 } from "./transportViewsV378";
 import { waterwayViewsV378 } from "./waterwayViewsV378";
 
 export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
+  ...legendsViewsV411, ...museumsViewsV411, ...wallsViewsV411, ...weddingViewsV411, ...schoolViewsV411, ...peopleViewsV411,
   ...riverViewsV410, ...westViewsV410, ...mitteViewsV410, ...prenzViewsV410, ...kreuzViewsV410,
   ...palacesViewsV409, ...potsdamBaseViewsV409, ...orbitalViewsV409, ...boroughsViewsV409, ...scienceViewsV409,
   ...institutionViewsV406, ...monumentViewsV406, ...mobilityViewsV406,

@@ -35,7 +35,7 @@ type Solid = {
   ink: boolean;
 };
 type Key = keyof typeof BISMARCK_MOLTKE_PROFILES;
-export type BismarckMoltkeOptions = { mobileLike?: boolean };
+export type BismarckMoltkeOptions = { mobileLike?: boolean; onlyMoltke?: boolean };
 const BRONZE = 0x709185,
   BRONZE_DARK = 0x415f55,
   BRONZE_LIGHT = 0x91aa9a;
@@ -461,6 +461,7 @@ export function createBismarckMoltkeMonuments(
     modes: ["day", "night", "snowstorm", "schwellenraum"],
   };
   for (const key of ["bismarck", "moltke"] as const) {
+    if (options.onlyMoltke && key !== "moltke") continue;
     const profile = BISMARCK_MOLTKE_PROFILES[key],
       b = createBuilder(),
       solids = model(key, false);
@@ -587,6 +588,7 @@ export function createMinecraftBismarckMoltkeMonuments(
   };
   const cell = options.mobileLike ? 0.36 : 0.27;
   for (const key of ["bismarck", "moltke"] as const) {
+    if (options.onlyMoltke && key !== "moltke") continue;
     const solids = model(key, !!options.mobileLike),
       cells = new Map<
         string,

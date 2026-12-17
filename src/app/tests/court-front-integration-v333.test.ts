@@ -22,7 +22,7 @@ for (const native of [false, true]) {
 
 test("each explicit place link opens its own plaza-facing flight view", () => {
   for (const [slug, name, outward] of [
-    ["amtsgericht-wedding", "Amtsgericht Wedding", [-.714, .700]],
+    ["amtsgericht-wedding", "Amtsgericht Wedding", [.696, .718]],
     ["amtsgericht-charlottenburg", "Amtsgericht Charlottenburg", [.491, -.871]],
   ] as const) {
     expect(startupViewSelection([], `#${slug}`)).toEqual({ name, automatic: false });

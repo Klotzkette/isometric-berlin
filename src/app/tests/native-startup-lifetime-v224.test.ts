@@ -1,3 +1,4 @@
+import { syncHeritageV411 } from "../src/heritageArrivalV411";
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import ts from "typescript";
@@ -49,7 +50,7 @@ async function run(cancellation?: "mode" | "disposed" | "parking-failure") {
   }
   function emptyLayer(name: string) { const root = new Group(); root.name = name; return root; }
   const bindings = {
-    Group, InstancedMesh,
+    Group, InstancedMesh, syncHeritageV411,
     loadGovernmentModuleV323: async () => ({
       getWilhelmStreetFrontsPreviousInputV325: () => null,
       *prepareWilhelmHousingRuntimePreviousV324Steps() {},

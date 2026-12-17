@@ -1,3 +1,5 @@
+import { heritageReadyV411, syncHeritageV411 } from "./heritageArrivalV411";
+import { peopleSourceKeysV411 } from "./peopleIndexV411";
 import { fetchCityPrismsV383, type CorePrismChecksV383 } from "./corePrismChecksV383";
 import { showArrivalPavingPreviewV376, takeMittePathPreviewV375 } from "./mittePathArrivalV375";
 import { createQuadrigaInkTarget, updateQuadrigaInkProjection } from "./quadrigaInk";
@@ -2366,6 +2368,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     steelRailBridgesV369: true,
     waterwayBanksV370: true,
     berlinDetailsV378: true,
+    heritageReadyV411: owner => heritageReadyV411(runtime, owner),
     openingPlaceV378: opening ? {
       x: opening.x, z: opening.z, required: opening.required, meshName: opening.meshName,
       beforeFirstFrame: () => !runtime.firstCityFrameRendered ||
@@ -2426,6 +2429,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
       (runtime.zooAnimalsV282 ??= createZooAnimalRuntimeV282()).register(root);
       setIsoNightPresentation(root, runtime.lightingMode === "night",
         runtime.nightLightsOn, runtime.lightingMode);
+      syncHeritageV411(runtime, root);
       runtime.gpuResidency?.enqueue(root);
       runtime.geometryResidency?.enqueue(root);
       runtime.gpuWarmup?.enqueue(root);
@@ -2502,6 +2506,7 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     syncQuarterLegacyFittingsV303(outlines,runtime.sourceQuarterKeysV303??new Set(),legacyQuartersV304.records as QuarterLegacyReceiptV303[]);
     outlines.visible = !runtime.underside;
     runtime.scene.add(outlines);
+    syncHeritageV411(runtime);
     if (opening?.castle) {
       const castle = opening.castle;
       releaseOpeningCastleV378(runtime,castle);
@@ -3641,6 +3646,7 @@ function setSceneLighting(
   if (runtime.outerThinOutlines) {
     runtime.outerThinOutlines.visible = !runtime.underside;
     runtime.outerThinOutlines.userData.setMode(mode);
+    syncHeritageV411(runtime);
     syncQuarterLegacyFittingsV303(runtime.outerThinOutlines,runtime.sourceQuarterKeysV303??new Set(),legacyQuartersV304.records as QuarterLegacyReceiptV303[]);
     applyRefinedCivicLightingV207(runtime.outerThinOutlines, mode, lightsOn);
   }
@@ -5864,7 +5870,7 @@ function ensureIsoWorld(
           yield;
           // Every OSM monument in the quarter, drawn ("alle Denkmäler").
           const monuments = createTiergartenMonuments(street, ground, {
-            externallyModelledSourceKeys: drawnWaterMonumentKeys(surfaces),
+            externallyModelledSourceKeys: new Set([...drawnWaterMonumentKeys(surfaces), ...peopleSourceKeysV411]),
           });
           if (monuments) {
             isoWorld.add(monuments);
@@ -6088,6 +6094,7 @@ function ensureIsoWorld(
         );
       }
       runtime.scene.add(isoWorld);
+      syncHeritageV411(runtime);
       void ensureWilhelmHousingLegacyV324(runtime);
       (runtime.hbfStationV291 ??= createHbfStationRuntimeV291()).register(runtime.signatures);
       runtime.hbfStationV291.register(isoWorld);
@@ -6175,6 +6182,7 @@ function ensureIsoWorld(
       }
       if (provisionalIsoWorld && runtime.isoWorld === provisionalIsoWorld) {
         runtime.isoWorld = originalIsoWorld;
+        syncHeritageV411(runtime);
         syncPotsdamerLegacyNorth(runtime);
         setChancelleryCanopyLegacyV289(runtime.signatures, originalIsoWorld?.userData.chancelleryCanopySourceV289 === true);
         runtime.schwellenraumTowerSteam = originalTowerSteam;
@@ -6681,6 +6689,7 @@ function ensureVoxelWorld(
       runtime.minecraftLootBoxes = provisionalLootBoxes;
       runtime.minecraftMobs = provisionalMinecraftMobs;
       runtime.scene.add(provisionalVoxelWorld);
+      syncHeritageV411(runtime);
       (runtime.hbfStationV291 ??= createHbfStationRuntimeV291()).register(provisionalVoxelWorld);
       (runtime.zooAnimalsV282 ??= createZooAnimalRuntimeV282()).register(provisionalVoxelWorld);
       runtime.scene.add(provisionalLootBoxes.group);
@@ -6756,6 +6765,7 @@ function ensureVoxelWorld(
         wilhelmHousingModuleV324?.releaseWilhelmHousingRuntimeV324(provisionalVoxelWorld,true);
         if (runtime.voxelWorld === provisionalVoxelWorld) {
           runtime.voxelWorld = null;
+          syncHeritageV411(runtime);
         }
         forgetFarZoomAntiFlickerTargets(runtime, provisionalVoxelWorld);
         disposeObject3D(runtime, provisionalVoxelWorld);
@@ -11131,6 +11141,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           );
           freezeStaticSceneTransform(runtime.centralDetails);
           scene.add(runtime.centralDetails);
+          runtime.centralDetails.userData.ensembleV411 = true;
+          syncHeritageV411(runtime);
           applyLightingToRoot(
             runtime.centralDetails,
             runtime.lightingMode,
@@ -11430,6 +11442,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
           );
           freezeStaticSceneTransform(runtime.monuments);
           scene.add(runtime.monuments);
+          runtime.monuments.userData.literatureV411 = true;
+          syncHeritageV411(runtime);
           runtime.openingDetailReady = true;
           notifyPresentationReadyWhenPossible(runtime);
           applyLightingToRoot(

@@ -28,7 +28,7 @@ export function isSourceAdditionV364(path: string): boolean {
   return Object.hasOwn(receipt.additions, path) || isSourceAdditionV365(path);
 }
 export function sourceAtBeforeV364(path: string, bytes: Uint8Array): Uint8Array {
-  if (receipt.changes[path]?.before === digest(bytes)) return bytes;
+  if ((receipt.changes[path] && receipt.changes[path].before === digest(bytes))) return bytes;
   bytes = sourceAtBeforeV365(path, bytes);
   const entry = receipt.changes[path];
   if (!entry) return bytes;

@@ -1,3 +1,4 @@
+import { sourceAtPublished215V334 } from "./helpers/sourceHistoryV334";
 import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -35,6 +36,7 @@ test("the finite v333 chain preserves the published v214 complements and rejects
     "src/app/src/startupView.ts"
   ]);
 
+  // Allow for more than a thousand Git lookups across the historical graph.
   assertSourceLayerV326();
   for (const path of Object.keys(receipt.changes)) {
     const current = readFileSync(new URL(path, root));
@@ -46,7 +48,7 @@ test("the finite v333 chain preserves the published v214 complements and rejects
   }
   for (const path of Object.keys(receipt.additions)) {
     const current = readFileSync(new URL(path, root));
-    expect(sha(current)).toBe(receipt.additions[path]);
+    expect(sha(sourceAtPublished215V334(path, current))).toBe(receipt.additions[path]);
     expect(() => sourceAtPublished214V333(path, current)).toThrow("Unknown exact v333 source bytes");
   }
-}, 30_000);
+}, 900_000);

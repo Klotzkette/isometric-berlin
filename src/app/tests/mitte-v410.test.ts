@@ -64,7 +64,12 @@ for (const native of [false, true]) test("V410 Mitte geometry, offsets and dispo
     group.userData.roles.forEach((value: number, i: number) => counts[i] += value);
     expect(entry.nav.buildings).toHaveLength(0);
     const roof = !native && id === "mitte410-bms";
-    expect(group.children).toHaveLength(roof ? 2 : 1);
+    const wing = !native && id === "mitte410-school";
+    expect(group.children).toHaveLength(roof || wing ? 2 : 1);
+    if (wing) {
+      expect(group.children[1].userData.sourceOwner).toBe("DEBE01YYK00006XB");
+      expect((group.children[1] as InstancedMesh).geometry.index!.count).toBe(13*3);
+    }
     if (roof) {
       const geometry = (group.children[1] as InstancedMesh).geometry;
       expect(geometry.index!.count).toBe(206*3);
@@ -80,7 +85,7 @@ for (const native of [false, true]) test("V410 Mitte geometry, offsets and dispo
     let disposed = 0;
     for (const child of group.children) (child as InstancedMesh).geometry.addEventListener("dispose", () => disposed++);
     disposeSurroundingCityRoot(entry.root);
-    expect(disposed).toBe(roof ? 2 : 1);
+    expect(disposed).toBe(roof || wing ? 2 : 1);
   }
   expect(counts).toEqual([0,179,16,2,1,1,207,24,522,439,5,8,5,37,20,184]);
   expect(peak).toBeLessThan(800_000);

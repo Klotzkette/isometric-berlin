@@ -1,3 +1,6 @@
+import { prepareParkLawnDraws } from "../src/districtDrawCullingV383";
+import { syncHeritageV411 } from "../src/heritageArrivalV411";
+import { peopleSourceKeysV411 } from "../src/peopleIndexV411";
 import { bindHbfForecourtFinishV354 } from "../src/HbfForecourtFinishV354";
 import { bindGroundFinishV348 } from "../src/GroundFinishV348";
 import { createWaterRipplesV348 } from "../src/WaterRipplesV348";
@@ -294,7 +297,7 @@ function host(options: { stopAtTask?: number; stopAfterModel?: string; modeAtTas
   expect(Object.keys(modules).sort()).toEqual(expectedImports.sort());
   const emptySteps = function* () {};
   const bindings = {
-    checkCorePrismsV383, unpaintedCanvas, parkOpeningWorldBuffers,
+    syncHeritageV411, peopleSourceKeysV411, prepareParkLawnDraws, checkCorePrismsV383, unpaintedCanvas, parkOpeningWorldBuffers,
     loadGovernmentModuleV323: async () => ({
       createWilhelmHousingRuntimeV324Steps: emptySteps, createWilhelmStreetFrontsRuntimeV325Steps: emptySteps,
       prepareWilhelmHousingRuntimePreviousV324Steps: emptySteps, prepareWilhelmStreetFrontsRuntimePreviousV325Steps: emptySteps,
