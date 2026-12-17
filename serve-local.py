@@ -16,7 +16,11 @@ from urllib.parse import urlsplit
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8766
 START_PAGE = "index.html"
-ROAD_BINARY = re.compile(r"/assets/restoredRoadSurfaces-v376-[A-Za-z0-9_-]+[.]bin")
+# Only the three fingerprinted families consisting of independent map frames.
+MAP_BINARY = re.compile(
+  r"/assets/(?:restoredRoadSurfaces-v376|orbital--?[0-9]+_-?[0-9]+|potsdamBase-[0-9]+)"
+  r"-[A-Za-z0-9_-]+[.]bin"
+)
 REQUIRED_PACKAGE_FILES = (
   START_PAGE,
   "START-HERE.html",
@@ -93,7 +97,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
   def do_GET(self) -> None:
     ranges = self.headers.get_all("Range", [])
-    if (not ranges or not ROAD_BINARY.fullmatch(urlsplit(self.path).path)
+    if (not ranges or not MAP_BINARY.fullmatch(urlsplit(self.path).path)
         or "If-Range" in self.headers or "If-Modified-Since" in self.headers
         or not ranges[0].lower().startswith("bytes=")):
       return super().do_GET()
@@ -129,7 +133,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         remaining -= len(block)
 
   def end_headers(self) -> None:
-    if ROAD_BINARY.fullmatch(urlsplit(self.path).path):
+    if MAP_BINARY.fullmatch(urlsplit(self.path).path):
       self.send_header("Accept-Ranges", "bytes")
     self.send_header("Cache-Control", cache_control_for_path(self.path))
     super().end_headers()
