@@ -17,6 +17,14 @@ tiles are produced independently for this repository.
 
 ## Data sources used by this project (additive fusion)
 
+- **Historic Potsdam and Berlin neighbourhoods, v1.0.290.** See the
+  [site sources and modelling limits](docs/neighbourhoods-v410.md).
+  They include Geoportal Berlin, the retained project surveys and
+  © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  under ODbL 1.0, via Geofabrik. The [Potsdam register](docs/potsdam-v410.md)
+  includes the Brandenburg extract dated 16 December 2026. Reference
+  photographs are not embedded in the street or building geometry.
+
 - **Berlin, Potsdam, Kleinmachnow and the A10 in v1.0.289.** The
   [regional source notes](docs/region-v409.md) document the Berlin and
   Brandenburg extracts from Geofabrik, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)

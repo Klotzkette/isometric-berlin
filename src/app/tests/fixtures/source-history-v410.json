@@ -1,0 +1,64 @@
+{
+  "additions": {
+    "src/app/src/KreuzbergV410.ts": "4f7e055979e98328c101d3ca2ff25291b79b180e95fda2aad7d8ce6c3fdc8a52",
+    "src/app/src/MitteV410.ts": "2ec5de1db922a6892b6129088957e89369597ca1196876a301debb038b21f6e0",
+    "src/app/src/PrenzDetailV410.ts": "c6df83b8d9712be5c8f01e0ebcffede6c6b91f72efce58944918a71d318661fe",
+    "src/app/src/RiverV410.ts": "e56d0bb8be9da8a809994214c5f00a059d4477cceabc4f60e64733a8bf581924",
+    "src/app/src/WestV410.ts": "a4d33eb8a24f5f20407490d13fea378c8dc52328fe3236606abef0d75e7c826d",
+    "src/app/src/data/kreuzV410-drawn-forster.json": "73d85bcf45312d941b865a907ba21a198b54c6dbd2aba78725e783425d0fba1d",
+    "src/app/src/data/kreuzV410-drawn-ost.json": "8b4dfd11ca913c0d73e6fcc2be8e9f9ec4fc971a53fb680dd69b60024f505dc0",
+    "src/app/src/data/kreuzV410-drawn-platz.json": "514e7945e29aab03592f6cab1a0f7a2f975d96603c511aaf5ce00f8bdd8223f5",
+    "src/app/src/data/kreuzV410-drawn-west.json": "9b04f3ab9f9cf0f2d5ba718c2101842d64a18d7301ccd63ec20be7d76bd74be0",
+    "src/app/src/data/kreuzV410-minecraft-forster.json": "eda7a52f604bfd67d213082496eb952244c0ead4a8b869acfc495450ca4e6047",
+    "src/app/src/data/kreuzV410-minecraft-ost.json": "7cd2926646e9b0ed8e7cb99a19e7880fd9c307e69696748f2451987ee2a4bbe5",
+    "src/app/src/data/kreuzV410-minecraft-platz.json": "d51299f7bdb64db93c855eb0cd68c83d777feeddcee9f62387ea82f05e4adcf1",
+    "src/app/src/data/kreuzV410-minecraft-west.json": "f6e4e41e54f3d3a738f963a44167dad40be78e7fdc28c7fa19e98a1d51f0f4dd",
+    "src/app/src/data/mitteV410.json": "de826a2ff1a943e3476844610387b0e34dbfbf1e3633d4fb255d51487d242de4",
+    "src/app/src/data/prenzSitesV410.json": "d9ae84e63bbe0737e728f0e8c7291d8de31ac2c9e33442eb57745c6808903c31",
+    "src/app/src/data/prenzStackV410-drawn.json": "66aaa1360f4bbed675acf26c0e9e1d9ceb3ea141ca10b0b8707ce0f7a65b1851",
+    "src/app/src/data/prenzStackV410-minecraft.json": "54c05c6d6bfded49cb60312bea565c7876127239814d0d4b3beaedf24d4123d5",
+    "src/app/src/data/prenzWalkV410.json": "25a4a519ea6124445eecfb39fe210ae1785eb53f15fca1e175be6103fe357b8d",
+    "src/app/src/data/prenzYardV410.json": "a62aa456a6c932e7ab1b4c816852ed402b9b6e537a17300e68f3a9ea5be7413b",
+    "src/app/src/data/riverV410.json": "6d44a3cf6f5172657ed8bb936957851cc4831a555a4a491e12090f1fd588f699",
+    "src/app/src/data/westIndexV410.json": "6a9b1177cee7d4ab74ab97464f40e5859813bcb90f67922ee430a4c36151b32b",
+    "src/app/src/data/westPacketsV410.json": "23dbda061018472eae27a91fa6542ca01fea56a0c30e29bf873dfeb5951ad1a3",
+    "src/app/src/kreuzIndexV410.ts": "13a6a78e1520c3c4d1dc84aa1f98e695cbb1b4a147b7f5ee1315bfea775ed0d6",
+    "src/app/src/kreuzViewsV410.ts": "6e67902b522a2e13ff7e773179a78c7d35fe9c6e5312bf6cc850aa2cd1192c35",
+    "src/app/src/mitteIndexV410.ts": "37b078d5f7a43b2ae3710869d84bc6b7807c2cee965de7afd7879d024477bd58",
+    "src/app/src/mitteViewsV410.ts": "2453088fd7eaeb19d1c7f3ef52d893190d5e8f2abf3a8e9b5ec1be66c5cb19bd",
+    "src/app/src/palacesAltstadtV410.ts": "735ee2e949e0cfda0373e54865f0b48397dd946d42ded537a288bd5038d4d721",
+    "src/app/src/prenzIndexV410.ts": "d59b1e6b7000d7c19a1de75827f849dcc2a7bce6fdb35b485a45483613c5533a",
+    "src/app/src/prenzViewsV410.ts": "8a8e9b0475dc9a7e2499863b0b5b18c2480b6ebe4bf14eac97fd15d153be2296",
+    "src/app/src/riverIndexV410.ts": "21e048c2bbfb993af47543e7842c0e371b51afd286c2b70d4e63b1af2ef8b250",
+    "src/app/src/riverViewsV410.ts": "30b82f61fef56dbc20979d7f89718e00ece331308581a18eed986250eb8b7b4c",
+    "src/app/src/upperMarginV410.ts": "774025c07fc39ce1d667f5849c41a65ad3df4f39f059643d17bf0b3ec83a48ba",
+    "src/app/src/westIndexV410.ts": "7d3aeff40fa744fd04b9d317e067c7750aa7f45e959c7d0cf621ea5931fb42aa",
+    "src/app/src/westViewsV410.ts": "7f1d557292d0e8fb8800b403dedcb2c80135187c64b1068d79624bfe71243d91"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "614bb6ff6275556a338173b96a7c90c8f5b53d43cc76a5b400870c81e775e146",
+      "before": "07c40de68a5b4a2eac15fb518cba172feef14a14c8296b0f94238e6ceb970679"
+    },
+    "src/app/src/PalacesV409.ts": {
+      "after": "fc32719f0a853a7dcccd2ac5d89eb1b12b7fa2e728e40cc95d61d376e5e23128",
+      "before": "86f6ca6ae608ebc61979ec6d6447fdb5aa5901f5dd8ed83ba2ffd32aa07a4103"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "7d7b889e0777c2147ec9e11a1adc455df04590a2f54e9974246c52f0ca124253",
+      "before": "90a1369efaad9443df40ec78399cf01ed15afeb09e9ce5e4ff0100138bf47908"
+    },
+    "src/app/src/berlinDetailSitesV378.ts": {
+      "after": "ce89290c5602c7f51a973c2e1362b50604e9987e5979bdb1350c68da91480eea",
+      "before": "6f659dceba259305ef6e3157a420d9466c761dd7c664b4b9221aed9eed02e53f"
+    },
+    "src/app/src/berlinPlaceViewsV378.ts": {
+      "after": "1108a610ec9a1e90771b31ee4ee841a65b87c0b73f9a5104b1c0a6e8de9c758a",
+      "before": "2d51f78abb55bac51a9ca1f61147d27c645bdceae75bb6abe09f613a026bcd70"
+    },
+    "src/app/src/palacesFacadesV409.ts": {
+      "after": "e83b78ae086fda917b6919b9f15ba5f7753a04a838c8a93d228d75b8dfe128aa",
+      "before": "1421821161de3db51dcfb211d825e2b84481774d7d3c5723909eaa8942851365"
+    }
+  }
+}

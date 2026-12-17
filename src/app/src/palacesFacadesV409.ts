@@ -38,7 +38,7 @@ export function facadesV409({box,lathe,native,face}:Work) {
   /** Follow each original straight wall. A signed ring area handles inward
    * court elevations without moving a single corner of the source shell. */
   function bays(plan:PalacePlanV409, height:number, spacing:number, tiers:number[][],
-    options:{pilasters?:boolean;vases?:boolean;trim?:number;timber?:boolean;min?:number}={}) {
+    options:{pilasters?:boolean;vases?:boolean;trim?:number;timber?:boolean;min?:number;marketFront?:boolean}={}) {
     const trim=options.trim??ivory;
     for(const [k,path] of plan.rings.entries()) {
       const area=path.reduce((sum,[x,z],i)=>{
@@ -56,6 +56,7 @@ export function facadesV409({box,lathe,native,face}:Work) {
         fit(0,height-.41,.043,w+.12,.29,.45,options.timber?trim:shade);
         fit(0,height-.141,.079,w+.22,.251,.58,trim);
         fit(0,.393,.061,w+.15,.74,.34,options.timber?0x925c45:0xb6ab99);
+        if(options.marketFront && Math.min(z,v)>21.8) continue;
         if(w<(options.min??spacing*.81)) continue;
         const count=Math.max(1,Math.round(w/spacing)), pitch=w/count;
         for(const [level,h,width,arch] of tiers) {

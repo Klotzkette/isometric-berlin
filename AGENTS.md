@@ -627,6 +627,18 @@ the 93-stop tour and the established live memory and publication limits.
 Document building and landscape estimates separately from mapped geometry.
 See [regional coverage](docs/region-v409.md).
 
+### Step 10 — v410 · Historic Potsdam and Berlin neighbourhoods
+
+The owner requested the Potsdam gate, Museum Barberini, Landtag, Nikolaikirche
+and waterside setting. The Berlin refinements cover Moabit, Friedenau,
+Walther-Schreiber-Platz, Gymnasium Steglitz, Gymnasium Tiergarten, Gipsdreieck,
+schools and courtyards in Mitte, Hagenauer Straße, Sredzkistraße, the
+Kulturbrauerei, Forster Straße and Görlitzer Park. All additions use the
+existing ground coverage. Preserve the earlier buildings and mapped support
+surfaces, the 93 stops, the six styles and the existing download limits.
+See [the district notes](docs/neighbourhoods-v410.md) for site identification
+and the distinction between mapped features and interpreted detail.
+
 ## 4. Hard data / licensing rules — additive source fusion
 
 **Owner policy: additive data fusion.** Use all available permitted

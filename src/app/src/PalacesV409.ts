@@ -1,3 +1,4 @@
+import { barberiniV410, brandenburgGateV410, nikolaiV410, stadtschlossV410 } from "./palacesAltstadtV410";
 import data from "./data/palacesPlansV409.json";
 import { facadesV409 } from "./palacesFacadesV409";
 import { stoneworkV409, type PalacePlanV409 } from "./palacesStoneworkV409";
@@ -328,7 +329,8 @@ export function buildPalacesV409(entry:SurroundingChunkGeometry,id:string,native
     for(const side of [-1,1]) {
       for(let i=-3;i<=3;i++)
         sash(side*18.99,13.78,.49+i*4.4,2.49,8.77,-side*pi/2,true);
-      for(const h of [1.32,6.52,22.35,25.9,26.67])
+      for(const z of [-11.09,12.09])box(side*18.99,22.35,z,.75,.49,9.92,sand);
+      for(const h of [1.32,6.52,25.9,26.67])
         box(side*18.99,h,.5,.75,.49,33.1,sand);
       for(const x of [side*13.72,side*7.31])
         sash(x,12.17,19.49,2.91,7.44,0,true);
@@ -364,6 +366,7 @@ export function buildPalacesV409(entry:SurroundingChunkGeometry,id:string,native
       [69.94,1.03,1.03,seam],[72.31,.4,.4,copper]],16);
     globe(x,72.77,z,.71,gilt);
     cross(x,73.41,z,4.59);
+    nikolaiV410(works);
     // 25 m market obelisk, well clear of the portico.
     shell(plans[1],0,.44,shade,sand);
     for(const [w,h,y,t] of [[6.92,1.21,.44,sand],[5.32,1.47,1.65,cream],[4.91,.73,3.12,shade],
@@ -382,14 +385,12 @@ export function buildPalacesV409(entry:SurroundingChunkGeometry,id:string,native
 
 
   if(id==="palace409-stadtschloss") {
-    const stucco=0xe6a28e, bronze=0x5c895e;
+    const stucco=0xe49880, bronze=0x4e575c;
     shell(main,0,15,stucco,0x647c7a);
     bays(main,15,4.62,[[2.72,2.24,1.81],[7.25,3.8,2.16],[12.08,2.65,1.93]],
       {trim:cream,pilasters:true,min:2.86});
-    roof(-.28,15,-46,92.17,30.54,4.27,copper,8.48);
+    stadtschlossV410(works);
     for(const dir of [-1,1]) {
-      roof(dir*36.09,15,2.2,13.2,96.2,3.48,copper,5.61);
-      roof(dir*40.71,15,46.2,15.61,21.88,3.72,copper,5.74);
       for(let j=0;j<5;j++) {
         const x=dir*(3.74+4.4*j);
         box(x,16.28,-58.56,1.64,1.7,1.96,cream);
@@ -409,7 +410,7 @@ export function buildPalacesV409(entry:SurroundingChunkGeometry,id:string,native
     box(.07,12.25,67.23,12.94,1.13,3.57,cream);
     box(.07,15.25,63.95,12.74,.61,8.29,sand);
     band(.07,15.53,64.11,4.15,4.26,cream,12);
-    dome(.07,19.79,64.11,4.26,4.26,3.6,copper);
+    dome(.07,19.79,64.11,4.26,4.26,3.6,0x404550);
     band(.07,23.28,64.11,1.76,1.95,cream,8);
     dome(.07,25.18,64.11,1.87,1.87,1.66,bronze);
     globe(.07,27.23,64.11,.57,gilt);
@@ -436,21 +437,8 @@ export function buildPalacesV409(entry:SurroundingChunkGeometry,id:string,native
   if(id==="palace409-barberini") {
     shell(main,0,20.42,0xfaebd7,slate);
     bays(main,20.42,4.55,[[3.53,4.35,2.16,1],[10.61,4.65,2.37],[16.18,3.44,2.23]],
-      {pilasters:true,trim:0xeee0c8});
-    for(let i=0;i<6;i++)column(-8.99+3.74*i,6.42,27.86,12.91,.488);
-    for(let i=0;i<5;i++){
-      const x=-7.19+i*3.74;
-      sash(x,3.72,28.17,2.43,4.44,0,true);
-      urn(x,20.63,27.09,.61,cream);
-    }
-    box(.18,6.34,27.82,20.82,.614,2.15,sand);
-    box(.17,20.53,27.34,21.12,.66,3.14,sand);
-    for(let i=0;i<14;i++){
-      const x=-8.88+i*1.41;
-      box(x,20.81,16.08,1.26,.714,11.84,0x9cbbc1);
-    }
-    for(const x of [-14.79,15.4])
-      box(x,20.76,-9.6,4.04,.68,29.52,zinc);
+      {pilasters:true,trim:0xeee0c8,marketFront:true});
+    barberiniV410(works);
   }
 
   if(id==="palace409-cecilienhof") {
@@ -612,29 +600,7 @@ export function buildPalacesV409(entry:SurroundingChunkGeometry,id:string,native
   }
 
   if(id==="palace409-tor") {
-    for(const plan of plans)shell(plan,0,8.12,sun,sand);
-    box(0,8.79,0,18.78,1.43,10.79,cream);
-    box(0,10.65,0,18.28,2.36,10.42,honey);
-    box(0,12.05,0,18.92,.616,11.16,cream);
-    for(const side of [-1,1]){
-      for(const x of [-8.15,-3.85,3.85,8.15]){
-        column(x,.58,5.55,7.59,.48,cream);
-        box(x,4.27,-5.56,1.01,7.25,.51,cream);
-        urn(x,12.34,side*4.57,.48);
-      }
-      box(0,10.67,side*5.31,5.62,1.54,.42,sand);
-      globe(0,10.63,side*5.51,.74,gilt);
-      for(let i=0;i<7;i++) {
-        const theta=(i+.5)*pi/14;
-        for(const dir of [-1,1]){
-          const x=dir*(2.44+2.45*Math.cos(theta))/2;
-          box(x,5.78+2.38*Math.sin(theta),side*.152,
-            2.48-2.39*Math.cos(theta),.538,8.73,sun);
-        }
-      }
-    }
-    for(const x of [-5.85,5.85])box(x,6.4,0,2.11,3.57,8.94,sun);
+    brandenburgGateV410(works,plans);
   }
   works.finish();
 }
-

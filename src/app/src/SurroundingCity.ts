@@ -1,6 +1,7 @@
 import { prepareSacrowTransferV409 } from "./palacesIndexV409";
 import { loadSurroundingDetailSourcesV362, type SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
 import { createSurroundingViewPlanV379 } from "./surroundingViewPlanV379";
+import { createUpperMarginV410 } from "./upperMarginV410";
 import { indexSurroundingFootprintV379 } from "./surroundingFootprintV379";
 import { landwehrDeckFloorV378 } from "./waterwayFloorsV378";
 import { attachBerlinDetailsV378, exteriorSitesV378 } from "./berlinDetailSitesV378";
@@ -666,6 +667,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   const projection = new Matrix4(), matrix = new Matrix4(), frustum = new Frustum();
   const cameraPosition = new Vector3();
   const settledProjection = new Matrix4(), settledView = new Matrix4();
+  const upperMargin = createUpperMarginV410();
   let selectView: ReturnType<typeof createSurroundingViewPlanV379> | undefined;
   let footprintAt: ReturnType<typeof indexSurroundingFootprintV379> | undefined;
   let manifest: SurroundingCityManifest | null = null;
@@ -1143,12 +1145,16 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
         if (descriptor) want(descriptor, true);
       }
     }
-    for (const descriptor of selectView!(options.camera, frustum, cameraPosition, focusPoint, !earlyCamera && !openingParcelOnly)) {
+    const planned = selectView!(options.camera, frustum, cameraPosition, focusPoint, !earlyCamera && !openingParcelOnly);
+    const above = !earlyCamera && !openingParcelOnly
+      ? upperMargin(options.camera, cameraPosition, focusPoint, planned.length) : undefined;
+    for (const descriptor of planned) {
       if (earlyCamera && desired.size >= MOBILE_EARLY_TILES) break;
       // A linked arrival needs its requested owners and every overlapping local
       // parcel, including split meshes at the existing 20 m opening boundary.
       // Building the rest of the frustum here competes with the first draw.
       if (openingParcelOnly && distanceSquared(descriptor.bounds, focusPoint.x, focusPoint.z) > 20 ** 2) continue;
+      if (above?.(descriptor.bounds)) continue;
       want(descriptor);
     }
     for (const id of deferredBytes.keys()) if (!desired.has(id)) deferredBytes.delete(id);

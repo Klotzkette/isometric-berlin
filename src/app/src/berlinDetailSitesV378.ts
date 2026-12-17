@@ -1,3 +1,8 @@
+import { riverHostsV410, attachRiverV410 } from "./riverIndexV410";
+import { westHostsV410, attachWestV410 } from "./westIndexV410";
+import { mitteHostsV410, attachMitteV410 } from "./mitteIndexV410";
+import { prenzHostsV410, attachPrenzV410 } from "./prenzIndexV410";
+import { kreuzHostsV410, attachKreuzV410 } from "./kreuzIndexV410";
 import { horizonHostsV409, attachHorizonV409 } from "./horizonIndexV409";
 import { orbitalHostsV409, attachOrbitalV409 } from "./orbitalIndexV409";
 import { potsdamBaseHostsV409, attachPotsdamBaseV409 } from "./potsdamBaseIndexV409";
@@ -27,6 +32,7 @@ const streets = new Set(streetIds);
 const landscape = new Set(tegelHostsV378.map(site => site.id));
 const waterwayHosts = Object.entries(waterwayIndex).map(([id,bounds]) => ({id, bounds: bounds as Host["bounds"]}));
 export const exteriorSitesV378: Host[] = [
+  ...riverHostsV410, ...westHostsV410, ...mitteHostsV410, ...prenzHostsV410, ...kreuzHostsV410,
   ...horizonHostsV409, ...potsdamBaseHostsV409, ...orbitalHostsV409, ...palacesHostsV409,
   ...monumentHostsV406, ...mobilityHostsV406, ...tegelNatureHostsV406, ...civicHostsV406,
   ...wannseeHostsV405, ...marzahnHousingHostsV405,
@@ -38,6 +44,11 @@ export const exteriorSitesV378: Host[] = [
 export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal) {
   // These owners have no historical recipes. Avoid the legacy tile lookups
   // and do not enter a second builder after publishing the first.
+  if (id.startsWith("havel410-")) return attachRiverV410(entry, id, native, signal);
+  if (id.startsWith("west410-")) return attachWestV410(entry, id, native, signal);
+  if (id.startsWith("mitte410-")) return attachMitteV410(entry, id, native, signal);
+  if (id.startsWith("prenz410-")) return attachPrenzV410(entry, id, native, signal);
+  if (id.startsWith("kreuz410-")) return attachKreuzV410(entry, id, native, signal);
   if (id.startsWith("horizon409-")) return attachHorizonV409(entry,id,signal);
   if (id.startsWith("orbit409-")) return attachOrbitalV409(entry,id,native,signal);
   if (id.startsWith("pots409-")) return attachPotsdamBaseV409(entry,id,native,signal);

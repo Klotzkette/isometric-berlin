@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.290
+
+- Refine Potsdam's Brandenburg Gate and Luisenplatz, the Barberini, the Landtag, Nikolaikirche and the Alte Fahrt waterfront. Retain the previous Potsdam links.
+- Add [neighbourhood views](docs/neighbourhood-views-v410.md) around Moabit, Friedenau and Steglitz, the schools and courtyards near Gipsdreieck, two Prenzlauer Berg streets and the Kulturbrauerei, Forster Straße and Görlitzer Park.
+- Request the relevant ground with the new detail. Defer distant speculative requests above the upper edge of the screen in long queues. The near field and the camera's full projection remain protected.
+
 ## 1.0.289
 
 - Add [57 direct views](docs/region-views-v409.md), including the Old Market in Potsdam, Sanssouci and its terraces, Neues Palais, the Einsteinturm, the URANIA-Planetarium, Sacrow, Heiliger See and Kleinmachnow. Keep the 93-stop Berlin tour.
