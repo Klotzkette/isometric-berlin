@@ -1,3 +1,4 @@
+import { virchowGeometryV406, virchowV406 } from "./VirchowV406";
 import { BERLIN_WALL_MEMORIAL_V174_ARTWORK_KEYS } from "./berlinWallMemorialV174Profile";
 import { BERLIN_JUNCTION_PROFILE } from "./BerlinJunction";
 import { ALEXANDER_PUBLIC_REALM_OSM_KEYS } from "./alexanderPublicRealmProfile";
@@ -2930,6 +2931,11 @@ export function createTiergartenMonuments(
       buildWhiteCrosses(builder, x, y, z);
     } else if (/Grundgesetz/i.test(name)) {
       buildGlassPanels(builder, x, y, z);
+    } else if (entry.osm_key === virchowV406.id && entry.osm_element === "node" &&
+      entry.osm_id === "956647501" && entry.kind === "memorial" && memorialType === "statue" &&
+      isProtected && name === virchowV406.name && x === virchowV406.x && z === virchowV406.z &&
+      entry.w_dm === 0 && entry.d_dm === 0) {
+      builder.parts.push(virchowGeometryV406(false).translate(x, y, z));
     } else if (/^Robert Koch$/i.test(name)) {
       buildRobertKochMemorial(builder, x, y, z);
     } else if (/^Albrecht von Graefe$/i.test(name) && x > 0) {

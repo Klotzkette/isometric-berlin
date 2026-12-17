@@ -1,3 +1,5 @@
+import { virchowGeometryV406, virchowV406 } from "./VirchowV406";
+import { wallTowerMeshV406, wallTowersV406 } from "./WallTowersV406";
 import { memorialParcelsV378 } from "./memorialParcelGroundV378";
 import { buildMemorialParcelV378 } from "./memorialParcelMeshV378";
 import { DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type Object3D } from "three";
@@ -106,6 +108,32 @@ export function createMemorialsV378(){
     root,
     refresh(x:number,z:number,native:boolean,support:Support,scene:Object3D|null=null,graves:Group|null=null) {
       let changed=false;
+      // The protected drawn batch owns the Karlplatz body. Its orthogonal
+      // counterpart is only built when the original ground is available.
+      const k=virchowV406;
+      const atKarlplatz=(x-k.x)**2+(z-k.z)**2<270**2;
+      const base=atKarlplatz&&scene?support.ground(k.x,k.z):null;
+      const previous=active.get(k.id);
+      if(previous&&(base===null||previous.native!==native||previous.base!==base))changed=drop(k.id)||changed;
+      if(base!==null&&Number.isFinite(base)&&!active.has(k.id)&&native){
+        const mesh=new Mesh(virchowGeometryV406(true),material()),cells=new Map<number,Solid[]>();
+        mesh.name=k.name;mesh.position.set(k.x,base,k.z);
+        for(const [low,high,width] of [[0,.20,4.64],[.20,.38,4.12],[.38,.55,3.57],[.55,1.64,3.16],[1.64,5.23,2.68],[5.23,7.45,1.95]]){
+          addSolid(cells,{x:k.x,y:base,z:k.z,low,high,width,depth:width*.84,cos:1,sin:0});
+        }
+        place(k.id,mesh,native,base,cells);changed=true;
+      }
+      for(const site of wallTowersV406){
+        const near=(x-site.x)**2+(z-site.z)**2<380**2;
+        const resident=near&&(site.sha?support.hasHost("10_5",site.sha[native?1:0]):!!scene);
+        const old=active.get(site.id);
+        if(old&&(!resident||old.native!==native))changed=drop(site.id)||changed;
+        if(!resident||active.has(site.id))continue;
+        const {mesh,solids}=wallTowerMeshV406(site,native);
+        const cells=new Map<number,Solid[]>();
+        for(const solid of solids)addSolid(cells,solid);
+        place(site.id,mesh,native,site.floor,cells);changed=true;
+      }
       for (const site of memorialParcelsV378) {
         const near=Math.hypot(x-site.center[0],z-site.center[1])<220;
         const old=active.get(site.id);

@@ -1,0 +1,1502 @@
+{
+  "sourceSHA256": "057aba02231af8fb9281ac388ca59525bdab1fdb228b16559f50c033842db7c1",
+  "depots": {
+    "w4937364": {
+      "name": "BVG-Betriebshof Cicerostraße",
+      "tramSegments": 0,
+      "trams": 0,
+      "buses": 9,
+      "halls": [
+        6,
+        6
+      ]
+    },
+    "w24579060": {
+      "name": "BVG-Betriebshof Spandau",
+      "tramSegments": 0,
+      "trams": 0,
+      "buses": 10,
+      "halls": [
+        4,
+        4
+      ]
+    },
+    "w25358698": {
+      "name": "Straßenbahnhof Niederschönhausen",
+      "tramSegments": 36,
+      "trams": 2,
+      "buses": 0,
+      "halls": [
+        6,
+        5
+      ]
+    },
+    "w25760035": {
+      "name": "Busabstellung am Sportforum",
+      "tramSegments": 0,
+      "trams": 0,
+      "buses": 7,
+      "halls": [
+        0,
+        0
+      ]
+    },
+    "w27120864": {
+      "name": "BVG-Betriebshof Britz",
+      "tramSegments": 0,
+      "trams": 0,
+      "buses": 10,
+      "halls": [
+        4,
+        4
+      ]
+    },
+    "w31985319": {
+      "name": "Straßenbahnhof Marzahn",
+      "tramSegments": 82,
+      "trams": 9,
+      "buses": 0,
+      "halls": [
+        4,
+        4
+      ]
+    },
+    "w51426530": {
+      "name": "BVG-Betriebshof Lichtenberg",
+      "tramSegments": 77,
+      "trams": 7,
+      "buses": 16,
+      "halls": [
+        16,
+        16
+      ]
+    },
+    "w93126705": {
+      "name": "Straßenbahnhof Schöneweide",
+      "tramSegments": 19,
+      "trams": 3,
+      "buses": 0,
+      "halls": [
+        6,
+        6
+      ]
+    },
+    "w110978811": {
+      "name": "Straßenbahnhof Köpenick",
+      "tramSegments": 33,
+      "trams": 3,
+      "buses": 0,
+      "halls": [
+        6,
+        6
+      ]
+    },
+    "w111488604": {
+      "name": "Straßenbahnhof Weißensee",
+      "tramSegments": 50,
+      "trams": 4,
+      "buses": 0,
+      "halls": [
+        2,
+        2
+      ]
+    },
+    "w156582306": {
+      "name": "BVG-Betriebshof Indira-Gandhi-Straße",
+      "tramSegments": 0,
+      "trams": 0,
+      "buses": 16,
+      "halls": [
+        14,
+        14
+      ]
+    },
+    "r20417938": {
+      "name": "BVG-Betriebshof Müllerstraße",
+      "tramSegments": 0,
+      "trams": 0,
+      "buses": 10,
+      "halls": [
+        8,
+        8
+      ]
+    }
+  },
+  "stations": {
+    "n16541597": [
+      "preserved-legacy"
+    ],
+    "n26756830": [
+      "locator",
+      "mobility406-west--2_-1"
+    ],
+    "n26867411": [
+      "fascia",
+      "mobility406-west--3_0",
+      "w43104340",
+      1
+    ],
+    "n26882421": [
+      "canopy-corrected"
+    ],
+    "n27088369": [
+      "locator",
+      "mobility406-west--6_4"
+    ],
+    "n27259583": [
+      "preserved-legacy"
+    ],
+    "n27409122": [
+      "fascia",
+      "mobility406-west--3_-1",
+      "w47509238",
+      1
+    ],
+    "n29997723": [
+      "canopy-corrected"
+    ],
+    "n60436247": [
+      "open",
+      "mobility406-west--2_-4",
+      "w25020977",
+      3
+    ],
+    "n61818198": [
+      "locator",
+      "mobility406-west--2_1"
+    ],
+    "n64707597": [
+      "fascia",
+      "mobility406-east-1_0",
+      "w68342663",
+      1
+    ],
+    "n68363395": [
+      "fascia",
+      "mobility406-east-2_1",
+      "w37910363",
+      1
+    ],
+    "n83502731": [
+      "open",
+      "mobility406-east-5_-2",
+      "w385207245",
+      4
+    ],
+    "n101387833": [
+      "canopy-corrected"
+    ],
+    "n106982118": [
+      "locator",
+      "mobility406-east-4_0"
+    ],
+    "n175706216": [
+      "newly-modeled-canopy"
+    ],
+    "n187648557": [
+      "newly-modeled-canopy"
+    ],
+    "n205064299": [
+      "open",
+      "mobility406-west--1_4",
+      "w205737225",
+      3
+    ],
+    "n247687679": [
+      "open",
+      "mobility406-west--5_-3",
+      "w1012731225",
+      1
+    ],
+    "n255328697": [
+      "fascia",
+      "mobility406-west--5_-1",
+      "w94619363",
+      3
+    ],
+    "n258535790": [
+      "canopy-corrected"
+    ],
+    "n259814897": [
+      "open",
+      "mobility406-east-5_-1",
+      "w133397424",
+      1
+    ],
+    "n259974805": [
+      "open",
+      "mobility406-east-6_-3",
+      "w344049311",
+      1
+    ],
+    "n260631653": [
+      "fascia",
+      "mobility406-west--6_-1",
+      "w105661584",
+      1
+    ],
+    "n260744445": [
+      "locator",
+      "mobility406-east-3_1"
+    ],
+    "n260753895": [
+      "canopy-corrected"
+    ],
+    "n262318783": [
+      "open",
+      "mobility406-east-2_3",
+      "w478690740",
+      3
+    ],
+    "n263703829": [
+      "open",
+      "mobility406-east-5_0",
+      "w126710739",
+      1
+    ],
+    "n264193115": [
+      "newly-modeled-canopy"
+    ],
+    "n266629176": [
+      "open",
+      "mobility406-east-6_0",
+      "w44019260",
+      1
+    ],
+    "n267719806": [
+      "open",
+      "mobility406-east-7_0",
+      "w144918225",
+      1
+    ],
+    "n268660302": [
+      "open",
+      "mobility406-west--5_-6",
+      "w715570061",
+      1
+    ],
+    "n270814683": [
+      "locator",
+      "mobility406-west--5_3"
+    ],
+    "n270814696": [
+      "canopy-corrected"
+    ],
+    "n271882472": [
+      "newly-modeled-canopy"
+    ],
+    "n272517807": [
+      "locator",
+      "mobility406-east-0_1"
+    ],
+    "n273418863": [
+      "open",
+      "mobility406-east-7_0",
+      "w343841027",
+      1
+    ],
+    "n273418893": [
+      "open",
+      "mobility406-east-7_0",
+      "w65070807",
+      1
+    ],
+    "n274968839": [
+      "open",
+      "mobility406-east-6_2",
+      "w343766099",
+      1
+    ],
+    "n274969218": [
+      "locator",
+      "mobility406-east-6_3"
+    ],
+    "n279305173": [
+      "open",
+      "mobility406-west--1_3",
+      "w95202929",
+      1
+    ],
+    "n279966479": [
+      "open",
+      "mobility406-east-1_3",
+      "w396093259",
+      1
+    ],
+    "n281413022": [
+      "fascia",
+      "mobility406-east-6_3",
+      "w169416481",
+      1
+    ],
+    "n281775191": [
+      "newly-modeled-canopy"
+    ],
+    "n282832827": [
+      "open",
+      "mobility406-east-6_1",
+      "w424145126",
+      1
+    ],
+    "n283733696": [
+      "newly-modeled-canopy"
+    ],
+    "n290659635": [
+      "newly-modeled-canopy"
+    ],
+    "n295120593": [
+      "locator",
+      "mobility406-west--1_-1"
+    ],
+    "n301111021": [
+      "locator",
+      "mobility406-east-6_5"
+    ],
+    "n303068243": [
+      "canopy-corrected"
+    ],
+    "n304265038": [
+      "newly-modeled-canopy"
+    ],
+    "n308811402": [
+      "locator",
+      "mobility406-east-1_-2"
+    ],
+    "n309880944": [
+      "locator",
+      "mobility406-east-2_-1"
+    ],
+    "n312391523": [
+      "preserved-legacy"
+    ],
+    "n312946598": [
+      "open",
+      "mobility406-east-0_6",
+      "w325000329",
+      2
+    ],
+    "n313160280": [
+      "locator",
+      "mobility406-west--2_-5"
+    ],
+    "n313160419": [
+      "newly-modeled-canopy"
+    ],
+    "n316134702": [
+      "newly-modeled-canopy"
+    ],
+    "n318731350": [
+      "newly-modeled-canopy"
+    ],
+    "n325161320": [
+      "fascia",
+      "mobility406-west--6_0",
+      "w105755986",
+      1
+    ],
+    "n330499646": [
+      "open",
+      "mobility406-east-0_4",
+      "w200984474",
+      1
+    ],
+    "n336057250": [
+      "fascia",
+      "mobility406-west--5_-2",
+      "w80029249",
+      1
+    ],
+    "n339240589": [
+      "open",
+      "mobility406-east-4_-1",
+      "w30676144",
+      1
+    ],
+    "n388418547": [
+      "fascia",
+      "mobility406-east-1_-3",
+      "w33878543",
+      4
+    ],
+    "n428081389": [
+      "open",
+      "mobility406-west--2_-3",
+      "w96763063",
+      7
+    ],
+    "n432779736": [
+      "newly-modeled-canopy"
+    ],
+    "n456407461": [
+      "newly-modeled-canopy"
+    ],
+    "n503248015": [
+      "open",
+      "mobility406-east-9_5",
+      "w325347092",
+      1
+    ],
+    "n504427277": [
+      "fascia",
+      "mobility406-west--5_4",
+      "w118954716",
+      1
+    ],
+    "n529686827": [
+      "canopy-corrected"
+    ],
+    "n539771910": [
+      "newly-modeled-canopy"
+    ],
+    "n667211367": [
+      "canopy-corrected"
+    ],
+    "n667211388": [
+      "canopy-corrected"
+    ],
+    "n669888809": [
+      "fascia",
+      "mobility406-east-1_-1",
+      "w166694536",
+      1
+    ],
+    "n669891011": [
+      "fascia",
+      "mobility406-east-2_-1",
+      "w52492471",
+      1
+    ],
+    "n719148028": [
+      "locator",
+      "mobility406-east-1_3"
+    ],
+    "n732712010": [
+      "locator",
+      "mobility406-west--3_-1"
+    ],
+    "n732712038": [
+      "locator",
+      "mobility406-east-6_0"
+    ],
+    "n732712218": [
+      "locator",
+      "mobility406-east-2_-5"
+    ],
+    "n732714021": [
+      "locator",
+      "mobility406-west--3_-4"
+    ],
+    "n732714957": [
+      "locator",
+      "mobility406-west--2_-4"
+    ],
+    "n1120057606": [
+      "open",
+      "mobility406-east-1_-4",
+      "w241614273",
+      2
+    ],
+    "n1120057632": [
+      "canopy-corrected"
+    ],
+    "n1185977575": [
+      "fascia",
+      "mobility406-west--3_0",
+      "w66990506",
+      3
+    ],
+    "n1279628530": [
+      "newly-modeled-canopy"
+    ],
+    "n1406258332": [
+      "newly-modeled-canopy"
+    ],
+    "n1549545406": [
+      "fascia",
+      "mobility406-east-3_-3",
+      "w52735012",
+      8
+    ],
+    "n1556354599": [
+      "locator",
+      "mobility406-east-2_-3"
+    ],
+    "n1652078566": [
+      "locator",
+      "mobility406-west--7_2"
+    ],
+    "n1714848015": [
+      "newly-modeled-canopy"
+    ],
+    "n1892331562": [
+      "locator",
+      "mobility406-east-2_2"
+    ],
+    "n1926331288": [
+      "open",
+      "mobility406-west--6_-2",
+      "w89665586",
+      1
+    ],
+    "n1964624280": [
+      "preserved-legacy"
+    ],
+    "n2018197595": [
+      "open",
+      "mobility406-east-3_4",
+      "w235143397",
+      1
+    ],
+    "n2164964125": [
+      "locator",
+      "mobility406-west--1_2"
+    ],
+    "n2286559092": [
+      "fascia",
+      "mobility406-east-0_2",
+      "w135402576",
+      4
+    ],
+    "n2820273578": [
+      "open",
+      "mobility406-east-2_2",
+      "w218551452",
+      3
+    ],
+    "n2821187123": [
+      "open",
+      "mobility406-east-1_3",
+      "w112450351",
+      1
+    ],
+    "n2821288442": [
+      "locator",
+      "mobility406-east-2_4"
+    ],
+    "n2821289130": [
+      "open",
+      "mobility406-east-2_3",
+      "w84749170",
+      3
+    ],
+    "n2844549610": [
+      "open",
+      "mobility406-east-9_4",
+      "w191650038",
+      1
+    ],
+    "n2848137819": [
+      "locator",
+      "mobility406-east-0_4"
+    ],
+    "n2853634283": [
+      "locator",
+      "mobility406-east-6_4"
+    ],
+    "n2860742936": [
+      "open",
+      "mobility406-east-7_1",
+      "w424145122",
+      1
+    ],
+    "n2865553304": [
+      "fascia",
+      "mobility406-east-3_-3",
+      "w455152268",
+      1
+    ],
+    "n2865807237": [
+      "open",
+      "mobility406-east-2_4",
+      "w431571660",
+      2
+    ],
+    "n2873890929": [
+      "fascia",
+      "mobility406-west--6_0",
+      "w47975007",
+      1
+    ],
+    "n2875570067": [
+      "fascia",
+      "mobility406-west--5_-1",
+      "w603510636",
+      1
+    ],
+    "n2879827701": [
+      "canopy-corrected"
+    ],
+    "n2886852045": [
+      "open",
+      "mobility406-east-1_-2",
+      "w325281718",
+      2
+    ],
+    "n2889852088": [
+      "newly-modeled-canopy"
+    ],
+    "n2891400380": [
+      "locator",
+      "mobility406-west--3_-4"
+    ],
+    "n2891401011": [
+      "open",
+      "mobility406-west--3_-4",
+      "w30153580",
+      5
+    ],
+    "n2907867050": [
+      "locator",
+      "mobility406-west--2_-3"
+    ],
+    "n2939076787": [
+      "open",
+      "mobility406-west--1_-4",
+      "w67266869",
+      1
+    ],
+    "n2947845938": [
+      "locator",
+      "mobility406-west--5_-4"
+    ],
+    "n2953783133": [
+      "open",
+      "mobility406-west--1_-3",
+      "w1330352437",
+      1
+    ],
+    "n2995789152": [
+      "locator",
+      "mobility406-east-5_-1"
+    ],
+    "n3022100098": [
+      "open",
+      "mobility406-east-6_-2",
+      "w28682668",
+      1
+    ],
+    "n3096958384": [
+      "locator",
+      "mobility406-east-0_3"
+    ],
+    "n3149313946": [
+      "locator",
+      "mobility406-east-1_3"
+    ],
+    "n3163972569": [
+      "fascia",
+      "mobility406-east-0_1",
+      "w215202359",
+      2
+    ],
+    "n3241060681": [
+      "open",
+      "mobility406-east-0_-3",
+      "w504306765",
+      1
+    ],
+    "n3241436496": [
+      "canopy-corrected"
+    ],
+    "n3273363412": [
+      "preserved-legacy"
+    ],
+    "n3404338422": [
+      "canopy-corrected"
+    ],
+    "n3835317332": [
+      "locator",
+      "mobility406-west--1_4"
+    ],
+    "n4530241255": [
+      "fascia",
+      "mobility406-west--2_1",
+      "w24295376",
+      3
+    ],
+    "n4583828565": [
+      "newly-modeled-canopy"
+    ],
+    "n4739295522": [
+      "locator",
+      "mobility406-west--2_-3"
+    ],
+    "n5338207969": [
+      "open",
+      "mobility406-east-3_-1",
+      "w552943190",
+      1
+    ],
+    "n5461656137": [
+      "locator",
+      "mobility406-east-0_3"
+    ],
+    "n5524953630": [
+      "open",
+      "mobility406-east-0_3",
+      "w222001845",
+      3
+    ],
+    "n6280149622": [
+      "locator",
+      "mobility406-east-1_3"
+    ],
+    "n6895416926": [
+      "canopy-corrected"
+    ],
+    "n7650561737": [
+      "fascia",
+      "mobility406-west--3_0",
+      "w47512227",
+      3
+    ],
+    "n7660542423": [
+      "canopy-corrected"
+    ],
+    "n7850844059": [
+      "locator",
+      "mobility406-west--3_-1"
+    ],
+    "n8281283700": [
+      "open",
+      "mobility406-west--7_4",
+      "w77723679",
+      1
+    ],
+    "n8342824464": [
+      "canopy-corrected"
+    ],
+    "n8398361579": [
+      "newly-modeled-canopy"
+    ],
+    "n8477272363": [
+      "newly-modeled-canopy"
+    ],
+    "n8477277402": [
+      "locator",
+      "mobility406-west--4_4"
+    ],
+    "n8483279011": [
+      "open",
+      "mobility406-east-0_4",
+      "w228994430",
+      4
+    ],
+    "n8923250654": [
+      "locator",
+      "mobility406-west--2_-3"
+    ],
+    "n9222066871": [
+      "newly-modeled-canopy"
+    ],
+    "n9225259022": [
+      "newly-modeled-canopy"
+    ],
+    "n9241618010": [
+      "fascia",
+      "mobility406-east-5_3",
+      "w343507207",
+      1
+    ],
+    "n9248249570": [
+      "fascia",
+      "mobility406-west--3_3",
+      "w93903163",
+      2
+    ],
+    "n9248681747": [
+      "fascia",
+      "mobility406-west--3_1",
+      "w166524119",
+      5
+    ],
+    "n9264363464": [
+      "open",
+      "mobility406-west--1_3",
+      "w176228586",
+      3
+    ],
+    "n9290886125": [
+      "locator",
+      "mobility406-west--1_3"
+    ],
+    "n9457606432": [
+      "canopy-corrected"
+    ],
+    "n9544555544": [
+      "newly-modeled-canopy"
+    ],
+    "n9901581529": [
+      "locator",
+      "mobility406-east-2_4"
+    ],
+    "n10221805048": [
+      "locator",
+      "mobility406-east-0_6"
+    ],
+    "n10691774810": [
+      "locator",
+      "mobility406-east-2_-3"
+    ],
+    "n11092475220": [
+      "canopy-corrected"
+    ],
+    "n11153203139": [
+      "newly-modeled-canopy"
+    ],
+    "n11239852432": [
+      "locator",
+      "mobility406-west--5_4"
+    ],
+    "n11260751225": [
+      "locator",
+      "mobility406-west--1_5"
+    ],
+    "n11261979875": [
+      "fascia",
+      "mobility406-west--3_4",
+      "w94441990",
+      2
+    ],
+    "n11270209150": [
+      "locator",
+      "mobility406-west--2_-1"
+    ],
+    "n11305178668": [
+      "locator",
+      "mobility406-west--1_-1"
+    ],
+    "n11407220633": [
+      "open",
+      "mobility406-east-0_-3",
+      "w316712100",
+      1
+    ],
+    "n11833740504": [
+      "open",
+      "mobility406-east-0_3",
+      "w64359957",
+      2
+    ],
+    "n11881835622": [
+      "newly-modeled-canopy"
+    ],
+    "n12180826147": [
+      "newly-modeled-canopy"
+    ],
+    "n12208920752": [
+      "fascia",
+      "mobility406-east-0_-2",
+      "w105803637",
+      5
+    ],
+    "n12293591764": [
+      "open",
+      "mobility406-east-0_4",
+      "w795778860",
+      4
+    ],
+    "n12294200377": [
+      "fascia",
+      "mobility406-west--3_1",
+      "w75481846",
+      1
+    ],
+    "n12294264499": [
+      "fascia",
+      "mobility406-west--5_0",
+      "w46907675",
+      1
+    ],
+    "n12295940984": [
+      "fascia",
+      "mobility406-east-1_1",
+      "w85613528",
+      2
+    ],
+    "n12296295123": [
+      "open",
+      "mobility406-east-7_0",
+      "w343841036",
+      1
+    ],
+    "n12296327861": [
+      "locator",
+      "mobility406-west--2_-2"
+    ],
+    "n12298822441": [
+      "locator",
+      "mobility406-east-0_4"
+    ],
+    "n12299043826": [
+      "locator",
+      "mobility406-east-5_4"
+    ],
+    "n12301079618": [
+      "open",
+      "mobility406-east-6_0",
+      "w126998945",
+      1
+    ],
+    "n12301084001": [
+      "fascia",
+      "mobility406-east-5_1",
+      "w245714676",
+      3
+    ],
+    "n12301829809": [
+      "fascia",
+      "mobility406-west--4_4",
+      "w95837349",
+      1
+    ],
+    "n12303603151": [
+      "fascia",
+      "mobility406-west--4_-1",
+      "w300594418",
+      2
+    ],
+    "n12303608936": [
+      "fascia",
+      "mobility406-east-0_1",
+      "w30130051",
+      1
+    ],
+    "n12303837722": [
+      "fascia",
+      "mobility406-west--3_0",
+      "w92098172",
+      1
+    ],
+    "n12303844694": [
+      "fascia",
+      "mobility406-west--3_1",
+      "w76778831",
+      1
+    ],
+    "n12306559594": [
+      "preserved-legacy"
+    ],
+    "n12306619437": [
+      "preserved-legacy"
+    ],
+    "n12306627701": [
+      "fascia",
+      "mobility406-west--3_0",
+      "w75261459",
+      1
+    ],
+    "n12306647731": [
+      "open",
+      "mobility406-west--2_-3",
+      "w24921531",
+      4
+    ],
+    "n12307317284": [
+      "fascia",
+      "mobility406-west--2_1",
+      "w698046812",
+      1
+    ],
+    "n12307321630": [
+      "open",
+      "mobility406-west--4_-2",
+      "w1057136951",
+      1
+    ],
+    "n12307330205": [
+      "preserved-legacy"
+    ],
+    "n12308972708": [
+      "locator",
+      "mobility406-west--2_-3"
+    ],
+    "n12309013860": [
+      "open",
+      "mobility406-east-2_-3",
+      "w51260955",
+      6
+    ],
+    "n12309549540": [
+      "fascia",
+      "mobility406-east-3_0",
+      "w43595176",
+      1
+    ],
+    "n12311507738": [
+      "fascia",
+      "mobility406-east-4_-1",
+      "w44203228",
+      2
+    ],
+    "n12311516076": [
+      "open",
+      "mobility406-east-4_-1",
+      "w43789840",
+      1
+    ],
+    "n12311522644": [
+      "fascia",
+      "mobility406-east-4_-2",
+      "w508461704",
+      4
+    ],
+    "n12312317164": [
+      "open",
+      "mobility406-east-0_-2",
+      "w242515812",
+      1
+    ],
+    "n12313785836": [
+      "fascia",
+      "mobility406-east-1_0",
+      "w51801043",
+      1
+    ],
+    "n12313795003": [
+      "locator",
+      "mobility406-east-3_2"
+    ],
+    "n12313802224": [
+      "locator",
+      "mobility406-east-5_-2"
+    ],
+    "n12314307172": [
+      "open",
+      "mobility406-west--6_-2",
+      "w283624156",
+      1
+    ],
+    "n12318328077": [
+      "open",
+      "mobility406-east-2_4",
+      "w231808038",
+      1
+    ],
+    "n12318354112": [
+      "fascia",
+      "mobility406-west--6_-1",
+      "w428550557",
+      2
+    ],
+    "n12318372340": [
+      "open",
+      "mobility406-west--4_-2",
+      "w122528725",
+      1
+    ],
+    "n12318776456": [
+      "open",
+      "mobility406-east-7_-2",
+      "w395031535",
+      1
+    ],
+    "n12318831517": [
+      "open",
+      "mobility406-west--2_-6",
+      "w290351149",
+      3
+    ],
+    "n12318832328": [
+      "locator",
+      "mobility406-east-4_-7"
+    ],
+    "n12549637196": [
+      "fascia",
+      "mobility406-east-3_-2",
+      "w45727206",
+      1
+    ],
+    "n12554535917": [
+      "fascia",
+      "mobility406-west--6_-1",
+      "w611859600",
+      2
+    ],
+    "n12588387837": [
+      "locator",
+      "mobility406-east-1_-4"
+    ],
+    "n12768266425": [
+      "fascia",
+      "mobility406-east-5_4",
+      "w24154584",
+      2
+    ],
+    "n12870027400": [
+      "fascia",
+      "mobility406-west--2_4",
+      "w1390297157",
+      1
+    ],
+    "n13076321390": [
+      "canopy-corrected"
+    ],
+    "w8075580": [
+      "newly-modeled-canopy"
+    ],
+    "w18769631": [
+      "locator",
+      "mobility406-east-4_0"
+    ],
+    "w24161183": [
+      "fascia",
+      "mobility406-east-4_4",
+      "w344070418",
+      1
+    ],
+    "w24230098": [
+      "open",
+      "mobility406-east-3_2",
+      "w344070421",
+      1
+    ],
+    "w25020356": [
+      "newly-modeled-canopy"
+    ],
+    "w25486588": [
+      "fascia",
+      "mobility406-west--3_3",
+      "w1227620223",
+      1
+    ],
+    "w28583129": [
+      "open",
+      "mobility406-west--1_-4",
+      "w291748281",
+      2
+    ],
+    "w30051409": [
+      "open",
+      "mobility406-east-1_-3",
+      "w190840099",
+      2
+    ],
+    "w30676115": [
+      "open",
+      "mobility406-east-4_0",
+      "w411781677",
+      1
+    ],
+    "w33062784": [
+      "fascia",
+      "mobility406-east-5_4",
+      "w343507210",
+      5
+    ],
+    "w36936293": [
+      "preserved-legacy"
+    ],
+    "w37419537": [
+      "canopy-corrected"
+    ],
+    "w38070640": [
+      "fascia",
+      "mobility406-west--1_2",
+      "w38070641",
+      1
+    ],
+    "w40162955": [
+      "open",
+      "mobility406-east-4_3",
+      "w344070401",
+      1
+    ],
+    "w47048556": [
+      "locator",
+      "mobility406-east-4_-2"
+    ],
+    "w47946012": [
+      "canopy-corrected"
+    ],
+    "w48375475": [
+      "open",
+      "mobility406-east-1_4",
+      "w48375476",
+      1
+    ],
+    "w48682943": [
+      "canopy-corrected"
+    ],
+    "w49606396": [
+      "locator",
+      "mobility406-east-0_6"
+    ],
+    "w53627139": [
+      "fascia",
+      "mobility406-east-5_3",
+      "w344070425",
+      1
+    ],
+    "w71283933": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w71283934": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w78355689": [
+      "fascia",
+      "mobility406-west--5_4",
+      "w78355694",
+      1
+    ],
+    "w79868402": [
+      "preserved-legacy"
+    ],
+    "w88628596": [
+      "open",
+      "mobility406-west--1_5",
+      "w287236283",
+      3
+    ],
+    "w88694267": [
+      "open",
+      "mobility406-west--1_5",
+      "w270468303",
+      1
+    ],
+    "w91846059": [
+      "locator",
+      "mobility406-west--3_5"
+    ],
+    "w94619392": [
+      "canopy-corrected"
+    ],
+    "w94700933": [
+      "open",
+      "mobility406-east-7_-1",
+      "w265792433",
+      1
+    ],
+    "w105155009": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w106404741": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w126737695": [
+      "fascia",
+      "mobility406-west--3_3",
+      "w104111011",
+      1
+    ],
+    "w151820193": [
+      "locator",
+      "mobility406-west--3_0"
+    ],
+    "w180998277": [
+      "open",
+      "mobility406-west--2_3",
+      "w274259137",
+      1
+    ],
+    "w197671079": [
+      "newly-modeled-canopy"
+    ],
+    "w201866135": [
+      "fascia",
+      "mobility406-west--2_4",
+      "w22875055",
+      1
+    ],
+    "w204003752": [
+      "open",
+      "mobility406-east-6_-2",
+      "w745363417",
+      1
+    ],
+    "w220733307": [
+      "fascia",
+      "mobility406-west--2_3",
+      "w54769627",
+      3
+    ],
+    "w225096721": [
+      "open",
+      "mobility406-east-1_-4",
+      "w69608721",
+      3
+    ],
+    "w233953910": [
+      "locator",
+      "mobility406-east-5_0"
+    ],
+    "w236541349": [
+      "open",
+      "mobility406-east-3_4",
+      "w328275805",
+      1
+    ],
+    "w243113963": [
+      "locator",
+      "mobility406-east-1_-3"
+    ],
+    "w251599204": [
+      "open",
+      "mobility406-east-2_-3",
+      "w1327514291",
+      2
+    ],
+    "w255182361": [
+      "preserved-legacy"
+    ],
+    "w258654781": [
+      "open",
+      "mobility406-east-3_4",
+      "w972702645",
+      1
+    ],
+    "w263824280": [
+      "preserved-legacy"
+    ],
+    "w284293863": [
+      "open",
+      "mobility406-east-2_-5",
+      "w284293861",
+      1
+    ],
+    "w285603866": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w288125112": [
+      "locator",
+      "mobility406-east-3_-3"
+    ],
+    "w310110404": [
+      "fascia",
+      "mobility406-east-5_4",
+      "w408709141",
+      1
+    ],
+    "w341796303": [
+      "locator",
+      "mobility406-west--1_1"
+    ],
+    "w342803892": [
+      "fascia",
+      "mobility406-east-5_3",
+      "w42558353",
+      1
+    ],
+    "w344070484": [
+      "open",
+      "mobility406-east-4_3",
+      "w24430602",
+      2
+    ],
+    "w355340596": [
+      "fascia",
+      "mobility406-east-7_3",
+      "w206540110",
+      1
+    ],
+    "w364588563": [
+      "canopy-corrected"
+    ],
+    "w365895665": [
+      "fascia",
+      "mobility406-east-4_1",
+      "w176945621",
+      1
+    ],
+    "w367868428": [
+      "newly-modeled-canopy"
+    ],
+    "w379688485": [
+      "preserved-legacy"
+    ],
+    "w384377314": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w417354176": [
+      "open",
+      "mobility406-east-3_-1",
+      "w47384231",
+      1
+    ],
+    "w420046391": [
+      "newly-modeled-canopy"
+    ],
+    "w441030053": [
+      "fascia",
+      "mobility406-east-7_3",
+      "w206540109",
+      1
+    ],
+    "w443454543": [
+      "canopy-corrected"
+    ],
+    "w465219320": [
+      "open",
+      "mobility406-east-0_5",
+      "w538809427",
+      1
+    ],
+    "w515950857": [
+      "open",
+      "mobility406-east-6_-1",
+      "w515950851",
+      2
+    ],
+    "w524448307": [
+      "canopy-corrected"
+    ],
+    "w534588175": [
+      "canopy-corrected"
+    ],
+    "w547040234": [
+      "canopy-corrected"
+    ],
+    "w601395259": [
+      "open",
+      "mobility406-west--4_5",
+      "w601395270",
+      1
+    ],
+    "w821104462": [
+      "locator",
+      "mobility406-west--6_-1"
+    ],
+    "w932153077": [
+      "canopy-corrected"
+    ],
+    "w1022638074": [
+      "canopy-corrected"
+    ],
+    "w1182797354": [
+      "open",
+      "mobility406-east-0_5",
+      "w1182797353",
+      2
+    ],
+    "w1292516178": [
+      "newly-modeled-canopy"
+    ],
+    "w1329001032": [
+      "locator",
+      "mobility406-east-4_3"
+    ],
+    "w1329306839": [
+      "locator",
+      "mobility406-west--1_3"
+    ],
+    "w1329644964": [
+      "fascia",
+      "mobility406-east-2_-1",
+      "w42960506",
+      1
+    ],
+    "w1331899277": [
+      "open",
+      "mobility406-east-7_6",
+      "w28311379",
+      3
+    ]
+  }
+}

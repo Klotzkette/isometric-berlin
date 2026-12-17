@@ -1,3 +1,4 @@
+import { refineInstitutionGlassV406 } from "./institutionGlassV406";
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group,
   InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
@@ -116,7 +117,9 @@ export function createPrisonsMemorialsV209(native = false): Group {
         selected.push([x, y, z, width, height, depth, color, "hq"]);
       }
     }
-    root.add(instances(selected, native, site.name + " mapped perimeter and facade fittings"));
+    const front = instances(selected, native, site.name + " mapped perimeter and facade fittings");
+    refineInstitutionGlassV406(front,0x597276,true);
+    root.add(front);
   }
   return freezeStaticSceneTransforms(root);
 }

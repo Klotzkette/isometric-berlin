@@ -30,6 +30,7 @@ export const applyTegelShoreV378: ShoreUpdateV378 = (mesh,source,native) => {
   old.dispose();
   old.setIndex(new BufferAttribute(indices,1));old.setAttribute("position",new BufferAttribute(points,3));
   old.setAttribute("color",new BufferAttribute(tint,3));old.deleteAttribute("normal");
-  old.computeVertexNormals();old.computeBoundingBox();old.computeBoundingSphere();
+  // Same unlit/flat materials and attribute layout as the original lake.
+  old.computeBoundingBox();old.computeBoundingSphere();
   mesh.userData.surveyedBeachShoreFacesV378=drop.length;
 };

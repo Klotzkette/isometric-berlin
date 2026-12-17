@@ -1,5 +1,5 @@
 import { DEFAULT_THREE_CAMERA_OFFSET } from "./resetView";
-import { findSightBySlug, nextSimulationStartSight, parseViewHash, type NamedSight, type StartStorage } from "./viewNavigation";
+import { findSightBySlug, indexSightSlugs, nextSimulationStartSight, parseViewHash, type NamedSight, type StartStorage } from "./viewNavigation";
 import type { NavigationSnapshot } from "./navigationContinuity";
 import { SIMULATION_START_VIEWS } from "./simulationStartViews";
 import catalogue from "./data/regierungsviertel-landmarks.json";
@@ -157,16 +157,18 @@ type PlaceView = (typeof MOABIT_VIEWS_V358)[string];
 let berlinPlaceViewsV378: Record<string, PlaceView & { native?: PlaceView }> = {};
 let civicViews: Record<string, PlaceView> = {};
 let surveyedCataloguePlaces: typeof catalogue.landmarks = [];
+let placeSlugs: Map<string,NamedSight> | undefined;
 let placeLoad: Promise<void> | undefined;
 export function loadBerlinPlaceViewsV378(): Promise<void> {
   return placeLoad ??= import("./berlinPlaceViewsV378").then(module => {
     berlinPlaceViewsV378 = module.berlinPlaceViewsV378;
-    civicViews = module.civicViewsV405;
+    civicViews = { ...module.civicViewsV405, ...module.ringViewsV406, ...module.staticInstitutionViewsV406 };
     surveyedCataloguePlaces = catalogue.landmarks.filter(place => Object.hasOwn(berlinPlaceViewsV378, place.name));
     const known = new Set([...surveyedCataloguePlaces, ...STARTUP_ONLY_SIGHTS].map(place => place.name));
     for (const name of Object.keys(berlinPlaceViewsV378)) {
       if (!known.has(name)) STARTUP_ONLY_SIGHTS.push({ name, role: "owner_added" });
     }
+    placeSlugs = indexSightSlugs([...STARTUP_ONLY_SIGHTS,...surveyedCataloguePlaces]);
   }).catch(error => {
     placeLoad = undefined;
     throw error;
@@ -174,7 +176,7 @@ export function loadBerlinPlaceViewsV378(): Promise<void> {
 }
 
 export function isSurveyedOpeningV378(name: string): boolean {
-  // The permanent town halls have no outer packet to wait for.
+  // The permanent town halls, stations and core buildings have no outer packet to wait for.
   return Object.hasOwn(berlinPlaceViewsV378, name) && !Object.hasOwn(civicViews, name);
 }
 
@@ -229,8 +231,8 @@ export function startupViewSelection(landmarks: NamedSight[], hash = "", storage
   automatic: boolean;
 } {
   const slug = parseViewHash(hash).landmarkSlug;
-  const explicit = findSightBySlug(landmarks, slug) ?? findSightBySlug(STARTUP_ONLY_SIGHTS, slug) ??
-    findSightBySlug(surveyedCataloguePlaces, slug);
+  const explicit = findSightBySlug(landmarks,slug) ?? (placeSlugs && slug
+    ? placeSlugs.get(slug) : findSightBySlug(STARTUP_ONLY_SIGHTS,slug));
   return explicit
     ? { name: explicit.name, automatic: false }
     : { name: nextSimulationStartSight(storage), automatic: true };

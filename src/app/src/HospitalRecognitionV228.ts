@@ -1,3 +1,4 @@
+import { refineInstitutionGlassV406 } from "./institutionGlassV406";
 import { BoxGeometry, BufferAttribute, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import source from "./data/hospitalV228Profile.json";
@@ -103,6 +104,7 @@ export function createHospitalRecognitionV228(native=false): Group {
     const {rows,windows,windowCount}=hospitalFittingsV228(site,native);
     if(rows.length) {
       const mesh=justicePalaceV183Boxes(rows,native);mesh.name=`${site.name} source-attached facade`;
+      if (native) refineInstitutionGlassV406(mesh,site.family==="brick"?0x799294:0x74979c,true);
       Object.assign(mesh.userData,{hospitalRecognitionV228:true,siteKey:site.key,windowCount,
         fullStaticDetailOnTouch:true,displayFittingsEstimated:true,nativeMinecraft:native});root.add(mesh);
     }
@@ -114,6 +116,7 @@ export function createHospitalRecognitionV228(native=false): Group {
       mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16);mesh.count=windows.length;
       mesh.name=`${site.name} shared glazed windows`;mesh.userData={dayMaterial:day,nightMaterial:night,
         hospitalRecognitionV228:true,siteKey:site.key,fullStaticDetailOnTouch:true,displayFittingsEstimated:true};
+      refineInstitutionGlassV406(mesh,site.family==="brick"?0x799294:0x74979c,false);
       mesh.computeBoundingBox();mesh.computeBoundingSphere();root.add(mesh);
     }
   }

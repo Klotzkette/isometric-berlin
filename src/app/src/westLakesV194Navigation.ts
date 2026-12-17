@@ -1,3 +1,4 @@
+import surveyedVilla from "./data/tegelVillaV406.json";
 import surveyedCastle from "./data/tegelLandscapeCastleV378.json";
 import source from "./data/westLakesV194Navigation.json";
 
@@ -23,8 +24,12 @@ export function westLakesV194WaterAt(x: number, z: number, minecraft = false): n
 }
 
 import native from "./data/westLakesV194Native.json";
-const buildings = source.buildings.map(building => {
-  const points = building.polygons.flatMap(p => p[0]);
+const buildings = source.buildings.map(original => {
+  const building = original.key === "villa-borsig"
+    ? {...original,polygons:surveyedVilla.polygons} : original;
+  // Include the retained native shell in the broad phase even where the
+  // surveyed footprint falls inside the previous mapped edge.
+  const points = [...building.polygons,...original.polygons].flatMap(p=>p[0]);
   return { ...building,
     bounds: [Math.min(...points.map(p => p[0])), Math.min(...points.map(p => p[1])),
       Math.max(...points.map(p => p[0])), Math.max(...points.map(p => p[1]))],
@@ -39,7 +44,8 @@ function nativeBuilding(key: string): NativeBuilding {
   const cached = nativeBuildings.get(key);
   if (cached) return cached;
   const base = native.sites.find(site => site.key === key)?.boxes ?? [];
-  const boxes = key === "schloss-tegel" ? [...base, ...surveyedCastle.boxes] : base;
+  const boxes = key === "schloss-tegel" ? [...base, ...surveyedCastle.boxes]
+    : key === "villa-borsig" ? [...base, ...surveyedVilla.boxes] : base;
   let minY = Infinity, maxY = -Infinity;
   for (const row of boxes) {
     minY = Math.min(minY, row[1] - row[4] / 2);
@@ -61,9 +67,9 @@ function touchesRing(x: number, z: number, radius: number, ring: readonly number
   return false;
 }
 
-function castleRoofAtV378(x: number,z: number): number | null {
+function surveyedRoofAt(roof:number[][],x: number,z: number): number | null {
   let highest = -Infinity;
-  for (const [ax,ay,az,bx,by,bz,cx,cy,cz] of surveyedCastle.roof) {
+  for (const [ax,ay,az,bx,by,bz,cx,cy,cz] of roof) {
     const ux=bx-ax, uz=bz-az, vx=cx-ax, vz=cz-az, d=ux*vz-uz*vx;
     if (Math.abs(d)<1e-7) continue;
     const u=((x-ax)*vz-(z-az)*vx)/d, v=(ux*(z-az)-uz*(x-ax))/d;
@@ -85,7 +91,9 @@ export function westLakesV194SolidAt(x: number, y: number, z: number, radius = 0
       }
       continue;
     }
-    const top = building.key === "schloss-tegel" ? castleRoofAtV378(x,z) ?? building.topY : building.topY;
+    const roof = building.key === "schloss-tegel" ? surveyedCastle.roof :
+      building.key === "villa-borsig" ? surveyedVilla.roof : null;
+    const top = roof ? surveyedRoofAt(roof,x,z) ?? building.topY : building.topY;
     if (y < building.groundY || y > top) continue;
     for (const polygon of building.polygons) {
       if (touchesRing(x, z, radius, polygon[0])) return true;

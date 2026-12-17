@@ -1,0 +1,159 @@
+{
+  "additions": {
+    "src/app/src/CivicBuildingsV406.ts": "4626023f0af6d2e9fae1c6061a578dbae2cf81bc7cf6e65e7e1004cfb52c46a0",
+    "src/app/src/MonumentsV406.ts": "12ea193c29f95ee886d30b22069883250d50027f0fce3daec12a7f03ba55d0b9",
+    "src/app/src/ParkRuinsV406.ts": "fead77122d334e284b0925562141fe36ff6e116367cfdd2368509b62e058364f",
+    "src/app/src/RingDetailV406.ts": "a7cc2776651c5148de091c0cae9dc515f87c4ed04b9709aaf0836557ee49ef4f",
+    "src/app/src/SchoenholzV406.ts": "bc35f1066d0c03b744e12ecec348ac782553c2278efd55b552037939579d9ab9",
+    "src/app/src/TegelNatureV406.ts": "3a1d5984a2e63587f19353d887d965faf6c845136a6d5a2aaa96a9feb93c9761",
+    "src/app/src/VirchowV406.ts": "7a81a28c38bdd3f1964765f9dde03aca7d1a019a593c9f291056a876898a032a",
+    "src/app/src/WallTowersV406.ts": "b0939d81635cfebaad857161f07c03c52f74f614166d7d7758ce99df759f31f3",
+    "src/app/src/civicBanksV406.ts": "9c925b0e885d859a9ec0ffdc60523723044c7f000d8651d1de8efbdaee1775eb",
+    "src/app/src/civicFacadesV406.ts": "00b17223b4dd93f354ee5d720504c9fea734ecc7961ae3c7f9139b08f3d2e372",
+    "src/app/src/data/civicHostsV406.json": "8ce4e13f6f9a7965eab1998490e1ec7f049b0a50e0df4ccb86b8d239dcd29764",
+    "src/app/src/data/institutionViewsV406.json": "e1a4abce3dd93ef37eec2e0c0089027ed9ef85a3b62533164b4449172ca4b795",
+    "src/app/src/data/institutionsV40600.json": "1547cfe4d16f9b2e458b0f3bad8193cd6313d190dfbc0f1cce899482b9dc53e2",
+    "src/app/src/data/institutionsV40601.json": "25b2bc603cf01164655208ecb00330916815b75dfdc1f594688f106ae88d6b50",
+    "src/app/src/data/institutionsV40602.json": "0d41a86fcd1f43f16cc2cbc32a4f306246a968ac9a2ee053cb55fbfd06ecff05",
+    "src/app/src/data/institutionsV40603.json": "30a3eb8adb1e327bd4463f2ea64c2bdf05df5f4c5f3dabee08058e8a82917752",
+    "src/app/src/data/institutionsV40604.json": "a5527e90c063c383b3a25704f26eae08e028048789064dcf51bd5207cd88c69b",
+    "src/app/src/data/institutionsV40605.json": "9f99b9fd5b2c8ef06afcaf8e13f2d3fd65453fd35e233e00dea636927639873a",
+    "src/app/src/data/institutionsV40606.json": "74ce506f9e0d828d5756b27b419a80aada2b302eafcf141cf146338df87337b1",
+    "src/app/src/data/institutionsV40607.json": "ae40362366ab970460f4eab48c0f9caa2f5829f5ae12491671375a6f47c527d9",
+    "src/app/src/data/institutionsV40608.json": "fbfa0065ca9f807a5ee114e4458aa789891086609b8bd15ba52cfeffdf2a0f09",
+    "src/app/src/data/institutionsV40609.json": "5a0cd7ec4efade7f2fa308ef143de3a2f4850a1564021850241f9920489003c4",
+    "src/app/src/data/institutionsV40610.json": "0cc1773fc789d505d282a930b3143f16c4caca621b79a314e259c47adb95d2fd",
+    "src/app/src/data/institutionsV40611.json": "4949ac4f35ac0f4f8e234f7144f97ed3ae5e55290f049c51d8e4324acf973bb0",
+    "src/app/src/data/institutionsV40612.json": "0f2335dcff465e9b826a8fcf1358dce487267225ffa9745004440de3d936b00e",
+    "src/app/src/data/institutionsV40613.json": "a82d9992caca96c531e9847a645f5b88bd487a9c3d0e5ae45f30baf39ca4fafb",
+    "src/app/src/data/institutionsV40614.json": "dec20d5a9d5538c5b0dfebaacd310b7ccfb7c60e813aea8fc84b10608ddd215a",
+    "src/app/src/data/institutionsV40615.json": "68b7eb5aaf34f5765a106e958368285f9806d680a6495fe97c396d71050c3b8f",
+    "src/app/src/data/institutionsV40616.json": "fca2422ee772824a9d45a76773350dbe296ef6eb59384b018ea780fe5d6be7cb",
+    "src/app/src/data/institutionsV40617.json": "43965862649807d7be33ff5a3d200e38e65516457802e99191eaf67f2141700f",
+    "src/app/src/data/institutionsV40618.json": "2959e8b1e36276545847fa762b84bae35c29926a3b34e2a22f4e9f09239ed966",
+    "src/app/src/data/institutionsV40619.json": "e5e6e97753375c14a6cab90a07a8d149b6f338b19533d3668ccf63a500ae5ae1",
+    "src/app/src/data/institutionsV40620.json": "0cb5e39ad31def11d48ea8820ee758e9ce2a9545040a0ffa72ca487dde005c5b",
+    "src/app/src/data/institutionsV40621.json": "1bfa764964f9f73e16c11ee157edf7b85efa8bd463c0aa10b04a582976f436bc",
+    "src/app/src/data/institutionsV40622.json": "b3ba4ad5a35d0495bb9d3a9bfaa2103c36ffa8f56ba2a2e5f85504ad98457a69",
+    "src/app/src/data/institutionsV40623.json": "6ce3302ea914f7a073471b7d5108e85675bc23cfa49cc53c2404f90a601e4860",
+    "src/app/src/data/institutionsV40624.json": "67ee93831656b5ed4a3b881fac5a07ab3f5e7357a09cbb84e7ac19fa652b8ed1",
+    "src/app/src/data/institutionsV40625.json": "b7bedccb88ad0adc6060b2b71f10936a6d8eb381bc6d305155ceb2923fba6c48",
+    "src/app/src/data/mobilityV406East.json": "a866176e55afdf49c801eabc8c0b4dea3ee923fca540cb89f83d6dce98253d00",
+    "src/app/src/data/mobilityV406Index.json": "f1c8c1d5ec13d82920a9aa98951c538b65ada55810132c601fc4c2ff78fdb04e",
+    "src/app/src/data/mobilityV406West.json": "bf31d30b0db3caa9df033cfa685e3820c3a2bcc99fc598fc541bfa3906c75358",
+    "src/app/src/data/mobilityV406Yards.json": "f96235169245cdba82985c703a6e02c091fdf54b0a4c521e464c837058dd73af",
+    "src/app/src/data/mobilityViewsV406.json": "5361a286b7f92ea8e4f4412f351b1272923b76f3d83257222a84d27b2ded3c2f",
+    "src/app/src/data/monumentBankV406.json": "b4e098b6c27e3fbfe6d47c1410efdd1d8bb8870666faf037471f50cbc92d99e7",
+    "src/app/src/data/monumentHostsV406.json": "1a323ec895344f8fe97ba2d66a424e1ecfec57ac14c10b48ea2848da51fde5c7",
+    "src/app/src/data/ringDetailV406.json": "8495cd0cec66c8ef904171211c052a0c3b6e9449c0148ff7c9afb7f0071a2992",
+    "src/app/src/data/tegelForestV406.json": "32eb2b74b2ad42236f88e381164cf40dfa69d74575f345ba111dfa5b200214b9",
+    "src/app/src/data/tegelMarshV406.json": "127daf97790673188005a1809d73c90306c6f7ed90ad3be3851cf25f3048e584",
+    "src/app/src/data/tegelNatureHostsV406.json": "3200fc83846e0539f6a826418562111cfb6eb0939d2543b4b193113f63a5e4d1",
+    "src/app/src/data/tegelVillaV406.json": "177245b700b36173e57dd059af39e05e85ef8b41a907cee3ae433012bd581f6e",
+    "src/app/src/institutionGlassV406.ts": "3de8f4654db461e32d0b716a4968fa24c1b73db91261b54decfdb5b57381cba2",
+    "src/app/src/institutionViewsV406.ts": "7f18e049b3c8ae58678d8a0cc0c9b7de29fab579250999ed3b6ce4e1a2d31fd5",
+    "src/app/src/institutionsV406.ts": "685a998e8da857d6f6f507207d225187c4afbe22430b6003868e463e8e78d501",
+    "src/app/src/mobilityDetailsV406.ts": "e18b74f8f5a422f59d5319a4dfa1505e834e4b5764e915f8dce9e80f72539a46",
+    "src/app/src/mobilityV406.ts": "6a01c2fd3d91856e29b2ad1e08654e4590e4b14b5cac8198b92c353e57c7980b",
+    "src/app/src/mobilityViewsV406.ts": "838634f4ce30800fd54324f50ade3f1edeb8dbafa088e3ef07eb651542d3f310",
+    "src/app/src/monumentIndexV406.ts": "9f6b429684e63596266d0e29887a86fdcf1a027099e290bbfbe2438005a72d0b",
+    "src/app/src/monumentViewsV406.ts": "7a5cb07b5e9a2fccec6154ec980045abc2965498df3093bcc95861cd2b9cfe8e",
+    "src/app/src/ringViewsV406.ts": "0c26c9f219c1d28ff0d1d83d80fee270f8dc7afd682f798672d89156f7e84003",
+    "src/app/src/schoenebergRingV406.ts": "448a04161bd9a0bedfd8cdd66a85fd64dab6212b74b534461b683754f0bdfe8a",
+    "src/app/src/tegelNatureIndexV406.ts": "42a5012e9c67f32644e3bdc0976e737d54d42d43ea833c69ae3f42ee7ed21485"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "db8bbbe2c340e7d94b859a9ca1797e3f58076d22f26d2fedf6ca96be048654ac",
+      "before": "95e198dfcc6b4269e98f5829eaadfbfa3709a70b89c041bb8b538a2077e19606"
+    },
+    "src/app/src/DistrictCourtsV229.ts": {
+      "after": "31c4c46d2a64fb35350b02fd19ce6fe59cf4d49b67fb5d4a01d1a2daaf13fac9",
+      "before": "5e6e96325797c14963bdf313b6cfcc4b1bb9c97e7dd8f0a7398d463f351cc2be"
+    },
+    "src/app/src/HospitalRecognitionV228.ts": {
+      "after": "f5fcf59ef646951507308e09e0495971ed9a6307446d4b59e554edda0aee3236",
+      "before": "22baf5dc0fbfe814915ce6eb3212e52ded4749151668a68402e3aca3bada3d23"
+    },
+    "src/app/src/LitfinWatchtower.ts": {
+      "after": "a098f7ea8a47299f06d29ded40bae2dd33f6e7af72beac16ee38fca031dd6493",
+      "before": "b364841f87b6f09f716a1f1b9a3ef5b476bfef840f33117f913dcec79918337c"
+    },
+    "src/app/src/NorthernFidelityV309.ts": {
+      "after": "a6ac978b7c96568199a55b02996c9ea667d60744497a5280de0ec924c00d3aa1",
+      "before": "7bf0c5640b75b7c7b802e708a2d0beb6449d7a671ac4bcc5d06ca90eb6d0a2f0"
+    },
+    "src/app/src/ParkSitesV190.ts": {
+      "after": "d06aaf3a8a211488cca799d06236ac09086a8e3d228b092a868602f8b45ebdb4",
+      "before": "4f838c65e4db59f557bd68e77fade095b8e679ba94a9b47c01656385f0ce9635"
+    },
+    "src/app/src/PrisonsMemorialsV209.ts": {
+      "after": "0b2921edb116a794901d1715ecfd4e08c2cf8d831ccbde5b34c2bcd3f8867878",
+      "before": "74370ab48b09aacf43bb95c178923bc6ad312fa30d739651dd4f0022ba610341"
+    },
+    "src/app/src/RequiredSiteEnvelopesV209.ts": {
+      "after": "52aafe57e10525929d0562fe4b616ef10e4fd788c19ac27c0a54fa805739017d",
+      "before": "3705c7ac4dd690d4cca0f958e733797cee4c3b268cea6118bc3ad06ef173622a"
+    },
+    "src/app/src/RingStationsV232.ts": {
+      "after": "3936555014fe25a92a5f9ca85e2db4a1bb1b1a237c37dc022476efb4de08e21d",
+      "before": "951a4984b7925d230bb3abad393abe79c22eba83acf3f38bc1aaeb9b977f3389"
+    },
+    "src/app/src/ScharfenbergV405.ts": {
+      "after": "4d2291d09bb5d1b303e4d08d40cb2f28cf844134dc53e1116cbf310851c3665b",
+      "before": "9ee1d2121a637378376dac6ba51226e9328a8c880c86ed08ecca643df2e626dc"
+    },
+    "src/app/src/TiergartenMonuments.ts": {
+      "after": "36410df0e44246f7a60acd00fd1173e6ea0f53c3af59e1336c1c0dc172e88931",
+      "before": "01b68d2b72d9722750ba52184712caedec9274ddca43c69abc3b9a184b6c99f7"
+    },
+    "src/app/src/WestLakesV194.ts": {
+      "after": "8a6f48fcb5f34a3f654e94a288dde67fdc0552a87009540ca0cf5be77a25ef9c",
+      "before": "c1c9a0e95f8f81c2270b6b4338ff35927025cd5c4faf4247faa5a720aadfa802"
+    },
+    "src/app/src/berlinDetailSitesV378.ts": {
+      "after": "0047ddeee55d8058a56957fcf271259bf4757ae41652e30427f2eb1cb6598431",
+      "before": "6f3634bb7e046353a38105517cf4d373aefcef2b85700d9cb7e8a2ae48bc96b1"
+    },
+    "src/app/src/berlinPlaceViewsV378.ts": {
+      "after": "a6f868f0bc062db560df88f6070746d5ea7c06acfd2e82f9c4b5f1c02a9a0cc1",
+      "before": "4efa82bbe686aab28d9bda1e092aa5be31c875c2b0aac4a9c7c62045e61ddce8"
+    },
+    "src/app/src/memorialsV378.ts": {
+      "after": "b8631dade3c31621895d8bbc6cfbfa102ea7a872f17d2bc95024afcba6929323",
+      "before": "cde4c04205a9022e4430491466d3994056bf2a12bc905b8e040429cfd30d46aa"
+    },
+    "src/app/src/memorialsV378Markers.ts": {
+      "after": "fdd5290013c7c4fc3c1f25a85c04b6c08e9902b97102b1ed1602e3ab485659bb",
+      "before": "01da5c7d0acecb2b84697ca8caab3703bc9258580c2de7ae9be42813f693f7df"
+    },
+    "src/app/src/memorialsV378Plots.ts": {
+      "after": "f3e5674bd49a203fd784ba80cef9a218b59ce297ab4b106f8b8cdd2d1533cd37",
+      "before": "f607bc071f0f01793ce9ca80d49d6a5f15376cd848a5527dd314216f5cdb021d"
+    },
+    "src/app/src/memorialsV378Stops.ts": {
+      "after": "94d534076ed7ebbd19e3d3cd7b95532e95a4322c7a3c4fb52f784d2f8725a352",
+      "before": "172938e14ffcd2e4424ad29cc05ce1612ba798a00d98a69cf19761edb6bab60a"
+    },
+    "src/app/src/startupView.ts": {
+      "after": "4572224a9b6b747c1e0fdceffc44e4bf3f7e4ac4209632f6def9a0252883fc03",
+      "before": "07ef914858adbc034d208e1c82fdcf7bbbcf0bdaa9122a17506ae2becae0d99a"
+    },
+    "src/app/src/tegelLandscapeShoreApplyV378.ts": {
+      "after": "00d7218ddfbeabb73bed91220562a0aeafceabf66f7cb5d46964645f11e0c4a3",
+      "before": "cad480dab2b1306ae694612776446cdfd737a4e97e3ae405115f846fec3ceb01"
+    },
+    "src/app/src/transportV378Ring.ts": {
+      "after": "8ab95b65672a2b11bd63b18425736df36964bcb04dfa346b32f74ac1cb44026b",
+      "before": "6676e9336935f0e2addf8a76e48886591c7cdc3a837dc3038f2039ec04d53ad4"
+    },
+    "src/app/src/viewNavigation.ts": {
+      "after": "3cc1d7ab97b56e02bd1fb12cbf9cccd111a729ff9f2fd44325afe72c01bfacbc",
+      "before": "ce8d4a077cf1b084a2785d03eb59f87c67b5c6249b1d4f71fc38ad4051a10d74"
+    },
+    "src/app/src/westLakesV194Navigation.ts": {
+      "after": "3b377f1bf3e62c3e2cfdafc33ff7663566aa216cf6f0de797f7ffce2bf144d8b",
+      "before": "f236f7457fa38fe7afd1a9a5b23568d4e432c410bc321a1813f1717414cf679e"
+    }
+  }
+}

@@ -30,6 +30,7 @@ function windowRows(rows: number[][], part: SchoolPart) {
     return area + x*next[1]-z*next[0];
   },0));
   const gym = part.name === "Sporthalle";
+  const historic = part.name === "Altes Schulhaus" || part.name === "Haus der Künste";
   const eaves = Math.min(...part.roof.map(i=>part.vertices[i][1])) / 1000;
   const levels = gym ? 1 : Math.max(1,Math.floor(eaves/2.95));
   for (let i=0; i<ring.length; i++) {
@@ -40,6 +41,9 @@ function windowRows(rows: number[][], part: SchoolPart) {
     const yaw=Math.atan2(-dz,dx), nx=sign*dz, nz=-sign*dx;
     const count=Math.floor(length/(gym?2.45:3.1));
     const width=gym?1.86:1.55, height=gym?1.72:1.42;
+    const centerX=(x+u)/2000+nx*.07, centerZ=(z+v)/2000+nz*.07;
+    rows.push([centerX,.23,centerZ,length,.46,.18,yaw,historic?0x967964:0x858579]);
+    rows.push([centerX,eaves-.115,centerZ,length,.16,.29,yaw,historic?0xe9dabc:0x636e6c]);
     for (let j=0; j<count; j++) {
       const t=(j+.5)/count;
       const px=(x+t*(u-x))/1000+nx*.063, pz=(z+t*(v-z))/1000+nz*.063;
@@ -47,6 +51,14 @@ function windowRows(rows: number[][], part: SchoolPart) {
         const y=gym ? eaves-1.6 : (level+.54)*eaves/levels;
         rows.push([px,y,pz,width,height,.15,yaw,level?0x607579:0x495b5f]);
         rows.push([px+nx*.09,y,pz,.064,height,.05,yaw,0xdedbc8]);
+        rows.push([px+nx*.102,y+(gym?.03:.24)*height,pz+nz*.102,width,.061,.061,yaw,historic?0xeee7d3:0xb6c1bc]);
+        if (historic) {
+          for (const k of [-1,1]) {
+            const offset=k*(width+.1)/2;
+            rows.push([px+dx*offset,y,pz+dz*offset,.09,height+.11,.23,yaw,0xeee4cc]);
+          }
+          rows.push([px,y+height/2+.078,pz,width+.25,.105,.28,yaw,0xdac6a0]);
+        }
         rows.push([px,y-height/2,pz,width+.18,.115,.37,yaw,0xe6dfc9]);
       }
     }
@@ -65,6 +77,7 @@ function schoolBlocks(rows: number[][], occupied: Set<number>, part: SchoolPart)
         for (let level=1.5; level<h-1; level+=3) {
           if (part.name==="Sporthalle" && level<h-4) continue;
           rows.push([u+.5+dx*.5,level,z+.5+dz*.5,dx?.13:.94,1,dz?.13:.94,0x556b71]);
+          rows.push([u+.5+dx*.5,level-.49,z+.5+dz*.5,dx?.24:1,.12,dz?.24:1,0xe7dcc3]);
         }
       }
     }

@@ -233,6 +233,16 @@ export function litfinWatchtowerBoxes(mobileLike = false): readonly Box[] {
         "small-sill",
       );
     }
+    // Folded reveals, sill and drip edges sit clear of each open pane.
+    face(side, 0, 7.167, half + .041, 3.24, .067, .144, 0x69716c, "sill-shadow");
+    face(side, 0, 7.199, half + .066, 3.28, .036, .165, 0xd4d8c8, "folded-sill");
+    face(side, 0, 8.614, half + .041, 3.75, .094, .145, 0x767a70, "roof-shadow");
+    for (const u of [-1.588, 1.588]) {
+      face(side, u, 7.72, half + .038, .046, 1.08, .054, 0x838981, "reveal-return");
+    }
+    for (let k = 0; k < 4; k++) {
+      face(side, -1.155 + k * .77, 8.076, half + .001, .69, .128, .009, 0x718283, "glass-sky");
+    }
     // Small irregular plaster repairs are bounded interpretations, not traced photographs.
     for (let i = 0; i < (mobileLike ? 4 : 8); i += 1) {
       const u = -1.35 + ((i * 37 + side * 13) % 25) * 0.11;
@@ -366,6 +376,15 @@ export function litfinWatchtowerBoxes(mobileLike = false): readonly Box[] {
     "information-panel",
     true,
   );
+  for (const z of [1.01, 2.21])
+    add([3.027, 1.24, z], [.022, .75, .028], 0x71827c, "panel-fold", false, true);
+  add([3.031, 1.558, 1.565], [.018, .039, .96], 0x486367, "panel-heading");
+  for (let j = 0; j < 3; j++) {
+    for (let i = 0; i < 4; i++) {
+      add([3.039, 1.22 - i * .041, 1.16 + j * .43],
+        [.012, .012, i === 3 ? .165 : .285], 0x667775, "panel-rules", false, true);
+    }
+  }
   // Caption blocks convey the panel's layout without reproducing text or images.
   for (let i = 0; i < 3; i += 1)
     add(

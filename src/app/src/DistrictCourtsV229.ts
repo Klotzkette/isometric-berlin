@@ -1,3 +1,4 @@
+import { refineInstitutionGlassV406 } from "./institutionGlassV406";
 import { Color, Group, InstancedBufferAttribute, Matrix4, Quaternion, Vector3 } from "three";
 import source from "./data/districtCourtsV229.json";
 import { justicePalaceV183Boxes } from "./justicePalaceV183Batches";
@@ -53,6 +54,7 @@ export function createDistrictCourtsV229(native = false, previousPanes?: CourtPa
     }
     mesh.name=`${site.key}: exact-count recognition members`;
     mesh.userData={...mesh.userData,...group.userData};
+    refineInstitutionGlassV406(mesh,0x697f80,true);
     group.add(mesh);
     if (replacement) {
       group.userData.courtFacadeV333 = true;

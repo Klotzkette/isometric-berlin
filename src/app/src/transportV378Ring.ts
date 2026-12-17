@@ -1,5 +1,6 @@
 import { Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3 } from "three";
 import ring from "./data/transportV378Ring.json";
+import { correctSchoenebergV406 } from "./schoenebergRingV406";
 
 // Display stock is stationary. Its two endpoints follow the measured S41 course
 // and its swept footprint has been tested against the existing platform polygon.
@@ -277,6 +278,7 @@ export function attachTransportRingStationsV378(root: Group, native: boolean): v
       }
     if (!rows.length) continue;
     appendBoxes(mesh, native ? coalesceNative(rows) : rows, native);
+    if (site.name === "Schöneberg") correctSchoenebergV406(host, mesh);
     mesh.userData.stationAnchorV378 = site.anchor;
     mesh.userData.carsV378 = site.vehicles
       .filter((v) => platforms.has(v.platform))

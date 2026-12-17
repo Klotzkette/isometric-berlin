@@ -1,3 +1,4 @@
+import { addFriedrichshainV406, addHumboldthainV406 } from "./ParkRuinsV406";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import source from "./data/parkSitesV190.json";
 import { justicePalaceV183Boxes } from "./justicePalaceV183Batches";
@@ -27,6 +28,7 @@ export function createParkSitesV190(native = false): Group {
       for(let i=0;i<n;i++){const t=(i+.5)/n,x=a[0]+dx*t,z=a[1]+dz*t;
         put(rows,x,(fixed??ground(x,z))+offset,z,length/n+.025,height,width,-Math.atan2(dz,dx),color);}
     };
+    if(park.sourceId==="OSM-relation-14524667")addHumboldthainV406(rows,put,native,ground);
     for(const bench of source.benches) {
       const [x,z]=bench.point;if(!inside(x,z))continue;
       const bearing=bench.direction!==null&&Number.isFinite(Number(bench.direction))?Number(bench.direction):90;
@@ -41,6 +43,7 @@ export function createParkSitesV190(native = false): Group {
       const kind=edge.kind;
       for(let i=1;i<edge.points.length;i++) {
         const a=edge.points[i-1],b=edge.points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        addFriedrichshainV406(edge.id,a,b,rows,put,ground);
         if(kind==='steps') {const n=Math.max(1,Math.ceil(len/.48));for(let k=0;k<n;k++){const t=(k+.5)/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;put(rows,x,ground(x,z)+.06,z,1.8,.12,len/n,-Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI/2,0xa19d8e);}continue;}
         if(kind==='hedge') {segment(a,b,.42,.6,.84,0x597947);continue;}
         if(kind==='wall'||kind==='retaining_wall') {segment(a,b,.4,.25,.8,0x928d7e);segment(a,b,.85,.33,.10,0xb4ac98);continue;}
@@ -55,7 +58,20 @@ export function createParkSitesV190(native = false): Group {
         // Two surviving viewing turrets follow their mapped octagonal railings.
         // Their relative three-metre rise is a photographic display estimate.
         const ring=edge.points;
-        for(let i=1;i<ring.length;i++)segment(ring[i-1],ring[i],-1.44,.48,2.88,0x999788,58.3);
+        for(let i=1;i<ring.length;i++){
+          const a=ring[i-1],b=ring[i];
+          segment(a,b,-1.44,.48,2.88,0x999788,58.3);
+          segment(a,b,-.117,.633,.212,0xbeb39b,58.3);
+          segment(a,b,-.31,.576,.103,0x737467,58.3);
+          segment(a,b,.614,.041,.045,0x68706b,58.3);
+          segment(a,b,1.139,.072,.054,0x929589,58.3);
+          const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+          const bays=Math.ceil(length/2.12);
+          for(let j=0;j<bays;j++){
+            const t=j/bays;
+            put(rows,a[0]+t*(b[0]-a[0]),58.835,a[1]+t*(b[1]-a[1]),.081,1.235,.081,0,0x555c55);
+          }
+        }
         if(!native){
           const tint=new Color(0xa09e8e);
           for(const face of ShapeUtils.triangulateShape(ring.map(p=>new Vector2(p[0],p[1])),[]))

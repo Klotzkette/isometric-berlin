@@ -1,5 +1,6 @@
 import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from "three";
 import source from "./data/ringStationsV232.json";
+import { RING_RISE_V406 } from "./schoenebergRingV406";
 import { letteringLayout, letteringStrokePaths } from "./drawnLettering";
 import { freezeStaticSceneTransforms } from "./staticSceneTransforms";
 
@@ -123,6 +124,7 @@ export function createRingStationsV232(native = false): Group {
     const blocks = plan.filter(b => b.station === station);
     const mesh = new InstancedMesh(geometry, day, blocks.length);
     blocks.forEach((block, i) => { mesh.setMatrixAt(i, matrix.fromArray(block.matrix)); mesh.setColorAt(i, color.setHex(block.color)); });
+    if (station === "Schöneberg") mesh.position.y += RING_RISE_V406;
     mesh.name = `Ring v232 ${station}`;
     mesh.userData = { dayMaterial: day, nightMaterial: night, stationName: station,
       textureFree: true, blockNative: native, keepInMinecraft: native };

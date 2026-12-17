@@ -118,6 +118,17 @@ function legacySightSlug(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// Preserve the same ordered resolution of current and historical names.
+export function indexSightSlugs<T extends NamedSight>(sights: T[]): Map<string,T> {
+  const index = new Map<string,T>();
+  for (const sight of sights) {
+    for (const slug of [sightSlug(sight.name),legacySightSlug(sight.name)]) {
+      if (slug && !index.has(slug)) index.set(slug,sight);
+    }
+  }
+  return index;
+}
+
 export function findSightBySlug<T extends NamedSight>(
   sights: T[],
   slug: string | null,

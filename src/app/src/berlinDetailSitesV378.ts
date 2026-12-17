@@ -1,3 +1,7 @@
+import { monumentHostsV406, attachMonumentV406 } from "./monumentIndexV406";
+import { civicHostsV406, attachCivicV406 } from "./institutionsV406";
+import { mobilityHostsV406, attachMobilityV406 } from "./mobilityV406";
+import { tegelNatureHostsV406, attachTegelNatureV406 } from "./tegelNatureIndexV406";
 import { wannseeHostsV405, attachWannseeV405 } from "./wannseeV405";
 import { marzahnHousingHostsV405 } from "./marzahnHousingIndexV405";
 import {attachKollwitzKiezV381, kollwitzKiezHostsV381, kollwitzKiezIdsV381} from "./kollwitzKiezSitesV381";
@@ -17,11 +21,21 @@ const streets = new Set(streetIds);
 const landscape = new Set(tegelHostsV378.map(site => site.id));
 const waterwayHosts = Object.entries(waterwayIndex).map(([id,bounds]) => ({id, bounds: bounds as Host["bounds"]}));
 export const exteriorSitesV378: Host[] = [
+  ...monumentHostsV406, ...mobilityHostsV406, ...tegelNatureHostsV406, ...civicHostsV406,
   ...wannseeHostsV405, ...marzahnHousingHostsV405,
   { id: "schulfarm-scharfenberg-v405", bounds: [-8712,-6559,-8148,-5557] },
   ...kollwitzKiezHostsV381, ...berlinRegionsV380, { id: "charlottenburger-tor-v379", bounds: [-2872,505,-2600,630] }, ...zooWestHostsV379, ...tegelHostsV378, ...retailHostsV378, ...transportExteriorTilesV378, ...waterwayHosts];
 
 export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal) {
+  if (id.startsWith("monument406-")) await attachMonumentV406(entry,id,native,signal);
+  if (id.startsWith("civic406-")) await attachCivicV406(entry,id,native,signal);
+  if (id.startsWith("publicInstitutions326-") && id !== "publicInstitutions326-27_14-p0") {
+    const { detailInstitutionWallsV406 } = await import("./civicFacadesV406");
+    signal.throwIfAborted();
+    detailInstitutionWallsV406(entry);
+  }
+  if (id.startsWith("mobility406-")) await attachMobilityV406(entry,id,native,signal);
+  if (id.startsWith("tegel406-")) await attachTegelNatureV406(entry,id,native,signal);
   if (wannsee.has(id)) await attachWannseeV405(entry, id, native, signal);
   if (id.startsWith("marzahn230-")) {
     const { attachMarzahnFacadesV405 } = await import("./MarzahnFacadesV405");

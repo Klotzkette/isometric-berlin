@@ -1,3 +1,4 @@
+import { createRingDetailV406 } from "./RingDetailV406";
 import { createZooHousesV282 } from "./ZooHousesV282";
 import { createWeltkugelV281 } from "./WeltkugelBrunnenV281";
 import { createBmfForecourtV281 } from "./BmfForecourtV281";
@@ -233,6 +234,7 @@ export function* addRequiredSiteEnvelopesV209Steps(root: Group, native = false):
   root.add(createMonbijouV231(native));
   yield;
   root.add(createRingStationsV232(native));
+  root.add(createRingDetailV406(native));
   yield;
   root.add(createSpreeFacadesV231(native));
   yield;

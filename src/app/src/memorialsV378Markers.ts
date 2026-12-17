@@ -34,7 +34,7 @@ function stonework(native: boolean, nativeLetterYaw=0) {
     if (solid) solids.push({x,z,width:w,depth:d,low:y,high:y+h});
   }
   function label(text:string, x:number,y:number,z:number,cap:number,maxWidth:number,color:number) {
-    const letters=text.normalize("NFD").replace(/\p{M}/gu,"");
+    const letters=Array.from(text,ch=>/[ÄÖÜ]/.test(ch)?ch:ch.normalize("NFD").replace(/\p{M}/gu,"")).join("");
     const size=Math.min(cap,cap*maxWidth/letteringLayout(letters,cap).totalWidthM);
     const layout=letteringLayout(letters,size),width=size*.115;
     const paths=letteringStrokePaths(letters,size);
@@ -179,3 +179,5 @@ export function historicGraveScriptV378(key:"fontane"|"hoffmann",native:boolean)
   }
   return {geometry:m.finish().geometry,yaw:native?0:yaw};
 }
+
+export { stonework as memorialStoneworkV378 };

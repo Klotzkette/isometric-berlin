@@ -2,6 +2,33 @@
 type MemorialView = { position: [number, number, number]; target: [number, number, number]; fov: number };
 
 export const memorialViewsV378: Record<string, MemorialView> = {
+  "Rudolf-Virchow-Denkmal am Karlplatz": {
+    position: [549.8, 8.53, -400.5], target: [546.5, 6.72, -412.3], fov: 41,
+  },
+  "Mauerturm Kieler Eck – Gedenkstätte Günter Litfin": {
+    position: [-98.71, 13.75, -1666.34], target: [-107.99, 10.36, -1652.09], fov: 43,
+  },
+  "Mauerturm an der Erna-Berger-Straße": {
+    position: [541, 15, 1180], target: [532.15, 11.28, 1165.3], fov: 46,
+  },
+  "Mauerturm am Schlesischen Busch": {
+    position: [5334, 12, 2699], target: [5318.67, 8.04, 2696.14], fov: 45,
+  },
+  "Gedenkstätte Bernauer Straße – rekonstruierter Turm": {
+    position: [1349, 15, -1772], target: [1330.9, 11.06, -1774.6], fov: 47,
+  },
+  "Humboldthain – Bunkerruine und Aussichtsplattformen": {
+    position: [928, 81, -3224], target: [974, 48, -3147], fov: 54,
+  },
+  "Volkspark Friedrichshain – Großer Bunkerberg": {
+    position: [4183, 83, -704], target: [4135, 48, -740], fov: 49,
+  },
+  "Volkspark Friedrichshain – Kleiner Bunkerberg": {
+    position: [4456, 69, -916], target: [4428, 38, -880], fov: 49,
+  },
+  "Schönholzer Heide – Trauernde Mutter und Obelisk": {
+    position: [271.8, 23.8, -6951.91], target: [258.46, 18.59, -6943.29], fov: 41,
+  },
   "Sowjetischer Soldatenfriedhof im Tiergarten": {
     position: [-18, 46, 177], target: [24, 8, 231], fov: 51,
   },

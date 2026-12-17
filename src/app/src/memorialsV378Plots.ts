@@ -1,3 +1,4 @@
+import { addSchoenholzV406 } from "./SchoenholzV406";
 import { BoxGeometry,BufferGeometry,Color,DoubleSide,Float32BufferAttribute,InstancedMesh,Matrix4,Mesh,MeshStandardMaterial } from "three";
 import plans from "./data/memorialsV378Plots.json";
 
@@ -68,6 +69,7 @@ export function createMemorialPlotMeshV378(kind:BurialGroundV378,native:boolean,
   }
 
   if(kind==="schoenholz"){
+    addSchoenholzV406(native,y,triangle,runs,solids);
     const yaw=Math.atan2(.691,.723),c=Math.cos(yaw),s=Math.sin(yaw);
     for(const [x,z,w,d,side] of plans.schoenholz){
       const rim=.42;
@@ -77,11 +79,32 @@ export function createMemorialPlotMeshV378(kind:BurialGroundV378,native:boolean,
       const u=side*(w/2-.8);
       slab(x+c*u,z-s*u,1.07,d*.52,yaw,.27,.46,0x77766a);
       slab(x+c*(u-side*.13),z-s*(u-side*.13),.69,d*.47,yaw,.46,.64,0x6d6c60);
+      // Rebated stone edge on the four measured sides. Match the coarse
+      // terrain cells with smaller runs only where the detail is exposed.
+      for(const sign of [-1,1]){
+        const a=sign*(w/2-.217),b=sign*(d/2-.217);
+        slab(x+c*a,z-s*a,.295,d-.14,yaw,.27,.325,0xc0b8a6,.16);
+        slab(x+s*b,z+c*b,w-.8,.295,yaw,.27,.325,0xc0b8a6,.16);
+      }
+      const a=u-side*.13;
+      slab(x+c*a,z-s*a,.573,d*.435,yaw,.64,.679,0x958e7b,.16);
+      slab(x+c*a,z-s*a,.439,d*.406,yaw,.679,.7,0x53594e,.16);
+      for(const sign of [-1,1]){
+        const b=sign*d*.177;
+        slab(x+c*a+s*b,z-s*a+c*b,.298,.137,yaw,.7,.724,0x9f9e85,.08);
+      }
     }
   }else{
     const yaw=-Math.atan2(.61,.792);
     for(const [x,z] of plans.treptow){
       slab(x,z,6.85,6.85,yaw,0,.21,0xc1b9a8);
+      for(const sign of [-1,1]){
+        const u=3.206*sign,c=Math.cos(yaw),s=Math.sin(yaw);
+        slab(x+c*u,z-s*u,.311,6.724,yaw,.21,.258,0xd1c9b7,.16);
+        slab(x+s*u,z+c*u,6.061,.311,yaw,.21,.258,0xd1c9b7,.16);
+        const a=.359*sign,b=1.745;
+        slab(x+c*a+s*b,z-s*a+c*b,.264,1.052,yaw-.404*sign,.211,.366,0x596353,.12);
+      }
       // The maintenance authority documents a laurel wreath with a ribbon on
       // each of the five square memorial slabs. The inner circle stays open.
       if(native){
@@ -95,7 +118,7 @@ export function createMemorialPlotMeshV378(kind:BurialGroundV378,native:boolean,
             const inside=ix<end&&radius>=1.48&&radius<=1.95;
             if(inside&&start===null)start=ix;
             if(!inside&&start!==null){
-              slab((start+ix)*cell/2,pz,(ix-start)*cell,cell,0,.21,.48,0x4d554b,cell);
+              slab((start+ix)*cell/2,pz,(ix-start)*cell,cell,0,.21,.48,(iz%3===0?0x646e60:0x4d554b),cell);
               start=null;
             }
           }

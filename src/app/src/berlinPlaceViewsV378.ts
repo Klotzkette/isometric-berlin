@@ -1,5 +1,9 @@
+import { monumentViewsV406 } from "./monumentViewsV406";
+import { institutionViewsV406, staticInstitutionViewsV406 } from "./institutionViewsV406";
+import { ringViewsV406 } from "./ringViewsV406";
+import { mobilityViewsV406 } from "./mobilityViewsV406";
 import { civicViewsV405, districtViewsV405 } from "./districtViewsV405";
-export { civicViewsV405 };
+export { civicViewsV405, ringViewsV406, staticInstitutionViewsV406 };
 import {mitteWestViewsV383} from "./mitteWestViewsV383";
 import { potsdamerPlatzViewsV385 } from "./potsdamerPlatzViewsV385";
 import {kollwitzKiezViewsV381} from "./kollwitzKiezViewsV381";
@@ -15,6 +19,7 @@ import { transportViewsV378 } from "./transportViewsV378";
 import { waterwayViewsV378 } from "./waterwayViewsV378";
 
 export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
+  ...institutionViewsV406, ...monumentViewsV406, ...mobilityViewsV406,
   ...civicViewsV405, ...districtViewsV405,
   ...charlottenburgerTorViewsV379,
   ...tierparkEastViewsV379,
@@ -26,7 +31,7 @@ export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
   ...memorialViewsV378,
   ...retailViewsV378,
   ...tegelViewsV378,
-  ...transportViewsV378,
+  ...transportViewsV378, ...ringViewsV406,
   ...waterwayViewsV378,
   "Hermannplatz in Neukölln": { position: [3576, 82, 3710], target: [3541, 3, 3610], fov: 51 },
   "Weserstraße – Fahrradstraße in Neukölln": { position: [3995, 32, 3585], target: [4031, 3, 3605], fov: 52 },
