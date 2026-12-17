@@ -17,6 +17,16 @@ tiles are produced independently for this repository.
 
 ## Data sources used by this project (additive fusion)
 
+- **Berlin, Potsdam, Kleinmachnow and the A10 in v1.0.289.** The
+  [regional source notes](docs/region-v409.md) document the Berlin and
+  Brandenburg extracts from Geofabrik, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+  (ODbL 1.0). The additional [Berlin detail](docs/boroughs-v409.md) and
+  [airport corridor](docs/science-v409.md) also use Geoportal Berlin's
+  official locality, building and tree data with the credits specified in
+  the linked records. See the [municipal sources](docs/potsdamBaseV409.md),
+  [architectural references](docs/palaces-v409.md) and [orbital sources](docs/orbital-v409.md)
+  for contributions, display estimates and reproduction instructions.
+
 - **Berlin architecture and landscapes in v1.0.285.** [Town halls](docs/townhalls-v405.md), [Mitte and the eastern housing estates](docs/marzahn-mitte-v405.md), [Schulfarm Scharfenberg and northern Berlin](docs/scharfenberg-v405.md) and [the Wannsee shores and islands](docs/wannsee-v405.md) use Geoportal Berlin LoD2, DOP20, surface and terrain data and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the ODbL. The linked records distinguish measured building parts, mapped paths and landings from estimated window divisions, finishes, planting and other illustrative details.
 
 

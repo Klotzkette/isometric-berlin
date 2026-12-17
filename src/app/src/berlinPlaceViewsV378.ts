@@ -1,3 +1,10 @@
+import { palacesViewsV409 } from "./palacesViewsV409";
+import { potsdamBaseViewsV409 } from "./potsdamBaseViewsV409";
+import { orbitalViewsV409 } from "./orbitalViewsV409";
+import { boroughsViewsV409 } from "./boroughsViewsV409";
+import { scienceViewsV409 } from "./scienceViewsV409";
+import { placesRequiringAllOwners, regionalPlaceOwnersV380 } from "./openingSiteOwnerV379";
+import { potsdamBaseHostsV409 } from "./potsdamBaseIndexV409";
 import { monumentViewsV406 } from "./monumentViewsV406";
 import { institutionViewsV406, staticInstitutionViewsV406 } from "./institutionViewsV406";
 import { ringViewsV406 } from "./ringViewsV406";
@@ -19,6 +26,7 @@ import { transportViewsV378 } from "./transportViewsV378";
 import { waterwayViewsV378 } from "./waterwayViewsV378";
 
 export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
+  ...palacesViewsV409, ...potsdamBaseViewsV409, ...orbitalViewsV409, ...boroughsViewsV409, ...scienceViewsV409,
   ...institutionViewsV406, ...monumentViewsV406, ...mobilityViewsV406,
   ...civicViewsV405, ...districtViewsV405,
   ...charlottenburgerTorViewsV379,
@@ -46,3 +54,18 @@ export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
   "Wahllokal 2026 am Poststadion": { position: [-755,48,-1139], target: [-782.79,8,-1195.36], fov: 53 },
   "Poststadion im Fritz-Schloß-Park": { position: [-635,185,-981], target: [-900,9,-1230], fov: 51 },
 };
+
+// A named palace needs the matching park or city block in its first view.
+// Subsequent neighbourhood packets remain independent of this arrival gate.
+for (const [name, {target:[x,,z]}] of Object.entries(palacesViewsV409)) {
+  const block = potsdamBaseHostsV409.find(({bounds:[w,n,e,s]}) => x>=w && x<e && z>=n && z<s);
+  const owners = regionalPlaceOwnersV380.get(name);
+  if (name === "Heilandskirche Sacrow") {
+    // The municipal boundary crosses two retained Wannsee parcels.
+    regionalPlaceOwnersV380.set(name,["outer187--37_19","outer187--38_19"]);
+    placesRequiringAllOwners.add(name);
+  } else if (block && owners && !owners.includes(block.id)) {
+    regionalPlaceOwnersV380.set(name,[block.id,...owners]);
+    placesRequiringAllOwners.add(name);
+  }
+}

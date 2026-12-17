@@ -90,6 +90,11 @@ releases/
 lora-weights/
 *.safetensors
 *.bin
+# Bounded map tiles in the packaged viewer
+!src/app/src/data/horizonV409/h-*.bin
+!src/app/src/data/orbitalV409/orbital-*.bin
+!src/app/src/data/potsdamBaseV409/potsdamBase-*.bin
+!src/app/src/data/scienceV409/*.bin
 
 # Agent-local caches (keep tracked config files, ignore caches)
 .codex/cache/

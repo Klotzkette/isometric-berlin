@@ -5,8 +5,8 @@ import coverage from "./data/districtContext/coverage.json";
 
 type Tile = SurroundingChunkDescriptor;
 type Point = { x: number; z: number };
-type Item = { tile: Tile; box: Box3; order: number; local: boolean; base: boolean; distance: number };
-type Bucket = { box: Box3; items: Item[] };
+type Item = { tile: Tile; west: number; north: number; east: number; south: number; top: number; order: number; local: boolean; base: boolean; distance: number };
+type Bucket = { box: Box3; items: Item[]; local: boolean; horizon: boolean };
 
 function distanceToBox(box: Box3, x: number, z: number): number {
   const dx = Math.max(box.min.x - x, 0, x - box.max.x);
@@ -87,16 +87,35 @@ export function createSurroundingViewPlanV379(
   tiles: readonly Tile[], ceiling: (tile: Tile) => number, local: (tile: Tile) => boolean,
   base: (tile: Tile) => boolean,
 ) {
+  // The descriptor already owns the exact horizontal limits. Reuse one
+  // intersection box instead of retaining three Three objects per tile.
+  const box = new Box3();
   const buckets = new Map<string, Bucket>();
   for (let order = 0; order < tiles.length; order++) {
     const tile = tiles[order], [x0, z0, x1, z1] = tile.bounds;
     const key = Math.floor(x0 / 2048) + ":" + Math.floor(z0 / 2048);
     let bucket = buckets.get(key);
-    if (!bucket) { bucket = { box: new Box3(), items: [] }; buckets.set(key, bucket); }
-    const box = new Box3(new Vector3(x0, -12, z0), new Vector3(x1, ceiling(tile), z1));
+    if (!bucket) { bucket = { box: new Box3(), items: [], local: true, horizon: false }; buckets.set(key, bucket); }
+    const top = ceiling(tile);
+    box.min.set(x0,-12,z0);
+    box.max.set(x1,top,z1);
     bucket.box.union(box);
-    bucket.items.push({ tile, box, order, local: local(tile), base: base(tile), distance: 0 });
+    const localOnly = local(tile);
+    bucket.local &&= localOnly;
+    bucket.horizon ||= tile.id.startsWith("horizon409-");
+    bucket.items.push({ tile, west:x0, north:z0, east:x1, south:z1, top, order, local: localOnly, base: base(tile), distance: 0 });
   }
+  // Cull 8 km regions before the 2 km buckets. The bounds are unions of
+  // actual children, so long crossings and footprints spanning cells survive.
+  const regions = new Map<string,{box:Box3; children:Bucket[]}>();
+  for (const bucket of buckets.values()) {
+    const key = Math.floor(bucket.box.min.x/8192)+":"+Math.floor(bucket.box.min.z/8192);
+    let region = regions.get(key);
+    if (!region) { region = {box:new Box3(), children:[]}; regions.set(key,region); }
+    region.box.union(bucket.box);
+    region.children.push(bucket);
+  }
+  const groups = Array.from(regions.values());
   const projection = new Matrix4(), view = new Matrix4();
   const near = new Vector3(), far = new Vector3();
   const visible: Item[] = [], ordered: Tile[] = [];
@@ -116,14 +135,29 @@ export function createSurroundingViewPlanV379(
     const range = Math.hypot(position.x - focus.x, position.y, position.z - focus.z);
     const siteReachSquared = Math.max(1100, 1.5 * range) ** 2;
     visible.length = 0;
-    for (const bucket of buckets.values()) {
-      if (distanceToBox(bucket.box, position.x, position.z) >= 180 ** 2 && !frustum.intersectsBox(bucket.box)) continue;
-      for (const item of bucket.items) {
-        const d = distanceToBox(item.box, focus.x, focus.z);
-        const eye = distanceToBox(item.box, position.x, position.z);
-        if (item.local && d > siteReachSquared && eye > siteReachSquared) continue;
-        if (eye >= 180 ** 2 && !frustum.intersectsBox(item.box)) continue;
-        item.distance = d; visible.push(item);
+    for (const region of groups) {
+      if (distanceToBox(region.box,position.x,position.z) >= 180 ** 2 && !frustum.intersectsBox(region.box)) continue;
+      for (const bucket of region.children) {
+        // Skip a whole distant regional bucket using its actual union. Mixed
+        // buckets retain the previous per-owner decisions and ordering.
+        const eyeDistance = distanceToBox(bucket.box, position.x, position.z);
+        if (bucket.local && !bucket.horizon && eyeDistance > siteReachSquared &&
+            distanceToBox(bucket.box, focus.x, focus.z) > siteReachSquared) continue;
+        if (eyeDistance >= 180 ** 2 && !frustum.intersectsBox(bucket.box)) continue;
+        for (const item of bucket.items) {
+          const d = Math.max(item.west-focus.x,0,focus.x-item.east)**2 +
+            Math.max(item.north-focus.z,0,focus.z-item.south)**2;
+          const eye = Math.max(item.west-position.x,0,position.x-item.east)**2 +
+            Math.max(item.north-position.z,0,position.z-item.south)**2;
+          if (item.local && d > siteReachSquared && eye > siteReachSquared &&
+              !(bucket.horizon && item.tile.id.startsWith("horizon409-") && Math.min(d,eye) < 8192**2)) continue;
+          if (eye >= 180 ** 2) {
+            box.min.set(item.west,-12,item.north);
+            box.max.set(item.east,item.top,item.south);
+            if (!frustum.intersectsBox(box)) continue;
+          }
+          item.distance = d; visible.push(item);
+        }
       }
     }
     visible.sort((a,b) => a.distance - b.distance || a.order - b.order);
@@ -142,8 +176,8 @@ export function createSurroundingViewPlanV379(
         const t = ((wide ? 0 : 3) - near.y) / (far.y - near.y);
         if (!(t >= 0 && t <= 1)) continue;
         near.lerp(far,t);
-        const item = visible.find(v => v.base && near.x >= v.box.min.x && near.x < v.box.max.x &&
-          near.z >= v.box.min.z && near.z < v.box.max.z);
+        const item = visible.find(v => v.base && near.x >= v.west && near.x < v.east &&
+          near.z >= v.north && near.z < v.south);
         if (item) promoted.add(item);
       }
     }

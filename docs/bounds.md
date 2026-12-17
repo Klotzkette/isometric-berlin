@@ -1,5 +1,12 @@
 # Bounds — central Berlin
 
+The owner-approved [v1.0.289 extension](region-v409.md) follows the outer
+A10 carriageway and the full Potsdam and Kleinmachnow municipal polygons.
+The older Berlin polygons below retain their exact prior coverage. The
+extension includes a separate mapped ground layer, district streets and
+the Adlershof–BER corridor. Its [57 extra views](region-views-v409.md)
+do not change the landmark catalogue.
+
 The current owner-approved polygon is stored at
 [`geo_data/regierungsviertel/bounds.geojson`](../geo_data/regierungsviertel/bounds.geojson).
 

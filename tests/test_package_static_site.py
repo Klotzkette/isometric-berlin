@@ -190,6 +190,15 @@ def test_generated_server_serves_exact_single_road_ranges(tmp_path: Path) -> Non
         return response.status, response.headers, response.read()
 
       size = len(content)
+      for name in (
+        "orbital--5_-1-A0xy_123.bin",
+        "orbital-1_2-B02xyAbc.bin",
+        "potsdamBase-57-AD_e8GFk.bin",
+      ):
+        (assets / name).write_bytes(content)
+        status, headers, body = get({"Range": "bytes=338-631"}, path="/assets/" + name)
+        assert (status, body) == (206, content[338:632])
+        assert headers["Content-Range"] == f"bytes 338-631/{size}"
       for request, start, end in (
         ("0-3", 0, 3),
         ("19-", 19, size - 1),

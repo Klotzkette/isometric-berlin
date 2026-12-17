@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { promisify } from "node:util";
 import proof from "./fixtures/source-history-v408.json";
+import { sourceHistoryV409 } from "./helpers/sourceHistoryV409";
 import { sourceHistoryV408 } from "./helpers/sourceHistoryV408";
 import { expectedExactSourceRejection } from "./helpers/expectedExactSourceRejection";
 
@@ -14,7 +15,7 @@ const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest(
 
 test("the station opening and active family correction restores each changed source to its v1.0.287 Git blob", async () => {
   for (const [path, hashes] of Object.entries(proof.changes)) {
-    const current = readFileSync(new URL(path, repository));
+    const current = sourceHistoryV409.restore(path, readFileSync(new URL(path, repository)));
     const { stdout: previous } = await runGit("git", ["show", baseline + ":" + path], { cwd: repository, encoding: "buffer", maxBuffer: 32 * 1024 * 1024 });
     expect(digest(current)).toBe(hashes.after);
     expect(digest(previous)).toBe(hashes.before);
@@ -22,7 +23,7 @@ test("the station opening and active family correction restores each changed sou
     expect(() => sourceHistoryV408.restore(path, Buffer.concat([current, Buffer.from(" ")]))).toThrow(expectedExactSourceRejection(path));
   }
   for (const [path, hash] of Object.entries(proof.additions)) {
-    expect(digest(readFileSync(new URL(path, repository)))).toBe(hash);
+    expect(digest(sourceHistoryV409.restore(path, readFileSync(new URL(path, repository))))).toBe(hash);
     expect(sourceHistoryV408.isAddition(path)).toBeTrue();
     expect(execFileSync("git", ["ls-tree", "--name-only", baseline, "--", path], { cwd: repository }).length).toBe(0);
   }

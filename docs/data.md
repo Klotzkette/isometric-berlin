@@ -1,5 +1,12 @@
 # Data — Additive Source Fusion
 
+The owner-approved [v1.0.289 extension](region-v409.md) follows the outer
+A10 carriageway and the full Potsdam and Kleinmachnow municipal polygons.
+The older Berlin polygons below retain their exact prior coverage. The
+extension includes a separate mapped ground layer, district streets and
+the Adlershof–BER corridor. Its [57 extra views](region-views-v409.md)
+do not change the landmark catalogue.
+
 The v1.0.90 [northern coverage](north-city-v190.md) adds the exact finite Pankow–
 Prenzlauer Berg–Weißensee scope outside all older coverage. [Northern sites](north-sites-v190.md),
 [park details](park-sites-v190.md), [rail refinements](rail-stations-v190.md) and

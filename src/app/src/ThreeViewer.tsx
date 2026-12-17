@@ -112,7 +112,7 @@ import { interleaveStaticGeometry, interleaveStaticGeometrySteps } from "./inter
 import type { SurroundingCity, SurroundingNavigationTile, SurroundingPlaceFocusV383 } from "./SurroundingCity";
 import { preloadSurroundingManifest } from "./surroundingManifestTransport";
 import {loadStartupModuleV323} from "./startupModuleLoadingV323";
-import { createSurroundingCameraProbe, surroundingScopeGroundAt } from "./surroundingCityScope";
+import { createSurroundingCameraProbe, surroundingScopeGroundAt, regionalGroundV409 } from "./surroundingCityScope";
 import { prisonsMemorialsV209SolidAt } from "./prisonsMemorialsV209Navigation";
 import { volksbuehneV209SolidAt } from "./volksbuehneV209Navigation";
 import { westCivicSolidAtV210 } from "./westCivicNavigationV210";
@@ -2610,7 +2610,7 @@ function surroundingPedestrianExtension(runtime: Runtime) {
       if (addedGround !== null) return addedGround;
       const knownGround = surroundingScopeGroundAt(x, z, runtime.lightingMode === "minecraft");
       return knownGround === null
-        ? runtime.surroundingCity?.gardenGroundAtV330(x, z) ?? null
+        ? runtime.surroundingCity?.gardenGroundAtV330(x, z) ?? regionalGroundV409(x,z)
         : runtime.surroundingCity?.groundAt(x, z) ?? knownGround;
     },
     solidAt: (x: number, y: number, z: number, radius?: number) =>

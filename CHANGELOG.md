@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.289
+
+- Add [57 direct views](docs/region-views-v409.md), including the Old Market in Potsdam, Sanssouci and its terraces, Neues Palais, the Einsteinturm, the URANIA-Planetarium, Sacrow, Heiliger See and Kleinmachnow. Keep the 93-stop Berlin tour.
+- Extend mapped terrain to the Berliner Ring within the [new bounds](docs/region-v409.md). Preserve earlier parcels, including both existing owners of the Sacrow church. Add municipal building plans and vegetation, supplementary terrain for distant views and roads, fields, waterways and woods up to the ring.
+- Detail 14 Berlin localities and the route from Adlershof towards BER. Add mapped street fittings, roof planes, railway platforms and trees.
+- Share checked byte-range decoding across both regional map layers and support those ranges in the two local editions. Group the district visibility tests spatially, reuse intersection and selection storage, and skip repeated selection for a fully settled camera.
+
 ## 1.0.285
 
 - Keep sampling inside each mapped ground tile. Filter kerb edges and vary foliage, ground cover and paving continuously in world space. Reuse the same surface classifications with fewer passes through the source triangles.

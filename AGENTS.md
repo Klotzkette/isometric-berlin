@@ -616,6 +616,17 @@ A precise landmark list with coordinates lives in
 [`geo_data/regierungsviertel/landmarks.geojson`](geo_data/regierungsviertel/landmarks.geojson)
 and [`docs/bounds.md`](docs/bounds.md).
 
+### Step 10 — v409 · Potsdam, Kleinmachnow and the Berliner Ring
+
+The owner now expressly authorizes new mapped landscape and roads inside
+the A10, overriding the v200 route-only restriction for these features.
+Use the larger closed carriageway in the retained v347 data. Include both
+Potsdam and Kleinmachnow within their municipal limits and the requested
+Adlershof to BER corridor. Keep the existing detailed ground, all six modes,
+the 93-stop tour and the established live memory and publication limits.
+Document building and landscape estimates separately from mapped geometry.
+See [regional coverage](docs/region-v409.md).
+
 ## 4. Hard data / licensing rules — additive source fusion
 
 **Owner policy: additive data fusion.** Use all available permitted

@@ -1,3 +1,4 @@
+import regionalBoundary from "./data/regionalBoundaryV409.json";
 import { Vector3, type PerspectiveCamera } from "three";
 import { buildingDetailViewPoints } from "./buildingDetailStreaming";
 import { memorialParcelGroundV378 } from "./memorialParcelGroundV378";
@@ -57,10 +58,19 @@ export function surroundingScopeGroundAt(x: number, z: number, native = false): 
 }
 
 
+/** Existing terrain and the detailed core take precedence. The ring plus
+ * Potsdam uses the same walking datum while the exact local tile arrives. */
+export function regionalGroundV409(x: number,z: number): number | null {
+  const [west,north,east,south] = regionalBoundary.bounds;
+  if (x<west || z<north || x>east || z>south || surroundingPolygonContains(scope.core,x,z)) return null;
+  return surroundingPolygonContains(regionalBoundary,x,z) ? 3 : null;
+}
+
 /** A camera looking into the extension can request the regular district
  * stream while the first core GPU upload is still being parked. */
 export function cameraNeedsSurroundingGroundV379(x: number, z: number, native: boolean): boolean {
-  return !surroundingPolygonContains(scope.core, x, z) && surroundingScopeGroundAt(x,z,native) !== null;
+  return !surroundingPolygonContains(scope.core, x, z) &&
+    (surroundingScopeGroundAt(x,z,native) !== null || regionalGroundV409(x,z) !== null);
 }
 
 

@@ -1,3 +1,9 @@
+import { horizonHostsV409, attachHorizonV409 } from "./horizonIndexV409";
+import { orbitalHostsV409, attachOrbitalV409 } from "./orbitalIndexV409";
+import { potsdamBaseHostsV409, attachPotsdamBaseV409 } from "./potsdamBaseIndexV409";
+import { palacesHostsV409, attachPalacesV409 } from "./palacesIndexV409";
+import { scienceHostsV409, scienceExistingV409, attachScienceV409 } from "./scienceIndexV409";
+import { boroughsHostsV409, attachBoroughsV409 } from "./boroughsIndexV409";
 import { monumentHostsV406, attachMonumentV406 } from "./monumentIndexV406";
 import { civicHostsV406, attachCivicV406 } from "./institutionsV406";
 import { mobilityHostsV406, attachMobilityV406 } from "./mobilityV406";
@@ -21,12 +27,24 @@ const streets = new Set(streetIds);
 const landscape = new Set(tegelHostsV378.map(site => site.id));
 const waterwayHosts = Object.entries(waterwayIndex).map(([id,bounds]) => ({id, bounds: bounds as Host["bounds"]}));
 export const exteriorSitesV378: Host[] = [
+  ...horizonHostsV409, ...potsdamBaseHostsV409, ...orbitalHostsV409, ...palacesHostsV409,
   ...monumentHostsV406, ...mobilityHostsV406, ...tegelNatureHostsV406, ...civicHostsV406,
   ...wannseeHostsV405, ...marzahnHousingHostsV405,
   { id: "schulfarm-scharfenberg-v405", bounds: [-8712,-6559,-8148,-5557] },
-  ...kollwitzKiezHostsV381, ...berlinRegionsV380, { id: "charlottenburger-tor-v379", bounds: [-2872,505,-2600,630] }, ...zooWestHostsV379, ...tegelHostsV378, ...retailHostsV378, ...transportExteriorTilesV378, ...waterwayHosts];
+  ...kollwitzKiezHostsV381, ...berlinRegionsV380, { id: "charlottenburger-tor-v379", bounds: [-2872,505,-2600,630] }, ...zooWestHostsV379, ...tegelHostsV378, ...retailHostsV378, ...transportExteriorTilesV378, ...waterwayHosts,
+  ...scienceHostsV409, ...boroughsHostsV409,
+];
 
 export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal) {
+  // These owners have no historical recipes. Avoid the legacy tile lookups
+  // and do not enter a second builder after publishing the first.
+  if (id.startsWith("horizon409-")) return attachHorizonV409(entry,id,signal);
+  if (id.startsWith("orbit409-")) return attachOrbitalV409(entry,id,native,signal);
+  if (id.startsWith("pots409-")) return attachPotsdamBaseV409(entry,id,native,signal);
+  if (id.startsWith("palace409-")) return attachPalacesV409(entry,id,native,signal);
+  if (id.startsWith("science409-")) return attachScienceV409(entry,id,native,signal);
+  if (id.startsWith("borough409-")) return attachBoroughsV409(entry,id,native,signal);
+  if (scienceExistingV409.has(id)) await attachScienceV409(entry,id,native,signal);
   if (id.startsWith("monument406-")) await attachMonumentV406(entry,id,native,signal);
   if (id.startsWith("civic406-")) await attachCivicV406(entry,id,native,signal);
   if (id === "civic406--7_-11") {

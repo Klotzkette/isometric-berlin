@@ -1,3 +1,4 @@
+import { prepareSacrowTransferV409 } from "./palacesIndexV409";
 import { loadSurroundingDetailSourcesV362, type SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
 import { createSurroundingViewPlanV379 } from "./surroundingViewPlanV379";
 import { indexSurroundingFootprintV379 } from "./surroundingFootprintV379";
@@ -111,7 +112,11 @@ const siteDescriptors = exteriorSitesV378.map((site): SurroundingChunkDescriptor
 }));
 const siteExteriors = new Set(siteDescriptors);
 const detailOnlyDescriptors = new Set([...steelDescriptors, ...bankDescriptors, ...siteDescriptors]);
+// Region packets use the same zero-transfer descriptors as small landmark
+// refinements. Treat real terrain as ground during arrival and phone staging.
+const mapSurface = (id: string) => id.startsWith("pots409-") || id.startsWith("orbit409-");
 const baseViewTile = (tile: SurroundingChunkDescriptor): boolean =>
+  mapSurface(tile.id) || tile.id.startsWith("horizon409-") ||
   !tile.detailCompanionOf && !detailOnlyDescriptors.has(tile) && !exteriorDescriptorsV360.has(tile);
 
 const surveyedShellTileKeysV377 = new Set([
@@ -533,7 +538,10 @@ export async function createStreamedSurroundingCityChunkV255(
     checkAbort();
     if (zoo) ownership = { ...ownership, surveyedNativeShellsV378: minecraft, surveyedShellsV377: zoo };
   }
-  const entry = await createSurroundingCityChunkCooperatively(chunk, id, minecraft, schedule, ownership, sources?.geometry);
+  const sacrow = id === "outer187--37_19" || id === "outer187--38_19"
+    ? await prepareSacrowTransferV409(chunk,id,minecraft,schedule.signal) : undefined;
+  checkAbort();
+  const entry = await createSurroundingCityChunkCooperatively(sacrow?.chunk ?? chunk, id, minecraft, schedule, ownership, sources?.geometry);
   try {
     checkAbort();
     const attachFacade = (facade: Mesh) => {
@@ -576,6 +584,7 @@ export async function createStreamedSurroundingCityChunkV255(
     }
     if (tierpark && animals) tierpark.attachTierparkFiguresAndHouse(entry, chunk, id, minecraft, animals.animals);
     checkAbort();
+    sacrow?.attach(entry);
     annotatePlaygroundPacketV255(entry.root, id);
     return entry;
   } catch (error) {
@@ -656,6 +665,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   let resumePrefetchAt = -Infinity;
   const projection = new Matrix4(), matrix = new Matrix4(), frustum = new Frustum();
   const cameraPosition = new Vector3();
+  const settledProjection = new Matrix4(), settledView = new Matrix4();
   let selectView: ReturnType<typeof createSurroundingViewPlanV379> | undefined;
   let footprintAt: ReturnType<typeof indexSurroundingFootprintV379> | undefined;
   let manifest: SurroundingCityManifest | null = null;
@@ -1072,8 +1082,20 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       lastScan = -Infinity;
     }
     if (timestamp - lastScan < SURROUNDING_CITY_SCAN_MS) return;
+    const rescan = lastScan === -Infinity;
     lastScan = timestamp;
     options.camera.updateMatrixWorld();
+    // Live source gates above can evict synchronously. Skip only a fully
+    // resident, unchanged view after those gates have run. Movement, timers,
+    // interrupted work, retries and newly selected destinations always rescan.
+    const pivot = focus ?? (openingParcelOnly ? selectedPlace : undefined);
+    if (!rescan && !processing && !active && head === queue.length && !retiring.size &&
+        !earlyCamera && !failedAt.size && !missingOwners.size && desired.size === residents.size &&
+        (pivot?.x ?? cameraPosition.x) === lastFocusX && (pivot?.z ?? cameraPosition.z) === lastFocusZ &&
+        settledProjection.equals(options.camera.projectionMatrix) &&
+        settledView.equals(options.camera.matrixWorldInverse)) return;
+    settledProjection.copy(options.camera.projectionMatrix);
+    settledView.copy(options.camera.matrixWorldInverse);
     options.camera.getWorldPosition(cameraPosition);
     projection.copy(options.camera.projectionMatrix);
     projection.elements[0] /= 1.18;
@@ -1090,8 +1112,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     }
     hasScanned = true;
     desired.clear();
-    queue = []; head = 0;
-    const focusPoint = focus ?? (openingParcelOnly ? selectedPlace : undefined) ?? cameraPosition;
+    queue.length = 0; head = 0;
+    const focusPoint = pivot ?? cameraPosition;
     const jumped = (focusPoint.x - lastFocusX) ** 2 + (focusPoint.z - lastFocusZ) ** 2 >= jumpDistanceSquared;
     lastFocusX = focusPoint.x;
     lastFocusZ = focusPoint.z;
@@ -1198,7 +1220,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           }
           tilesById = new Map(manifest.chunks.map(tile => [tile.id, tile]));
           selectView = createSurroundingViewPlanV379(manifest.chunks,
-            tile => bankExteriors.has(tile) ? 24 : exteriorDescriptorsV360.has(tile) ? 7 : 410,
+            tile => tile.id.startsWith("horizon409-") ? 3 : tile.id.startsWith("orbit409-") ? 40 :
+              bankExteriors.has(tile) ? 24 : exteriorDescriptorsV360.has(tile) ? 7 : 410,
             tile => siteExteriors.has(tile),
             baseViewTile);
           refresh();
