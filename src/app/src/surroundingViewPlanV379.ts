@@ -46,7 +46,7 @@ function createGroundCoverageOrder() {
   const hits = new Uint16Array(tiles.length+horizonRows.length);
   const priority = new Uint32Array(6), scores = new Uint16Array(6);
   const worldFromClip = new Matrix4(), point = new Vector3();
-  return (camera: Camera, ordered: Tile[], shallow: boolean, wide: boolean) => {
+  return (camera: Camera, ordered: Tile[], shallow: boolean, wide: boolean, extend: boolean) => {
     hits.fill(0);
     worldFromClip.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     const m = worldFromClip.elements;
@@ -74,6 +74,7 @@ function createGroundCoverageOrder() {
           if (rows.charCodeAt(owner * 8 + maskRow) & mask) hits[owner]++;
         }
       }
+      if (!extend) continue;
       const rx = Math.floor(point.x / 4096) * 4096, rz = Math.floor(point.z / 4096) * 4096;
       const region = regions.get(rx)?.get(rz);
       if (region !== undefined) {
@@ -98,6 +99,7 @@ function createGroundCoverageOrder() {
       ordered.copyWithin(position + 1, position, best);
       ordered[position] = tile;
     }
+    if (!extend) return;
     // Interleave up to six high-coverage ground packets with ordinary detail.
     // Rank only already-admitted owners. The masks never decide visibility
     // or residency. Keep the unpromoted queue stable, including companions.
@@ -236,9 +238,13 @@ export function createSurroundingViewPlanV379(
     }
     for (const item of promoted) ordered.push(item.tile);
     for (let i = nearest; i < visible.length; i++) if (!promoted.has(visible[i])) ordered.push(visible[i].tile);
-    if (detailPhase && ordered.length > (shallow ? 8 : 10)) {
+    // Within a quarter of a district tile, nearby companion geometry can
+    // fill the foreground even across a tile boundary (Weinbergspark).
+    // Retain the original close-up order, including both shallow slots.
+    const extend = range >= 128;
+    if (detailPhase && (shallow || extend) && ordered.length > (shallow ? 8 : 10)) {
       orderGround ??= createGroundCoverageOrder();
-      orderGround(camera, ordered, shallow, wide);
+      orderGround(camera, ordered, shallow, wide, extend);
     }
     return ordered;
   };

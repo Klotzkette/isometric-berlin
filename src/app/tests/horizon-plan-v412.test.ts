@@ -56,6 +56,25 @@ test("a wide Berlin view requests real district ground and the distant landscape
   expect(new Set(after)).toEqual(new Set(before));
 });
 
+test("the Weinbergspark orbit keeps the adjacent playground and north facade in their original slots", () => {
+  const focus = new Vector3(2188,21.3,-1515);
+  for (const aspect of [1280/800,530/1150]) {
+    const camera = new PerspectiveCamera(47,aspect,.25,far);
+    for (let frame=0; frame<16; frame++) {
+      const a = .045*Math.sin(frame*Math.PI/8);
+      camera.position.set(focus.x+12*Math.cos(a)-15*Math.sin(a),28.5,
+        focus.z+15*Math.cos(a)+12*Math.sin(a));
+      camera.lookAt(focus);
+      const [before,after] = queues(camera,focus);
+      for (const id of ["northfront239-4_-4","play255-25-4_-4"]) {
+        expect(before).toContain(id);
+        expect(after.indexOf(id)).toBe(before.indexOf(id));
+      }
+      expect(after).toEqual(before);
+    }
+  }
+});
+
 test("raised and rolled mobile, desktop and orthographic cameras retain the same admitted packets and a fair near queue", () => {
   for (const camera of [new PerspectiveCamera(42,393/852,.25,far),new PerspectiveCamera(55,1.7,.25,far),
     new OrthographicCamera(-2300,2300,1750,-1750,.25,far)]) {
