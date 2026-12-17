@@ -604,7 +604,122 @@ def trade(use: str) -> int:
   return next((i for i, kinds in enumerate(groups, 1) if use in kinds), 0)
 
 
-def write_results(fixtures0: list, fronts: list, mall: list, regs: dict) -> None:
+def frontages(houses: tuple, fronts: list) -> list:
+  # Source nodes at Turmstr. 14, Birkenstr. 22, Rheinstr. 56, Bundesallee 87.
+  # The outer end points are clipped to 13 m either side of the shop anchor.
+  shells, core, _, (_, native) = houses
+  result = []
+  for family, node in enumerate((605618234, 12691114993, 7554171393, 3644067094)):
+    shop = next(r for r in fronts if r[1] == node)
+    for mode in range(2):
+      sx, sz, angle, width, _, _ = shop[3 + mode]
+      x, z, a = sx / 100, sz / 100, angle / 1e5
+      if family < 2:
+        faces = [e for _, edges in core for e in edges] if mode == 0 else native
+      else:
+        faces = [
+          e
+          for owner, edges in shells.items()
+          if owner.startswith("DEBE")
+          for e in edges[mode]
+        ]
+      eligible = []
+      for X, Z, A, W, Y, T in faces:
+        if math.hypot(X - x, Z - z) > 14 + W / 2 or math.cos(A - a) < 0.96:
+          continue
+        n = (X - x) * math.sin(A) + (Z - z) * math.cos(A)
+        u = (X - x) * math.cos(A) - (Z - z) * math.sin(A)
+        if abs(n) > 2.15:
+          continue
+        left, right = max(-13, u - W / 2), min(13, u + W / 2)
+        if right - left < 1.6:
+          continue
+        if not mode and family == 2 and n < -0.6 and u > 8 and W > 6:
+          continue  # recessed wall behind second bay
+        shift = (left + right) * 0.5 - u
+        edge = (X + shift * math.cos(A), Z - shift * math.sin(A), A, right - left, Y, T)
+        eligible.append(
+          [
+            11,
+            mode,
+            *pack(edge),
+            family,
+            round((-u - shift) * 100),
+            width if left < 0 < right and abs(n) < 0.02 else 0,
+          ]
+        )
+      assert sum(1 for r in eligible if r[-1]) == 1
+      result.extend(eligible)
+  return result
+
+
+def arrival() -> dict:
+  # The original school walls and roofs are copied losslessly in millimetres.
+  # Fold in every accepted paint correction, preserving native cell dimensions.
+  original = read(DATA / "steglitzV182Source.json")
+  native = read(DATA / "steglitzV182Native.json")
+  tones, panels = {}, {}
+  accents = [[], []]
+  for name in ("steglitzSchoolV250", "steglitzCourtyardV251", "steglitzWindowsV273"):
+    src = read(DATA / (name + ".json"))
+    tones.update(src["surfaceColors"])
+    panels.update(src["nativeColors"])
+    scale = 100 if "palette" in src else 1
+    for mode, key in enumerate(("boxes", "nativeRows")):
+      for r in src[key]:
+        clr = src["palette"][r[-1]] if scale == 100 else r[-1]
+        x, y, z, w, h, d = [v / scale for v in r[:6]]
+        x += src["origin"][0]
+        z += src["origin"][2]
+        # Retain glazing, long string courses, doors and small clock-gable panes.
+        if (
+          clr != 0x819A9B
+          and max(w, d) < 4
+          and not (abs(x + 3221.3) < 1.17 and abs(z - 6824) < 5.2)
+          and not (abs(x + 3200) < 1.6 and abs(z - 6825) < 2.4 and y < 11.5)
+        ):
+          continue
+        if max(w, d) > 45:
+          continue
+        yaw = 0 if mode else r[6] / (10000 if scale == 100 else 1)
+        accents[mode].append(
+          [round(v * 1000) for v in [x + 3200, y, z - 6800, w, h, d]]
+          + [round(yaw * 1e5), clr]
+        )
+  triangles = []
+  for i, surface in enumerate(original["surfaces"]):
+    if surface["owner"] != "DEBE06YYB0000AUq":
+      continue
+    for tri in surface["triangles"]:
+      triangles.append(
+        [
+          tones.get(i, surface["color"]),
+          *[round(v * 1000) for x, y, z in tri for v in [x + 3200, y, z - 6800]],
+        ]
+      )
+  cells = []
+  for i, (x, y, z, w, h, d, color) in enumerate(native["boxes"]):
+    if not (-3297 < x < -3197 and 6778 < z < 6857):
+      continue
+    cells.append(
+      [round(v * 2) for v in (x + 3200, y, z - 6800, w, h, d)] + [panels.get(i, color)]
+    )
+  assert len(cells) == 2614 and len(triangles) == 546
+  court = read(DATA / "steglitzCourtyardV251.json")
+  rods = [
+    [*r[:7], court["palette"][r[-1]]]
+    for r in court["rods"]
+    if abs(r[0] - 1870) < 60 or (r[1] > 1640 and abs(r[2] - 430) < 1290)
+  ]
+  return {
+    "drawn": encode([triangles, accents[0], rods]),
+    "native": encode([cells, accents[1]]),
+  }
+
+
+def write_results(
+  fixtures0: list, fronts: list, mall: list, regs: dict, houses: tuple
+) -> None:
   bins = collections.defaultdict(list)
   audit = []
 
@@ -640,6 +755,10 @@ def write_results(fixtures0: list, fronts: list, mall: list, regs: dict) -> None
       for r in pieces:
         bins["west410--7_13" if code == 8 else "west410--5_-1"].append([code, mode, *r])
   bins["west410--5_-1"].extend(aula())
+  for r in frontages(houses, fronts):
+    host = ["-3_-2", "-4_-3", "-6_10", "-7_10"][r[8]]
+    bins["west410-" + host].append(r)
+  (DATA / "westSchoolV410.json").write_bytes(compact(arrival()))
   index = {}
   for k, v in sorted(bins.items()):
     x, z = map(int, k[8:].split("_"))
@@ -676,7 +795,7 @@ def main() -> None:
   fronts, mall = closures(
     businesses(rows, region, roads), houses, roads, portals, region
   )
-  write_results(fixtures(rows, region, roads), fronts, mall, regs)
+  write_results(fixtures(rows, region, roads), fronts, mall, regs, houses)
 
 
 if __name__ == "__main__":

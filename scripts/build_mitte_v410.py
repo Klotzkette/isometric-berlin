@@ -6,6 +6,7 @@ import base64
 import gzip
 import json
 import math
+import struct
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -137,7 +138,7 @@ def courtyard() -> tuple[list, set]:
         kind = 6
       elif role == "continuous-window-ribbon":
         kind = 7
-      elif role == "glazing" and w > 1.3 and h > 2:
+      elif role == "glazing" and w > 0.7 and h > 2:
         kind = 8
       else:
         continue
@@ -271,5 +272,39 @@ def build() -> dict:
   return result
 
 
+def upper() -> dict:
+  """Encode the measured copper envelope for use ahead of the optional school layer."""
+  source = read(DATA / "schoolsCourtsV274.json")
+  raw = base64.b64decode(source["bmsUpperPositions"])
+  # Preserve the exact float coordinates and triangle order. Shared corners
+  # repeat often, so pack once with an index for each occurrence.
+  corners = list(struct.iter_unpack("<fff", raw))
+  keys = list(dict.fromkeys(corners))
+  idx = {key: i for i, key in enumerate(keys)}
+  assert len(keys) < 256
+  packed = b"".join(struct.pack("<fff", *key) for key in keys) + bytes(
+    idx[key] for key in corners
+  )
+  site = source["sites"][0]
+  assert site["key"] == "metropolitan"
+  cells = []
+  for r in site["nativeRows"]:
+    if r[3:6] == [2000] * 3 and source["palette"][r[6]] == source["bmsUpperColor"]:
+      assert all(i % 1000 == 0 for i in r[:3])
+      cells.extend(i // 1000 + 128 for i in r[:3])
+
+  def encode(raw: bytes) -> str:
+    return base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode()
+
+  return {
+    "origin": site["origin"],
+    "color": source["bmsUpperColor"],
+    "vertices": len(keys),
+    "drawn": encode(packed),
+    "native": encode(bytes(cells)),
+  }
+
+
 if __name__ == "__main__":
+  (DATA / "mitteCopperV410.json").write_text(json.dumps(upper(), indent=2) + "\n")
   OUT.write_text(json.dumps(build(), indent=2) + "\n")

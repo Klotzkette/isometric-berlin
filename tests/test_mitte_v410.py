@@ -34,7 +34,7 @@ def test_mitte_bodies_v410():
 
 def test_mitte_placement_v410():
   path = APP / "src/data/mitteV410.json"
-  assert path.stat().st_size < 16000
+  assert path.stat().st_size < 17000
   packets = json.loads(path.read_bytes())
   assert len(packets) == 5
   rows = []
@@ -57,3 +57,26 @@ def test_mitte_placement_v410():
         assert math.hypot(dx - u * tx, dz - u * tz) > 1.24
     if role == 1:
       assert shift > 0 and width == 1120 and width < 1300  # one copper seam interval
+
+
+def test_complete_upper_school_at_first_frame_v410():
+  import struct
+
+  data = APP / "src/data"
+  support = json.loads((data / "mitteCopperV410.json").read_bytes())
+  source = json.loads((data / "schoolsCourtsV274.json").read_bytes())
+  raw = gzip.decompress(base64.b64decode(support["drawn"]))
+  boundary = support["vertices"] * 12
+  positions = list(struct.iter_unpack("<fff", raw[:boundary]))
+  restored = b"".join(struct.pack("<fff", *positions[i]) for i in raw[boundary:])
+  assert restored == base64.b64decode(source["bmsUpperPositions"])
+  cells = gzip.decompress(base64.b64decode(support["native"]))
+  expected = [
+    tuple(r[:3])
+    for r in source["sites"][0]["nativeRows"]
+    if r[3:6] == [2000] * 3 and source["palette"][r[6]] == support["color"]
+  ]
+  assert len(expected) == 1052
+  assert [
+    tuple(1000 * (x - 128) for x in v) for v in struct.iter_unpack("BBB", cells)
+  ] == expected

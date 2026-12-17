@@ -34,7 +34,11 @@ quality. Existing facade and roof geometry remains in place.
   [brewery history](https://www.kulturbrauerei.de/gelaende/geschichte/).
 * Five previously bare western tenements get windows fitted to actual frontage
   segments in tile 6_-5, with a different layout on the cardinal surfaces.
-  Cornices and arch details use the retained v185 apertures. Sredzkistraße
+  Cornices and arch details use the retained v185 apertures. The Hagenauer
+  tile supplies inner frames, panes, mullions and sills for all 322 existing
+  bays as soon as the street appears. Their recessed positions keep the outer
+  v185 glazing visible when the rest of the city loads. This adds 97,888 bytes
+  of instance buffers to that tile without a second draw call. Sredzkistraße
   casings use the v252 measured face recipes on 36 drawn fronts and 55 native
   spans. Architectural trim, opening rhythms and finish are visual estimates.
   This is a geographically constrained illustration, not a measured facade survey.
@@ -45,7 +49,7 @@ quality. Existing facade and roof geometry remains in place.
 queries, hashes and sampled height differences. With NumPy and Shapely 2.1+
 installed, run `uv run python scripts/build_prenz_v410.py` from the repository
 root. The five runtime data files total less than 24 kB. Together the four
-groups allocate 569,552 bytes of geometry in drawn mode and 499,380 bytes in
+groups allocate 667,440 bytes of geometry in drawn mode and 597,268 bytes in
 native mode, measured by the existing attachment helper.
 
 Run `uv run pytest tests/test_prenz_v410.py` and, from `src/app`,

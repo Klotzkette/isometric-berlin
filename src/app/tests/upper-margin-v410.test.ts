@@ -1,3 +1,5 @@
+import { createDistrictFrameV410 } from "../src/districtFrameV410";
+import { riverViewsV410 } from "../src/riverViewsV410";
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Box3, Frustum, Matrix4, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
@@ -73,4 +75,51 @@ test("mobile, desktop, zoom and rolled views protect the visible envelope and bo
     }
   }
   expect(examined).toBeGreaterThan(1000);
+});
+
+test("a stopped renderer receives bounded background work, required destinations stay live", () => {
+  let draw: number | undefined;
+  const gate = createDistrictFrameV410(() => draw);
+  for (let i=0; i<128; i++) gate.add(1_000_000);
+  expect(gate.delay(false)).toBe(0);
+  draw = 42;
+  for (let i=0; i<32; i++) {
+    expect(gate.delay(false)).toBe(0);
+    gate.add(42);
+  }
+  expect(gate.delay(false)).toBe(16);
+  expect(gate.delay(true)).toBe(0);
+  expect(gate.delay(false)).toBe(80);
+  draw++;
+  expect(gate.delay(false)).toBe(0);
+  gate.add(6 * 1024 * 1024);
+  expect(gate.delay(false)).toBe(16);
+  draw++;
+  expect(gate.delay(false)).toBe(0);
+  draw=undefined;
+  expect(gate.delay(false)).toBe(0);
+});
+
+test("the field side of the Potsdam gate does not put Berlin on the horizon", () => {
+  const view = riverViewsV410["Luisenplatz Potsdam"];
+  const target = new Vector3(...view.target);
+  const lens = new PerspectiveCamera(view.fov, 1.6, .25, far);
+  function visible(position: Vector3) {
+    lens.position.copy(position);
+    lens.lookAt(target);
+    lens.updateMatrixWorld(true);
+    const proj = lens.projectionMatrix.clone();
+    proj.elements[0] /= 1.18;
+    proj.elements[5] /= 1.18;
+    const padded = new Frustum().setFromProjectionMatrix(proj.multiply(lens.matrixWorldInverse));
+    const select = createSurroundingViewPlanV379(manifest.chunks, () => 410, () => false, () => true);
+    const plan = select(lens,padded,position,target);
+    const skip = createUpperMarginV410()(lens,position,target,plan.length);
+    return plan.filter(tile=>!skip?.(tile.bounds)).length;
+  }
+  const earlier = visible(new Vector3(-22378,19,12758));
+  const now = visible(new Vector3(...view.position));
+  if (process.env.BERLIN_410_DIAGNOSTICS) console.log({earlier,now});
+  expect(earlier).toBeGreaterThan(1000);
+  expect(now).toBeLessThan(80);
 });

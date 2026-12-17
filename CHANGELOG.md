@@ -4,7 +4,7 @@
 
 - Refine Potsdam's Brandenburg Gate and Luisenplatz, the Barberini, the Landtag, Nikolaikirche and the Alte Fahrt waterfront. Retain the previous Potsdam links.
 - Add [neighbourhood views](docs/neighbourhood-views-v410.md) around Moabit, Friedenau and Steglitz, the schools and courtyards near Gipsdreieck, two Prenzlauer Berg streets and the Kulturbrauerei, Forster Straße and Görlitzer Park.
-- Request the relevant ground with the new detail. Defer distant speculative requests above the upper edge of the screen in long queues. The near field and the camera's full projection remain protected.
+- Request the relevant ground with the new detail. Defer distant speculative requests above the upper edge of the screen in long queues. The near field and the camera's full projection remain protected. Pause background decoding when the renderer stops drawing. Keep newly selected destinations responsive during the wait.
 
 ## 1.0.289
 

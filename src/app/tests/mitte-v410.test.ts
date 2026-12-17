@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { Box3, Group, InstancedMesh } from "three";
+import { berlinPlaceViewsV378 } from "../src/berlinPlaceViewsV378";
+import { sightSlug } from "../src/viewNavigation";
 import { disposeSurroundingCityRoot } from "../src/disposeSurroundingCityRootV323";
 import { attachMitteV410, mitteHostsV410 } from "../src/mitteIndexV410";
 import { mitteViewsV410 } from "../src/mitteViewsV410";
@@ -16,7 +18,10 @@ function empty(): SurroundingChunkGeometry {
 test("all seven views require district geometry and their own finish before reveal", () => {
   expect(Object.keys(mitteViewsV410)).toHaveLength(7);
   const owners = new Set<string>();
+  const slugs = Object.keys(berlinPlaceViewsV378).map(sightSlug);
   for (const [name, { target: [x,,z] }] of Object.entries(mitteViewsV410)) {
+    expect(berlinPlaceViewsV378[name]).toBe(mitteViewsV410[name]);
+    expect(slugs.filter(slug => slug === sightSlug(name))).toHaveLength(1);
     const ids = regionalPlaceOwnersV380.get(name)!;
     expect(ids).toHaveLength(2);
     expect(placesRequiringAllOwners.has(name)).toBeTrue();
@@ -58,7 +63,13 @@ for (const native of [false, true]) test("V410 Mitte geometry, offsets and dispo
     const group = entry.root.getObjectByName("Spandauer Vorstadt · " + id)!;
     group.userData.roles.forEach((value: number, i: number) => counts[i] += value);
     expect(entry.nav.buildings).toHaveLength(0);
-    expect(group.children).toHaveLength(1);
+    const roof = !native && id === "mitte410-bms";
+    expect(group.children).toHaveLength(roof ? 2 : 1);
+    if (roof) {
+      const geometry = (group.children[1] as InstancedMesh).geometry;
+      expect(geometry.index!.count).toBe(206*3);
+      expect(group.children[1].userData.dayMaterial.polygonOffset).toBeTrue();
+    }
     const mesh = group.children[0] as InstancedMesh;
     boxes += mesh.count;
     expect(mesh.isInstancedMesh).toBeTrue();
@@ -67,11 +78,11 @@ for (const native of [false, true]) test("V410 Mitte geometry, offsets and dispo
     expect(matrices.every(Number.isFinite)).toBeTrue();
     if (native) expect(matrices.every((n, i) => i % 16 !== 2 && i % 16 !== 8 || n === 0)).toBeTrue();
     let disposed = 0;
-    mesh.geometry.addEventListener("dispose", () => disposed++);
+    for (const child of group.children) (child as InstancedMesh).geometry.addEventListener("dispose", () => disposed++);
     disposeSurroundingCityRoot(entry.root);
-    expect(disposed).toBe(1);
+    expect(disposed).toBe(roof ? 2 : 1);
   }
-  expect(counts).toEqual([0,179,16,2,1,1,207,24,262,439,5,8,5,37,20,184]);
+  expect(counts).toEqual([0,179,16,2,1,1,207,24,522,439,5,8,5,37,20,184]);
   expect(peak).toBeLessThan(800_000);
   console.log({ native, boxes, peak, total });
 });

@@ -2357,6 +2357,8 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
   const pending = loadStartupModuleV323(()=>import("./SurroundingCity"),yieldStartupWork,()=>runtime.disposed||runtime.loadSignal.aborted).then(({ createSurroundingCity }) => {
   if (runtime.disposed || runtime.loadSignal.aborted) return;
   const city = createSurroundingCity({
+    presentedFrame: () => runtime.firstCityFrameRendered && runtime.presentationReady
+      ? runtime.renderer.info.render.frame : undefined,
     retireAfterJumpM: runtime.coarsePointer ? MOBILE_GPU_RESIDENCY_JUMP_METERS : undefined,
     earlyMobileCamera: runtime.coarsePointer && reason === "camera"
       ? () => runtime.firstUploadParkingV323?.pending === true : undefined,

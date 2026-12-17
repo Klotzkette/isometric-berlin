@@ -33,6 +33,13 @@ test("new shared links reach the measured cameras and registered geometry in bot
     for (const native of [false,true]) {
       const {pose,fov,landmarkName} = startupFlightView(name,native);
       expect(landmarkName).toBe(name);
+      const local = [riverViewsV410, westViewsV410, mitteViewsV410, prenzViewsV410, kreuzViewsV410]
+        .map(layer => layer[name]).find(Boolean);
+      if (local) {
+        expect(pose.target).toEqual(local.target);
+        expect(pose.position).toEqual(local.position);
+        expect(fov).toEqual(local.fov);
+      }
       expect([...pose.target, ...pose.position, fov].every(Number.isFinite)).toBeTrue();
       const [x,,z] = pose.target;
       const {required} = openingSiteOwnerV379(name,x,z);

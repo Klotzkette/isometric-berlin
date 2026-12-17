@@ -39,7 +39,7 @@ class Detail {
   }
 
   // Match existing V185 reveals and arched glazing in place, including the
-  // separate setback of the block version. No replacement panes on these walls.
+  // separate setback of the block version. Keep the outer details untouched.
   ornaments(brewery: boolean) {
     for (const f of north.faces) {
       if (f.kind !== (brewery ? "kulturbrauerei" : "hagenauer")) continue;
@@ -70,7 +70,16 @@ class Detail {
             for (const sign of [-1, 1]) wall(u + sign * .91, y - .11, .23, .13, .33, .19, 0xa96443);
             if (!level) wall(u, high - .95, .41, .32, .25, .36, 0xb57651);
           } else {
-            wall(u, y + h * .21, 1.64, .07, .42, .08, 0xebe6d3);
+            // The local tile can open well before the northern landmark batch.
+            // Recessed inner glazing and casements occupy its exact V185 bays.
+            // Their outer planes stay behind the later frame (.26), pane (.35),
+            // mullion (.42) and sill (.49), also with the cardinal offset.
+            const w = Math.min(1.65, pitch * .48);
+            wall(u, y, w + .22, h + .20, .09, .12, 0xd9d0ba);
+            wall(u, y, w, h, .19, .06, 0x748e90);
+            wall(u, y, .075, h, .255, .055, 0xd4d6c9);
+            wall(u, y - h / 2 - .1, w + .34, .12, .195, .23, 0xd9d0ba);
+            wall(u, y + h * .21, w - .01, .07, .42, .08, 0xebe6d3);
             wall(u, y + h / 2 + .17, 2.04, .16, .26, .21, shade);
             wall(u, y + h / 2 + .29, 2.22, .13, .34, .29, tint);
             if (level === 1 || level === 2) {

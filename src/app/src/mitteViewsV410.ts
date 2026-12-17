@@ -6,7 +6,7 @@ export const mitteViewsV410: Record<string, View> = {};
 
 const sites: [string, string, XYZ, XYZ, number][] = [
   ["Berlin Metropolitan School", "bms", [1284, 17, -878], [1342, 55, -830], 54],
-  ["Kastanienbaum-Grundschule", "school", [2079.8, 10.1, -817.1], [2071, 15, -799], 53],
+  ["Kastanienbaum-Grundschule · Gipsstraße 23a", "school", [2079.8, 10.1, -817.1], [2071, 15, -799], 53],
   ["Kastanienbaum-Grundschule · Hof", "school", [2080.25, 22.1, -856.1], [2084, 27, -846.1], 48],
   ["Gipsdreieck", "gips", [1968, 6, -895], [1945, 76, -837], 58],
   ["be smart academy · Alte Seifenfabrik", "soap", [1954.7, 13.7, -1119.65], [1950, 16, -1139], 55],

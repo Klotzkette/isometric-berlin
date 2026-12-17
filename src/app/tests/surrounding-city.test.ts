@@ -971,3 +971,35 @@ test("an off-screen owner straddling the selected place follows its style and re
     expect(city.residentChunkCount).toBe(0);
   } finally { city.dispose(); }
 });
+
+test("paused GPU holds the same queue, prioritises a changed destination and resumes after a draw", async () => {
+  const layer = manifest();
+  const first = layer.chunks[0];
+  layer.chunks = Array.from({length: 48}, (_, i) => ({
+    ...first, id: "batch-"+i,
+    drawn: {...first.drawn, url:i+".json"}, minecraft: {...first.minecraft, url:"m"+i+".json"},
+  }));
+  let frame = 710;
+  const attached = new Set<string>();
+  const city = createSurroundingCity({
+    manifestUrl: new URL("https://example.test/manifest.json"), camera: camera(),
+    presentedFrame: () => frame,
+    onSurfaceResident: (id, yes) => { if (yes) attached.add(id); },
+    fetch: (async (input: URL | RequestInfo) =>
+      response(String(input).endsWith("manifest.json") ? layer : sample())) as typeof fetch,
+  });
+  try {
+    await city.ready;
+    await until(() => city.residentChunkCount === 32);
+    await new Promise(resolve => setTimeout(resolve, 125));
+    expect(city.residentChunkCount).toBe(32);
+    expect(city.pending).toBeTrue();
+    const next = layer.chunks.find(({id}) => !attached.has(id))!;
+    city.setPlaceFocusV383({ x:256, z:256, required:[next.id] });
+    await until(() => attached.has(next.id));
+    expect(city.residentChunkCount).toBe(33);
+    frame++;
+    await until(() => !city.pending);
+    expect(city.residentChunkCount).toBe(48);
+  } finally { city.dispose(); }
+});

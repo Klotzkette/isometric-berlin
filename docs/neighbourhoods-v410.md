@@ -22,6 +22,10 @@ In a long perspective queue the old upper margin could extend beyond the horizon
 
 At Heiliger See with the 16∶10 desktop camera, 856 of 1,037 candidate districts lie beyond this padded upper plane. Their Drawn file sizes total 52,715,765 of the original 61,703,455 candidate bytes. This is potential work avoided in one selection. Existing caching, budgets and prioritisation could already prevent some transfers. It gives no frame rate or device memory guarantee.
 
+The Luisenplatz view looks down across the fountain and gate. In the first trial its very low angle admitted 3,036 older Berlin district candidates beyond Potsdam. The steeper view admits none of that older Berlin set. The local plaza, Potsdam city surface, gate and regional horizon are separate. The standard view from the other side of the gate is unchanged.
+
+If a frame stalls, district decoding previously ran independently for hundreds of packets. After the first city draw, the queue now checks the renderer frame number. After 32 packets or 6 MiB of new geometry, the pump waits for another draw before starting another ordinary packet. A single packet can cross the threshold. A newly requested destination can pass the gate. The wait is cancellable and the queue is checked again after each yield. This bounds new work between frames without applying a new limit to already visible buildings.
+
 ## Reproduction
 
 From `src/app`, run `BERLIN_410_DIAGNOSTICS=1 bun test tests/upper-margin-v410.test.ts` to reproduce the figures and the sweep of 90 camera configurations. The test compares the guard with a separate Three.js frustum. Run `bun test --isolate --max-concurrency 1 tests/*410*.test.ts` for the geometry, source and link checks. The destination tests resolve all links, check the owning districts and test the supplementary detail groups against phone and desktop lenses in both families. Intersection alone cannot establish that a facade is unobstructed.

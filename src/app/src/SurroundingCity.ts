@@ -1,6 +1,7 @@
 import { prepareSacrowTransferV409 } from "./palacesIndexV409";
 import { loadSurroundingDetailSourcesV362, type SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
 import { createSurroundingViewPlanV379 } from "./surroundingViewPlanV379";
+import { createDistrictFrameV410 } from "./districtFrameV410";
 import { createUpperMarginV410 } from "./upperMarginV410";
 import { indexSurroundingFootprintV379 } from "./surroundingFootprintV379";
 import { landwehrDeckFloorV378 } from "./waterwayFloorsV378";
@@ -133,6 +134,8 @@ export type SurroundingNavigationTile = {
   nav: SurroundingNavigation;
 };
 export type SurroundingCityOptions = {
+  /** Optional render clock. Startup stays independent until the first city draw. */
+  presentedFrame?: () => number | undefined;
   steelRailBridgesV369?: boolean;
   waterwayBanksV370?: boolean;
   allotmentDetailsV360?: boolean;
@@ -668,6 +671,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   const cameraPosition = new Vector3();
   const settledProjection = new Matrix4(), settledView = new Matrix4();
   const upperMargin = createUpperMarginV410();
+  const frameBudget = options.presentedFrame && createDistrictFrameV410(options.presentedFrame);
   let selectView: ReturnType<typeof createSurroundingViewPlanV379> | undefined;
   let footprintAt: ReturnType<typeof indexSurroundingFootprintV379> | undefined;
   let manifest: SurroundingCityManifest | null = null;
@@ -776,6 +780,15 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     processing = true;
     try {
       while (!disposed && activeView() && head < queue.length) {
+        // Slow GPU or suspended animation. Keep the queue live and avoid
+        // capturing a descriptor across the wait. Disposal cancels the timer.
+        if (frameBudget) {
+          const wait = frameBudget.delay(missingOwners.has(queue[head].id));
+          if (wait) {
+            if (!await retryDelay(wait, controller.signal)) return;
+            continue;
+          }
+        }
         const descriptor = queue[head++];
         if (residents.has(descriptor.id) || !desired.has(descriptor.id)) continue;
         if (now() - (failedAt.get(descriptor.id) ?? -Infinity) < 30_000) continue;
@@ -926,6 +939,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           if (disposed || !activeView() || task.signal.aborted || familyRevision !== revision || !desired.has(descriptor.id) || (southAdmissionChanged()||admissionChangedV298()||westAdmissionChangedV302()||neukoellnChangedV305()||northChangedV309()||treptowChangedV317()||officesChangedV322()||wilhelmChangedV324()||wilhelmStreetChangedV325()||southwestChangedV326())) { release(entry.root); unpublished = null; continue; }
           residents.set(descriptor.id, { ...entry, descriptor, lastWanted: now(), southOwnersReadyV294:southOwnersReady,littenReadyV297,wallReadyV298,westReadyV302,neukoellnReadyV305,northCandidateV309,northReadyV309,treptowCandidateV317,treptowReadyV317,governmentCandidateV321,governmentReadyV321,universitiesCandidateV322,universitiesReadyV322,wilhelmCandidateV324,wilhelmReadyV324,wilhelmStreetCandidateV325,wilhelmStreetReadyV325,southwestCandidateV326,southwestReadyV326 });
           const published = residents.get(descriptor.id)!;
+          frameBudget?.add(entry.geometryBytes);
           if (northCandidateV309 || treptowCandidateV317 || southwestCandidateV326 || governmentCandidateV321 ||
               universitiesCandidateV322 || wilhelmCandidateV324 || wilhelmStreetCandidateV325 ||
               descriptor.id === "ring182-7_8" || descriptor.id === "ring182-8_8") {

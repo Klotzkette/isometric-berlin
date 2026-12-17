@@ -103,3 +103,78 @@ def test_schloss_strassen_center_walls_still_exist():
       )
       found += 1
     assert found == (83 if mode else 21)
+
+
+def test_school_arrival_preserves_every_wall_and_occupied_cell():
+  source = DATA / "westSchoolV410.json"
+  assert source.stat().st_size < 45_000
+  arrivals = {
+    k: json.loads(gzip.decompress(base64.b64decode(v)))
+    for k, v in json.loads(source.read_bytes()).items()
+  }
+  drawn, accents, rods = arrivals["drawn"]
+  cells, panels = arrivals["native"]
+  assert [len(v) for v in (drawn, accents, rods, cells, panels)] == [
+    546,
+    727,
+    328,
+    2614,
+    1011,
+  ]
+  assert all(r[6] > 0 and r[:3] != r[3:6] for r in rods)
+  for layer in (accents, panels):
+    assert all(min(r[3:6]) > 0 for r in layer)
+  paint, block = {}, {}
+  for suffix in ("SchoolV250", "CourtyardV251", "WindowsV273"):
+    layer = json.loads((DATA / f"steglitz{suffix}.json").read_bytes())
+    paint.update(layer["surfaceColors"])
+    block.update(layer["nativeColors"])
+  sheets = json.loads((DATA / "steglitzV182Source.json").read_bytes())["surfaces"]
+  assert drawn == [
+    [
+      paint.get(i, surface["color"]),
+      *[round(1000 * v) for x, y, z in tri for v in (x + 3200, y, z - 6800)],
+    ]
+    for i, surface in enumerate(sheets)
+    if surface["owner"] == "DEBE06YYB0000AUq"
+    for tri in surface["triangles"]
+  ]
+  old = json.loads((DATA / "steglitzV182Native.json").read_bytes())["boxes"]
+  assert cells == [
+    [round(2 * v) for v in (x + 3200, y, z - 6800, w, h, d)] + [block.get(i, colour)]
+    for i, (x, y, z, w, h, d, colour) in enumerate(old)
+    if i >= 25632
+  ]
+
+
+def test_shop_skins_meet_their_specific_awning():
+  fronts = [r for rows in PACKETS.values() for r in rows if r[0] == 11]
+  assert collections.Counter(r[1] for r in fronts) == {0: 10, 1: 28}
+  for site, (host, node) in enumerate(
+    zip(
+      ("-3_-2", "-4_-3", "-6_10", "-7_10"),
+      (605618234, 12691114993, 7554171393, 3644067094),
+    )
+  ):
+    owner = f"west410-{host}"
+    rows = PACKETS[owner]
+    awning_id = [
+      e[3].split("/")[1]
+      for e in json.loads((ROOT / "docs/west-v410.json").read_bytes())["entries"]
+      if e[0] == owner and e[2] == "canopy"
+    ]
+    shop = [r for r in rows if r[0] == 6][awning_id.index(str(node))]
+    for mode in (0, 1):
+      main = [r for r in rows if r[0] == 11 and r[1] == mode and r[8] == site and r[-1]]
+      assert len(main) == 1
+      _, _, x, z, a, w, y, t, _, offset, span = main[0]
+      start = 2 + mode * 6
+      px, pz, angle, width, base, top = shop[start : start + 6]
+      assert abs(offset) + span * 0.5 <= w * 0.5
+      assert (a, span, y, t) == (angle, width, base, top)
+      assert (
+        math.hypot(
+          x + offset * math.cos(a / 1e5) - px, z - offset * math.sin(a / 1e5) - pz
+        )
+        < 2
+      )

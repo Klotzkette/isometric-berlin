@@ -1,5 +1,5 @@
 import { expect,test } from "bun:test";
-import { Box3, Group, InstancedMesh } from "three";
+import { Box3, Group, InstancedMesh, Mesh } from "three";
 import { attachWestV410,westHostsV410 } from "../src/westIndexV410";
 import { westViewsV410 } from "../src/westViewsV410";
 import { regionalPlaceOwnersV380, placesRequiringAllOwners } from "../src/openingSiteOwnerV379";
@@ -39,7 +39,7 @@ test("cancelled and unrelated requests leave the world intact",async()=>{
 
 for (const native of [false,true]) test("all V410 Berlin street tiles are bounded, finite and disposable "+(native?"native":"drawn"),async()=>{
   let peak=0,total=0;
-  const counts=Array(11).fill(0);
+  const counts=Array(12).fill(0);
   const ctrl=new AbortController();
   for (const {id,bounds:[x0,z0,x1,z1]} of westHostsV410) {
     const entry=empty();
@@ -52,13 +52,28 @@ for (const native of [false,true]) test("all V410 Berlin street tiles are bounde
     peak=Math.max(peak,entry.geometryBytes);
     total+=entry.geometryBytes;
     const group=entry.root.getObjectByName(id)!;
-    expect(group.children.length).toBeLessThanOrEqual(native ? 1 : 2);
+    const school=id==="west410--7_13";
+    const arrival=group.children.filter(c=>c.userData.westSchoolV410);
+    expect(arrival).toHaveLength(school ? (native ? 1 : 2) : 0);
+    expect(group.children.length-arrival.length).toBeLessThanOrEqual(native ? 1 : 2);
     group.userData.counts.forEach((value:number,i:number)=>counts[i]+=value);
     expect(new Set(entry.nav.buildings.map(b=>b.sourceId)).size).toBe(entry.nav.buildings.length);
     expect(entry.nav.ground).toHaveLength(0);
     expect(entry.nav.buildings.length).toBe(group.userData.counts.slice(0,6).reduce((a:number,b:number)=>a+b,0));
     let disposed=0;
     for(const child of group.children) {
+      if(child.userData.westSchoolV410){
+        expect(child.userData.dayMaterial.polygonOffsetUnits).toBeGreaterThan(0);
+        expect(child.userData.nightMaterial.polygonOffsetUnits).toBeGreaterThan(0);
+        if(!(child instanceof InstancedMesh)){
+          expect(native).toBeFalse();
+          const geometry=(child as Mesh).geometry;
+          expect(geometry.attributes.position.count).toBe(546*3);
+          expect(geometry.attributes.position.array.every(Number.isFinite)).toBeTrue();
+          geometry.addEventListener("dispose",()=>disposed++);
+          continue;
+        }
+      }
       expect(child instanceof InstancedMesh).toBeTrue();
       const mesh=child as InstancedMesh;
       mesh.geometry.addEventListener("dispose",()=>disposed++);
@@ -71,7 +86,7 @@ for (const native of [false,true]) test("all V410 Berlin street tiles are bounde
     disposeSurroundingCityRoot(entry.root);
     expect(disposed).toBe(parts);
   }
-  expect(counts).toEqual([149,525,172,20,28,36,301,native?83:21,224,native?853:246,native?26:4]);
-  expect(peak).toBeLessThan(400*1024);
+  expect(counts).toEqual([149,525,172,20,28,36,301,native?83:21,224,native?853:246,native?26:4,native?28:10]);
+  expect(peak).toBeLessThan(680*1024);
   console.log({native,counts,peak,total});
 },60000);

@@ -30,6 +30,11 @@ buildings separately from the viewer payload.
   awning. Of these, 245 carry a hanging trade symbol such as a cup, spectacles
   or a barber pole. The geometric fit checks the two building styles separately,
   excludes mapped door positions and avoids overlap among neighbouring awnings.
+  The four street views include fitted display windows, shop doors, cornices
+  and upper-storey bays across ten Drawn and 28 Native wall runs. The scenes
+  use the mapped shop categories at Turmstraße 14 and Rheinstraße 56 (salons),
+  Birkenstraße 22 (groceries) and Bundesallee 87 (shoes). Displays, window
+  divisions, materials and paving are architectural interpretations.
 
 ## Extent and accuracy
 
@@ -62,12 +67,23 @@ establish each shop's current operation or the exact appearance of its facade.
 
 ## Delivery and checks
 
-The 51 tiles share 37,049 bytes of compressed recipes including Base64 and
+The 51 tiles share 37,597 bytes of compressed recipes including Base64 and
 JSON framing. The separate index occupies 2,020 bytes. Only the requested tile
-is decompressed. The observed largest geometry allocation per tile was 375,772
-bytes in Drawn and 356,780 bytes in Native, excluding JS and driver overhead.
-Each tile has at most two instanced batches in Drawn and one in Native. Ground
-ownership, existing budgets and disposal use the normal district stream.
+is decompressed. The observed largest geometry allocation per tile was 515,568
+bytes in Drawn and 632,928 bytes in Native, excluding JS and driver overhead.
+Each streetscape has at most two instanced batches in Drawn and one in Native.
+Ground ownership, existing budgets and disposal use the normal district stream.
+
+Only the Steglitz school tile loads an additional 40,676-byte compressed file.
+This lets the panes and doors arrive together with the underlying building
+even when the full landmark collection takes longer to arrive. The Drawn
+packet adds one mesh for the original 546 school wall and roof triangles and
+one batch for the main panes, clock gable, hands, arches and door details.
+The Native packet uses one batch for all 2,614 original block runs and
+selected glazing and joinery. The original source coordinates and the v250,
+v251 and v273 paint corrections are retained. The depth offset applies only
+to the early geometry, giving final landmark details priority. The school
+tile does not create another collision surface.
 
 To regenerate, save the ALKIS WFS response linked above as `alkis.geojson` in
 a scratch directory. The generator verifies the feature list and PBF hashes

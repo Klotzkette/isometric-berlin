@@ -29,7 +29,7 @@ These 28 new and four returning views are separate from the 93 stops on the orig
 ## Mitte
 
 - [Berlin Metropolitan School](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=berlin-metropolitan-school)
-- [Kastanienbaum-Grundschule](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=kastanienbaum-grundschule)
+- [Kastanienbaum-Grundschule · Gipsstraße 23a](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=kastanienbaum-grundschule-gipsstrasse-23a)
 - [Kastanienbaum-Grundschule · Hof](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=kastanienbaum-grundschule-hof)
 - [Gipsdreieck](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=gipsdreieck)
 - [be smart academy · Alte Seifenfabrik](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=be-smart-academy-alte-seifenfabrik)

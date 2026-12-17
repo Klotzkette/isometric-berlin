@@ -8,7 +8,10 @@ export const westHostsV410 = Object.entries(index).map(([id, bounds]) =>
 export async function attachWestV410(entry:SurroundingChunkGeometry,id:string,native:boolean,signal:AbortSignal) {
   if (!Object.hasOwn(index,id)) return;
   signal.throwIfAborted();
-  const { buildWestV410 } = await import("./WestV410");
+  const [{buildWestV410}, school] = await Promise.all([
+    import("./WestV410"),
+    id === "west410--7_13" ? import("./data/westSchoolV410.json") : undefined,
+  ]);
   signal.throwIfAborted();
-  buildWestV410(entry,id,native);
+  buildWestV410(entry,id,native,school?.default[native ? "native" : "drawn"]);
 }

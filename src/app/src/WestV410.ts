@@ -1,4 +1,4 @@
-import { Group, CylinderGeometry, Uint8BufferAttribute } from "three";
+import { Matrix4, Vector3, Quaternion, BufferGeometry, BufferAttribute, Mesh, Color, MeshBasicMaterial, MeshStandardMaterial, DoubleSide, Group, CylinderGeometry, Uint8BufferAttribute } from "three";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import packed from "./data/westPacketsV410.json";
 import { decodeBase64Bytes } from "./decodeBase64Bytes";
@@ -259,6 +259,213 @@ function aula(f:Frame,width:number,height:number){
   }
 }
 
+// The four direct views have individual front runs, clipped at every
+// vertical change of the source walls. Distances are local to each run.
+function streetFront(f:Frame,width:number,height:number,family:number,shop:number,opening:number) {
+  const fascia=[0x476058,0x77563d,0x775044,0x355360][family];
+  const render=[0xd4b996,0xd7d4be,0xe2d6be,0xcac9be][family];
+  const trim=[0xf1dfbf,0xeae5d7,0xf3ebd7,0xe0e2d9][family];
+  const shadow=[0x907363,0x8e897e,0x9b8973,0x859191][family];
+  const w=width-.027;
+  const left=-w/2,right=w/2;
+  const floorCount=Math.max(1,Math.round((height-4.1)/(family===2?3.9:3.34)));
+  const step=(height-4.28)/floorCount;
+  const seed=Math.floor(Math.abs(shop)*11);
+  const pane=[0x4e6977,0x65818a,0x52717b,0x7b939b,0x4e6570,0x556b70];
+  // Render and cornice are shallow enough to leave existing relief legible.
+  f(0,height/2,.016,w,height-.08,.067,render);
+  f(0,height-.15,.106,w,.24,.31,trim);
+  f(0,height-.353,.072,w,.16,.149,shadow);
+  f(0,3.98,.16,w,.162,.384,trim);
+  f(0,3.812,.111,w,.16,.22,shadow);
+  f(0,3.696,.146,w,.095,.34,trim);
+  const columns=Math.max(1,Math.round(w/[3.01,3.55,2.52,3.72][family]));
+  const stride=w/columns;
+  for(let j=0;j<floorCount;j++){
+    const y=4.02+step*(j+.5);
+    const h=Math.min(family===3?1.88:2.26,step*.632);
+    const modern=family===1 || family===3;
+    if(family!==1)f(0,y-h*.5-.19,.065,w,.085,.135,shadow);
+    if(family===2 || (j===0 && family===0))f(0,y-h*.5-.086,.131,w,.095,.26,trim);
+    for(let i=0;i<columns;i++){
+      const u=left+stride*(i+.5);
+      const n=(seed+i*3+j*11)%23;
+      const span=Math.min(stride*(modern ? .762 : .603),modern?2.45:1.55);
+      f(u,y,.08,span+.18,h+.17,.115,shadow);
+      f(u,y,.148,span,h,.067,pane[n%pane.length]);
+      for(const sign of [-1,1]){
+        f(u+sign*(span/2+.033),y,.156,.085,h+.175,.154,trim);
+        f(u+sign*(span*.5-.075),y,.185,.049,h,.067,0xd5cdb9);
+      }
+      f(u,y-h*.5-.027,.2,span+.29,.121,.421,trim);
+      f(u,y+h*.5+.036,.165,span+.21,.133,.188,trim);
+      if(!modern){
+        f(u,y+h*.5+.149,.198,span+.39,.119,.312,trim);
+        if(family===2 || j===0)f(u,y+h*.5+.195,.245,.31,.248,.278,0xc8b89e);
+      }
+      if(n%4===0){
+        f(u,y+h*.278,.189,span-.08,h*.42,.019,0xbaa98c);
+        f(u,y+h*.063,.197,span-.08,.044,.019,0x866d51);
+      }
+      if(n%3===0) f(u-span*.344,y,.19,span*.181,h-.086,.014,0x92a6a4);
+      const sashes=span>1.91 ? 3:2;
+      for(let k=1;k<sashes;k++)f(u+span*(k/sashes-.5),y,.215,.062,h,.074,trim);
+      f(u,y+h*.207,.219,span,.067,.071,trim);
+      if((family===0 || family===2) && n%5===1){
+        f(u,y-h*.5+.165,.337,span*.78,.215,.29,0x864e3b);
+        for(let k=-2;k<=2;k++)
+          f(u+k*span*.15,y-h*.5+.342,.357,span*.175,.201+(k%2)*.078,.25,k%2 ? 0x607047:0x475f36);
+      }
+    }
+  }
+
+  function display(a:number,b:number,main:boolean) {
+    const length=b-a;
+    if(length<.47)return;
+    const u=(a+b)*.5;
+    const bays=Math.max(1,Math.round(length/(main?1.24:2.42)));
+    const pitch=length/bays;
+    const door=main ? Math.min(bays-1,1):Math.floor(bays*.64);
+    f(u,1.81,.081,length-.03,3.68,.112,main?fascia:shadow);
+    f(u,3.33,.176,length-.07,.496,.14,main?fascia:trim);
+    f(u,3.037,.198,length-.06,.063,.17,0xab9d80);
+    f(u,.098,.156,length-.046,.267,.196,0x656765);
+    for(let j=0;j<bays;j++){
+      const v=a+pitch*(j+.5);
+      const isDoor=door===j && pitch<2.77;
+      const span=pitch-.145;
+      f(v,1.555,.151,span,2.842,.105,main?0x36505a:0x4a626b);
+      f(v,2.704,.21,span,.455,.027,pane[(seed+j)%6]);
+      f(v,2.421,.245,span,.083,.162,main?fascia:iron);
+      f(v-pitch/2+.068,1.556,.23,.123,2.96,.171,main?fascia:trim);
+      f(v+span*.367,1.357,.211,span*.088,1.965,.019,0x819d9d);
+      if(isDoor){
+        f(v,1.12,.242,span*.96,.056,.075,0xab9771);
+        f(v+span*.287,1.272,.291,.051,.572,.124,0xd2ba85);
+        f(v,.293,.246,span,.266,.066,fascia);
+        f(v-.056,1.735,.214,.298,.172,.051,enamel);
+      }else{
+        f(v,.39,.244,span,.436,.087,fascia);
+        f(v,.632,.271,span,.071,.202,0xbaa98e);
+        if(!main){
+          f(v,1.595,.243,.064,1.956,.109,iron);
+          continue;
+        }
+        f(v,2.31,.23,span*.7,.044,.086,0xd9bf8e);
+        // Fitted display contents follow the actual enterprise type.
+        if(family===0 || family===2) {
+          f(v,1.486,.22,span*.54,.967,.019,0x9b7f5f);
+          f(v,1.486,.24,span*.468,.886,.026,0x718992);
+          f(v,.965,.274,span*.79,.104,.131,0xc3ac8b);
+          for(let k=-1;k<=1;k++){
+            f(v+k*.136,1.097,.293,.075,.195,.065,[0x9e7052,0xe4cfa6,0x99b3ae][k+1]);
+          }
+        }else{
+          for(let k=0;k<3;k++){
+            f(v,.841+k*.467,.248,span*.877,.076,.147,0xae8755);
+            if(family===1){
+              for(let s=-2;s<=2;s++)
+                f(v+s*.163,.974+k*.467,.273,.137,.171,.09,[0xb65932,0xd5ae46,0x78914d][k]);
+            }else{
+              f(v,.943+k*.467,.27,.39,.11,.08,k===1?enamel:iron);
+              f(v-.104,1.023+k*.467,.27,.179,.119,.08,k===1?enamel:iron);
+            }
+          }
+        }
+      }
+    }
+    for(const s of [-1,1]) {
+      f(u+s*(length*.5-.043),1.85,.22,.11,3.65,.23,main?fascia:trim);
+      f(u+s*(length*.5-.047),.379,.246,.14,.686,.251,shadow);
+    }
+  }
+  if(opening){
+    display(left,shop-opening/2,false);
+    display(shop-opening/2,shop+opening/2,true);
+    display(shop+opening/2,right,false);
+  }else display(left,right,false);
+  if(family<2){
+    // Close the frontage to the footway inside the first three metres.
+    f(0,.01,1.61,w,.09,3.22,0xc8c0af);
+    for(let j=0;j<3;j++)f(0,.061,.335+j*1.04,w,.02,.055,0x9d978c);
+    const paving=Math.max(1,Math.round(w/1.53));
+    for(let i=0;i<paving;i++){
+      for(let j=0;j<2;j++)
+        f(left+(i+.29+j*.5)*w/paving,.061,.847+j*1.04,.024,.021,.976,0xb0a899);
+    }
+  }
+}
+
+// Reuse the exact photographed-school model's occupied surfaces, including
+// the previous paint corrections. Offset just the depth buffer away from
+// the viewer so the full landmark, when resident, has priority at every pixel.
+function schoolArrival(group:Group, native:boolean, encoded:string) {
+  const [shell,details,rods=[]]:number[][][]=JSON.parse(new TextDecoder().decode(gunzipSync(decodeBase64Bytes(encoded))));
+  const rows:number[][]=[];
+  const enrol=(mesh:Mesh)=>{
+    for(const material of [mesh.userData.dayMaterial,mesh.userData.nightMaterial]) {
+      material.polygonOffset=true;
+      material.polygonOffsetFactor=1;
+      material.polygonOffsetUnits=6;
+    }
+    mesh.name=native?"Steglitz · Schulblöcke":"Steglitz · Schulhof";
+    mesh.userData.westSchoolV410=true;
+    group.add(mesh);
+  };
+  if(native) {
+    for(const [x,y,z,w,h,d,c] of shell)rows.push([x/2-3200,y/2,z/2+6800,w/2,h/2,d/2,c]);
+  }else{
+    const positions=new Float32Array(shell.length*9),colors=new Float32Array(shell.length*9),ink=new Color();
+    let i=0;
+    for(const tri of shell) {
+      ink.setHex(tri[0]);
+      for(let j=1;j<=7;j+=3) {
+        ink.toArray(colors,i);
+        positions[i++]=tri[j]/1000-3200;
+        positions[i++]=tri[j+1]/1000;
+        positions[i++]=tri[j+2]/1000+6800;
+      }
+    }
+    const geometry=new BufferGeometry();
+    geometry.setAttribute("position",new BufferAttribute(positions,3));
+    geometry.setAttribute("color",new BufferAttribute(colors,3));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    const dayMaterial=new MeshBasicMaterial({vertexColors:true,side:DoubleSide});
+    const nightMaterial=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,flatShading:true,roughness:.87});
+    const mesh=new Mesh(geometry,dayMaterial);
+    mesh.userData={dayMaterial,nightMaterial,textureFree:true};
+    enrol(mesh);
+  }
+  for(const [x,y,z,w,h,d,a,c] of details) {
+    const row=[x/1000-3200,y/1000,z/1000+6800,w/1000,h/1000,d/1000];
+    if(!native)row.push(a/1e5);
+    row.push(c);
+    rows.push(row);
+  }
+  const offset=rows.length;
+  for(const r of rods)rows.push([0,0,0,1,1,1,0,r[7]]);
+  const body=justicePalaceV183Boxes(rows,native);
+  if(rods.length){
+    const from=new Vector3(),to=new Vector3(),dir=new Vector3(),up=new Vector3(0,1,0);
+    const rotation=new Quaternion(),size=new Vector3(),matrix=new Matrix4();
+    rods.forEach(([x,y,z,u,v,w,d],i)=>{
+      from.set(x/100-3240,y/100,z/100+6820);
+      to.set(u/100-3240,v/100,w/100+6820);
+      dir.subVectors(to,from);
+      const length=dir.length();
+      rotation.setFromUnitVectors(up,dir.normalize());
+      matrix.compose(from.add(to).multiplyScalar(.5),rotation,size.set(d/100,length,d/100));
+      body.setMatrixAt(offset+i,matrix);
+    });
+    body.computeBoundingBox();
+    body.computeBoundingSphere();
+  }
+  enrol(body);
+}
+
+
 function finish(group:Group,rows:number[][],native:boolean,turned:boolean) {
   if (!rows.length) return;
   const mesh=justicePalaceV183Boxes(rows,native);
@@ -280,10 +487,10 @@ function finish(group:Group,rows:number[][],native:boolean,turned:boolean) {
   group.add(mesh);
 }
 
-export function buildWestV410(entry:SurroundingChunkGeometry,id:string,native:boolean) {
+export function buildWestV410(entry:SurroundingChunkGeometry,id:string,native:boolean,school?:string) {
   const members:number[][]=JSON.parse(new TextDecoder().decode(gunzipSync(decodeBase64Bytes(records[id]))));
   const group=new Group(), blocks:number[][]=[],turned:number[][]=[];
-  const counts=Array<number>(11).fill(0);
+  const counts=Array<number>(12).fill(0);
   group.name=id;
   group.userData={westV410:true,textureFree:true,blockNative:native,keepInMinecraft:native,counts};
   function frame(x:number,y:number,z:number,yaw:number):Frame {
@@ -325,6 +532,7 @@ export function buildWestV410(entry:SurroundingChunkGeometry,id:string,native:bo
       if(kind===6) awning(f,w,p,row[14]);
       if(kind===7) retail(f,w,other-y,z);
       if(kind===8) jamb(f,w,other);
+      if(kind===11)streetFront(f,w,other-y,row[8],row[9]/100,row[10]/100);
       if(kind===10) aula(f,w,other-y);
       if(kind===9){
         // Each existing sill is already parallel to the visible window. The
@@ -336,6 +544,7 @@ export function buildWestV410(entry:SurroundingChunkGeometry,id:string,native:bo
     }
   }
   if(counts[8])clock(frame,native);
+  if(school)schoolArrival(group,native,school);
   finish(group,blocks,native,false);
   finish(group,turned,native,true);
   attachWorldSpaceDetail(entry,group);

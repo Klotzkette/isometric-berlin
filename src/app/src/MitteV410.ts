@@ -1,7 +1,8 @@
-import { Group, Uint8BufferAttribute } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Uint8BufferAttribute } from "three";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 import { attachWorldSpaceDetail } from "./attachWorldSpaceDetail";
 import { decodeBase64Bytes } from "./decodeBase64Bytes";
+import copper from "./data/mitteCopperV410.json";
 import sources from "./data/mitteV410.json";
 import { justicePalaceV183Boxes } from "./justicePalaceV183Batches";
 import type { SurroundingChunkGeometry } from "./SurroundingCityGeometry";
@@ -10,6 +11,35 @@ const brass = 0xcaa26d, timber = 0xad7751, shadow = 0x503d35, bronze = 0x665145;
 const slate = 0x283e45, limestone = 0xe7d8b8, paint = 0xd8dacf, tin = 0x98a7a5;
 const garnet = 0x783c31, brick = 0xb26549, fired = 0xd28a5a, buff = 0xc28b60;
 const steel = 0x364346, glass = 0x557683, glint = 0x91aeb2;
+
+// Source v274 lives in the later school package. Give the first district
+// frame the same envelope as well. Positive depth bias leaves the original
+// triangles in front once loaded. Native cells sit just inside their twins.
+function supportUpperSchool(group: Group, boxes: number[][], native: boolean) {
+  const packed = gunzipSync(decodeBase64Bytes(native ? copper.native : copper.drawn));
+  if (native) {
+    const [x,y,z] = copper.origin;
+    for (let i=0; i<packed.length; i+=3) {
+      boxes.push([x+packed[i]-128,y+packed[i+1]-128,z+packed[i+2]-128,1.98,1.98,1.98,copper.color]);
+    }
+    return;
+  }
+  const bytes = copper.vertices * 12;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(packed.slice(0,bytes).buffer),3));
+  geometry.setIndex(new BufferAttribute(new Uint16Array(packed.subarray(bytes)),1));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const options = { color: copper.color, side: DoubleSide, polygonOffset: true,
+    polygonOffsetFactor: 2, polygonOffsetUnits: 3 } as const;
+  const dayMaterial = new MeshBasicMaterial(options);
+  const nightMaterial = new MeshStandardMaterial({...options, roughness: .84, flatShading: true});
+  const roof = new Mesh(geometry,dayMaterial);
+  roof.name = "Berlin Metropolitan School · copper upper walls and roof v410";
+  roof.userData = {dayMaterial,nightMaterial,textureFree:true,sourceParent:"DEBE01YYK000047I"};
+  group.add(roof);
+}
 
 export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, native: boolean) {
   const packed = (sources as Record<string, string>)[id];
@@ -56,6 +86,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
       put(w*.22,0,.211,.045,h,.072,slate);
     } else if (kind===2) {
       // Clinker joints only on the narrow v205 piers. Keep its lower glass.
+      put(0,0,-.061,w-.014,h-.02,.088,0xb67550);
       for (let j=0;j<20;j++) {
         put(0,(j-9.5)*h/20,.066,w-.03,.042,.044,j%4 ? 0x805646 : buff);
       }
@@ -69,6 +100,13 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
         put(u,10.26,.444,w/n-.018,.395,.139,[brick,0x964e3e,garnet,0x9c4d39][k%4]);
         put(u,3.376,.423,w/n-.012,.299,.092,k%3 ? brick : 0xa65540);
       }
+      // Recessed inner courses leave the original lettering clear.
+      for (const v of [3.35,6.65,10.2]) put(0,v,.143,w-.15,.54,.06,0x963f45);
+      for (let j=1;j<cols;j++) put(j*pitch-w/2,5.4,.125,.68,10.22,.065,0x963f45);
+      const high = h-3.63;
+      put(0,high+1.24,.115,w-.22,2.4,.062,0x6a8186);
+      const mullions = Math.floor(w/.96);
+      for (let j=1;j<mullions;j++) put((j/mullions-.5)*w,high+1.24,.17,.078,2.4,.048,paint);
       // The 6.42 m lettering course is deliberately left free.
       for (const v of [3.58,6.83,10.485]) put(0,v,.49,w-.13,.094,.237,fired);
       for (const side of [-1,1]) {
@@ -79,6 +117,9 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
         const mid=(i+.5)*pitch-w/2;
         for (let level=0;level<3;level++) {
           const v=1.9+level*3.3, ph=level ? 2 : 2.5;
+          put(mid,v,.109,width-.04,ph-.044,.063,0x4a656d);
+          put(mid,v,.195,.065,ph-.05,.042,steel);
+          put(mid,v+ph*.2,.195,width-.044,.06,.042,steel);
           for (const sign of [-1,1]) {
             put(mid+sign*width*.25,v,.37,.036,ph-.11,.079,steel);
             put(mid+sign*width*.249,v-ph*.25,.321,width*.424,.049,.048,steel);
@@ -100,8 +141,24 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
       for (let k=0;k<cols;k++) {
         const u=(k+.5)*pitch-w/2;
         for (let j=0;j<(front ? 3 : 4);j++) {
-          if (front && !j && (k===0 || k===3)) continue;
+          if (front && !j && (k===0 || k===3)) {
+            // The dark passage reveal follows the v205 recess in the existing wall.
+            put(u,1.43,.105,k===0 ? 2.06 : 1.56,2.51,.091,k===0 ? 0x592f25 : slate);
+            for (const side of [-1,1]) put(u+side*(k===0 ? 1.05 : .8),1.43,.177,.092,2.55,.087,garnet);
+            put(u,2.733,.175,k===0 ? 2.21 : 1.77,.092,.086,brick);
+            if (k===0) {
+              for (const side of [-1,1]) for (const base of [.766,1.712])
+                put(u+side*.479,base,.188,.817,.732,.053,0x7d4134);
+            }
+            continue;
+          }
           const v=front ? 1.56+j*3 : 2.8+j*4.8;
+          // The v252 main-school register and the v205 front-house lights
+          // can arrive later. Thin inner panes sit behind their deeper glass.
+          put(u,v,.109,width-.03,ph-.04,.081,0x59747b);
+          put(u,v,.166,.064,ph-.03,.055,bronze);
+          put(u,v+.37,.166,width-.034,.071,.055,bronze);
+          put(u,v+ph/2+.047,.1,width-.275,.153,.079,glass);
           const top=v+ph/2+.06, radius=width/2+.14;
           // Individual terracotta voussoirs follow the existing segmental
           // head. The central keystone stands slightly proud of its neighbours.
@@ -132,6 +189,8 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
         const v=front ? 3+j*3 : 5+j*4.8;
         put(0,v,.445,w-.117,.063,.17,0xe6b880);
       }
+      put(0,h-.238,.107,w-.145,.341,.174,0xb4784f);
+      put(0,h-.44,.136,w-.086,.074,.183,0xd39872);
       // The panelled left leaf survives. Tiny lock, brass and drip mould.
       if (front) {
         put(-1.5*pitch+.556,1.103,.434,.108,.29,.06,bronze);
@@ -146,6 +205,13 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
     } else if (kind===7 || kind===8) {
       // Per-opening transoms, edge beads and a small reflected sky band.
       const ribbon=kind===7;
+      put(0,0,-.094,w-.025,h-.025,.154,ribbon ? 0x445d64 : 0x566e72);
+      if (!ribbon && w<=1.3) {
+        // Back the smaller light openings too, where railings would otherwise
+        // arrive ahead of the white projecting frames of the late detail layer.
+        put(0,h*.25,.097,w-.06,.06,.062,steel);
+        continue;
+      }
       put(0,h*.311,.1,w-.074,.058,.068,ribbon?0x493f3b:steel);
       put(-w*.254,h*.407,.072,w*.407,h*.103,.024,seed%3 ? 0x92a6ac : 0xb1bec0);
       if (ribbon) {
@@ -158,6 +224,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
     } else if (kind===9) {
       // Aperture finish on the actual v239 pane. Nothing crosses its edges.
       const frame=[0xc0ad8e,0xcccec1,0x8da099,0xcac1ae][Math.floor(x/18)&3];
+      put(0,0,-.046,w-.044,h-.047,.068,0x52636c);
       put(0,h*.026,.157,w-.11,.048,.077,frame);
       put(w*.439,0,.164,.065,h*.863,.102,frame);
       put(0,-h*.445,.168,w-.073,.091,.195,limestone);
@@ -192,6 +259,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
     }
   }
 
+  if (native && id==="mitte410-bms") supportUpperSchool(group,boxes,true);
   const mesh=justicePalaceV183Boxes(boxes,native);
   // A low-contrast three-tone cut in the unlit palette keeps the narrow
   // exposed sides distinct. Night uses the same tint and its own material.
@@ -207,6 +275,7 @@ export function buildMitteV410(entry: SurroundingChunkGeometry, id: string, nati
   mesh.name=id+" · architectural details and mapped fittings";
   group.userData.roles=roles;
   group.add(mesh);
+  if (!native && id==="mitte410-bms") supportUpperSchool(group,boxes,false);
   attachWorldSpaceDetail(entry,group);
   entry.root.userData.mitteV410=true;
 }

@@ -66,3 +66,27 @@ for (const native of [false,true]) test("Prenzlauer Berg sites stay bounded and 
   }
   expect(total).toBeLessThan(1.5*1024*1024);
 });
+
+for (const native of [false,true]) test("Hagenauer opening has all 322 glazed bays before NorthV185 "+(native?"native":"drawn"),async()=>{
+  const entry=empty();
+  await attachPrenzV410(entry,"prenz410-hagenauer",native);
+  const local=entry.root.getObjectByName("prenz410-hagenauer")!;
+  const batches=local.children.filter((m): m is InstancedMesh=>m instanceof InstancedMesh);
+  expect(batches).toHaveLength(1);
+  // Only the streamed owner is present. Count the tall, 1.65 m wide
+  // recessed panes separately from newer, narrower western apertures.
+  const mesh=batches[0], matrix=mesh.instanceMatrix.array;
+  let west=0,east=0,corner=0;
+  for(let i=0;i<mesh.count;i++){
+    const j=i*16;
+    const run=native?Math.max(matrix[j],matrix[j+10]):Math.hypot(matrix[j],matrix[j+2]);
+    if(Math.abs(run-1.65)>.012 || matrix[j+5]<1.8 || matrix[j+5]>2.01) continue;
+    const x=matrix[j+12],z=matrix[j+14];
+    if(z>-2100) corner++;
+    else if(x>3094) east++;
+    else west++;
+  }
+  expect({west,east,corner}).toEqual({west:120,east:182,corner:20});
+  expect(entry.geometryBytes).toBeLessThan(320*1024);
+  disposeSurroundingCityRoot(entry.root);
+});
