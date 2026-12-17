@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { BufferAttribute, Mesh, type Group } from "three";
 import before from "./fixtures/core-house-colours-v273-before.json";
+import gateHistory from "./fixtures/source-history-v374.json";
+import { GATE_COLONNADE_PRISMS_V374 } from "../src/BrandenburgGatehouseSourceV374";
 import { LEHRTER_BRICK, LEHRTER_TILE, lehrterKulturhausOwnerV366 } from "../src/lehrterKulturhausProfileV366";
 import paint from "../src/data/coreHouseColoursV273.json";
 import { coreHousePaintV273 } from "../src/CoreHouseColoursV273";
@@ -10,7 +13,7 @@ import { buildingAttributes, mappedFacadeTone } from "../src/buildingAttributes"
 import { MINECRAFT_BUILDING_PALETTE } from "../src/visual-modes/minecraft/palette";
 import { buildColumnToneLookup } from "../src/MinecraftVoxelWorld";
 import { HERO_PRISM_TONES, HERO_PRISM_ROOF_TONES, PRISM_SUPPRESSED_IDS, PRISM_GLASSED_IDS } from "../src/IsometricCityWorld";
-import { coreSourceV211, drawnV211, snapshotV211, disposeV211, wallColoursV211 } from "./helpers/coreMaterialV211";
+import { attributeDigestV211, coreSourceV211, drawnV211, snapshotV211, disposeV211, wallColoursV211 } from "./helpers/coreMaterialV211";
 import {nativeSourceAtV281} from "./helpers/sourceHistoryV299";
 
 test("resolved authored registries and their imported owners are completely excluded", () => {
@@ -21,7 +24,16 @@ test("resolved authored registries and their imported owners are completely excl
     PRISM_SUPPRESSED_IDS: [...PRISM_SUPPRESSED_IDS].sort(),
     PRISM_GLASSED_IDS: [...PRISM_GLASSED_IDS].sort(),
   };
-  expect(protection.registries).toEqual(registries);
+  // v374 replaced the nine thin source prisms with open colonnades. Verify
+  // the exact original selection and keep all nine out of ordinary paint.
+  const gate = readFileSync(new URL("../src/BrandenburgGatehouseSourceV374.ts", import.meta.url));
+  expect(new Bun.CryptoHasher("sha256").update(gate).digest("hex"))
+    .toBe(gateHistory.additions["src/app/src/BrandenburgGatehouseSourceV374.ts"]);
+  expect(GATE_COLONNADE_PRISMS_V374).toHaveLength(9);
+  expect(registries).toEqual({
+    ...protection.registries,
+    PRISM_SUPPRESSED_IDS: [...protection.registries.PRISM_SUPPRESSED_IDS, ...GATE_COLONNADE_PRISMS_V374].sort(),
+  });
   for (const id of Object.values(registries).flat()) {
     expect(Object.hasOwn(paint.owners, id)).toBeFalse();
   }
@@ -68,6 +80,43 @@ test("exact residential facade tones cover previously unpainted parts and preser
   expect(missingSamples).toBe(1969);
 });
 
+// Four of the thirteen v273 controls now have window coordinates on their
+// existing walls. Check every packed byte separately in each geometry order.
+const windowCoordinates: Record<string, { walls: number; openings: number; distant: string; detailed: string }> = {
+  K0002QKJ: { walls: 5, openings: 120,
+    distant: "228d6d0dcc8ea9fcfe0d91d6841e5befbddcd600bdf8e05e246e60df98397163",
+    detailed: "ea6bd64d9e527e10d42591a2e46cd882eb65c3e311153ae934eadfc89471ff4d" },
+  K0002OtF: { walls: 7, openings: 60,
+    distant: "b8541a4259fefbaa75e90a78846bb8d837bbf79643a0ab9f6ac995b1f681903b",
+    detailed: "8f2b264498d2a6c5b1fe015f82d026ddd4cef39d912f8e75cfcdace9b46ade16" },
+  "3NiuxJ1V": { walls: 1, openings: 10,
+    distant: "46161c190fca5bf509e02dc3f8ebaa9ded5d1e2c1ccb834cf48c81e1e5068512",
+    detailed: "ce8fc38f260baa77f8f93f2de3e8e4422c7b7d22ebbc9bf8c67a9e32fcebb6d6" },
+  K0002Q40: { walls: 3, openings: 30,
+    distant: "29465bf6dbced853474e84a3ae05817855968916e02ffc123f513a75e21da37b",
+    detailed: "cd43b5f44e4d1b9628e317a5dd4e4f824b577e4b49607993992e0f3d982177cf" },
+};
+
+function originalBuffers(root: Group, id: string, pass: "distant" | "detailed") {
+  const expected = windowCoordinates[id];
+  if (!expected) return snapshotV211(root);
+  const name = pass === "distant" ? "LoD2 distant building shells" : "LoD2 prism buildings";
+  const mesh = root.getObjectByName(name) as Mesh;
+  expect(mesh).toBeInstanceOf(Mesh);
+  const geometry = mesh.geometry;
+  const attribute = geometry.getAttribute("mitteBay") as BufferAttribute;
+  expect(attribute).toBeInstanceOf(BufferAttribute);
+  expect(attribute.array).toBeInstanceOf(Uint8Array);
+  expect(attribute.itemSize).toBe(1);
+  expect(attribute.normalized).toBeFalse();
+  expect(attribute.array.byteLength).toBe(geometry.getAttribute("position").count);
+  expect(attributeDigestV211(attribute)).toBe(expected[pass]);
+  expect(mesh.userData.mitteWindowsV412).toEqual({ walls: expected.walls, openings: expected.openings, estimated: true });
+  geometry.deleteAttribute("mitteBay");
+  try { return snapshotV211(root); }
+  finally { geometry.setAttribute("mitteBay", attribute); }
+}
+
 test("actual early and detailed factories change only existing paint; mapped and authored controls are byte-identical", () => {
   for (const record of before.records) {
     const part = coreSourceV211.buildings[record.index];
@@ -77,7 +126,7 @@ test("actual early and detailed factories change only existing paint; mapped and
     for (const pass of ["distant", "detailed"] as const) {
       const object = drawnV211(part, pass);
       try {
-        const current = snapshotV211(object), previous = record.drawn[pass];
+        const current = originalBuffers(object, record.id, pass), previous = record.drawn[pass];
         expect({ ...current, colours: previous.colours }).toEqual(previous);
         if (selected) expect(current.colours).not.toBe(previous.colours);
         else expect(current).toEqual(previous);
@@ -164,4 +213,4 @@ test("the native constructor preserves the historic paint-only change outside ex
   // This fixes the complete full/mobile control flow, all original matrix/size
   // writes, cap allocation, window/tree/landmark construction and return path.
   // Unknown roof paint must never enter roofToneAt and create mobile geometry.
-});
+}, 900_000);

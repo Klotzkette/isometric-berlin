@@ -11023,6 +11023,9 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
               startSurroundingCity(runtime);
             }, () => undefined);
         }
+        // A successful submission renews the district budget. Wake a blocked
+        // pump here, never from a skipped animation frame or a failed draw.
+        runtime.surroundingCity?.onFramePresented?.();
         if(runtime.isoWorld&&!voxelModeActive(runtime))runtime.firstUploadParkingV323?.afterRender();
         if (shadowRefresh) runtime.shadowInvalidated = false;
         runtime.renderInvalidated = false;

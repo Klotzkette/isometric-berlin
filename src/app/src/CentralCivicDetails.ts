@@ -1,5 +1,6 @@
 import gateGardenLayout from "./data/gateGardenFurnitureV374.json";
 import { createEmbassyGateV264 } from "./EmbassyGateV264";
+import { createUsEmbassyV412 } from "./UsEmbassyV412";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -4819,7 +4820,7 @@ export function createCentralCivicDetails(
   addBundestagKita(builder);
   addPariserPlatzDetails(builder, pariserPlatzWaterBuilder, options.surveyedGate === true);
   // Replacement forms and flags must exist before any old detail opts out.
-  if (options.embassiesV264) group.add(createEmbassyGateV264());
+  if (options.embassiesV264) group.add(createEmbassyGateV264(), createUsEmbassyV412());
   addWilhelmstrasseEmbassies(builder, options.includeLegacyHungarianFacade !== false, !options.embassiesV264 && options.includeLegacyBritishCollage !== false);
   addCubeBerlin(builder);
   addEconomicsMinistry(builder);

@@ -2,6 +2,8 @@ import { Box3, Matrix4, Vector3, type Camera, type Frustum } from "three";
 import type { SurroundingChunkDescriptor } from "./SurroundingCity";
 import owners from "./data/districtContext/owners.json";
 import coverage from "./data/districtContext/coverage.json";
+import horizonMask from "./data/horizonMaskV412.json";
+import horizonRows from "./data/horizonHostsV409.json";
 
 type Tile = SurroundingChunkDescriptor;
 type Point = { x: number; z: number };
@@ -19,6 +21,7 @@ function distanceToBox(box: Box3, x: number, z: number): number {
 // parcels. Their independently baked footprint masks distinguish those cases.
 function createGroundCoverageOrder() {
   const rows = atob(coverage);
+  const horizon = atob(horizonMask);
   const slots = new Map<string, number>();
   const columns = new Map<number, Map<number, number[]>>();
   const tiles = owners as [string, number, number][];
@@ -30,9 +33,20 @@ function createGroundCoverageOrder() {
     const cell = column.get(north);
     if (cell) cell.push(i); else column.set(north, [i]);
   }
-  const hits = new Uint16Array(tiles.length);
+  // The regional ground has large holes around central Berlin. Its 4 km
+  // rectangles alone exaggerate the part actually occupied on screen.
+  const regions = new Map<number, Map<number, number>>();
+  for (let i=0; i<horizonRows.length; i++) {
+    const [west,north] = horizonRows[i];
+    let column = regions.get(west);
+    if (!column) { column = new Map(); regions.set(west,column); }
+    column.set(north,i);
+    slots.set("horizon409-"+west+"_"+north, tiles.length+i);
+  }
+  const hits = new Uint16Array(tiles.length+horizonRows.length);
+  const priority = new Uint32Array(6), scores = new Uint16Array(6);
   const worldFromClip = new Matrix4(), point = new Vector3();
-  return (camera: Camera, ordered: Tile[]) => {
+  return (camera: Camera, ordered: Tile[], shallow: boolean, wide: boolean) => {
     hits.fill(0);
     worldFromClip.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     const m = worldFromClip.elements;
@@ -53,30 +67,66 @@ function createGroundCoverageOrder() {
       point.set(x, y, depth).applyMatrix4(worldFromClip);
       const west = Math.floor(point.x / 512) * 512, north = Math.floor(point.z / 512) * 512;
       const cell = columns.get(west)?.get(north);
-      if (!cell) continue;
-      const mask = 1 << Math.floor((point.x - west) / 64);
-      const maskRow = Math.floor((point.z - north) / 64);
-      for (const owner of cell) {
-        if (rows.charCodeAt(owner * 8 + maskRow) & mask) hits[owner]++;
+      if (cell) {
+        const mask = 1 << Math.floor((point.x - west) / 64);
+        const maskRow = Math.floor((point.z - north) / 64);
+        for (const owner of cell) {
+          if (rows.charCodeAt(owner * 8 + maskRow) & mask) hits[owner]++;
+        }
+      }
+      const rx = Math.floor(point.x / 4096) * 4096, rz = Math.floor(point.z / 4096) * 4096;
+      const region = regions.get(rx)?.get(rz);
+      if (region !== undefined) {
+        const u = Math.floor((point.x-rx)/256), v = Math.floor((point.z-rz)/256);
+        if (horizon.charCodeAt(region*32+v*2+(u>>3)) & (1<<(u&7))) hits[tiles.length+region]++;
       }
     }
-    // Keep the entire first eight requests. Only two additional visible
-    // districts can jump ahead of the ordinary nearest-first queue. Four
-    // samples correspond to about one percent of the whole viewport.
-    for (let position = 8; position < Math.min(10, ordered.length); position++) {
+    // Keep the first eight requests and the established two shallow-view
+    // district slots. Four samples cover about one percent of the screen.
+    for (let position = 8; shallow && position < Math.min(10, ordered.length); position++) {
       let best = position, bestHits = 3;
       for (let i = position; i < ordered.length; i++) {
         const owner = slots.get(ordered[i].id);
-        if (owner !== undefined && hits[owner] > bestHits) {
+        if (owner !== undefined && owner < tiles.length && hits[owner] > bestHits) {
           best = i; bestHits = hits[owner];
         }
       }
       const current = slots.get(ordered[position].id);
-      const currentHits = current === undefined ? 0 : hits[current];
+      const currentHits = current === undefined || current >= tiles.length ? 0 : hits[current];
       if (best === position || bestHits < currentHits + Math.max(4, currentHits * .25)) continue;
       const tile = ordered[best];
       ordered.copyWithin(position + 1, position, best);
       ordered[position] = tile;
+    }
+    // Interleave up to six high-coverage ground packets with ordinary detail.
+    // Rank only already-admitted owners. The masks never decide visibility
+    // or residency. Keep the unpromoted queue stable, including companions.
+    const districtMinimum = wide ? 2 : shallow ? 8 : 4;
+    let count = 0;
+    for (let i=10; i<ordered.length; i++) {
+      const owner = slots.get(ordered[i].id);
+      if (owner === undefined) continue;
+      const score = hits[owner];
+      if (score < (owner < tiles.length ? districtMinimum : 2)) continue;
+      // Keep just the six best indices, stable on ties. The whole plan can
+      // span thousands of packets, even though only 375 rays were sampled.
+      let at = count;
+      while (at > 0 && score > scores[at-1]) at--;
+      if (at === priority.length) continue;
+      priority.copyWithin(at+1,at,count);
+      scores.copyWithin(at+1,at,count);
+      priority[at] = i;
+      scores[at] = score;
+      if (count < priority.length) count++;
+    }
+    for (let i=0, position=10; i<count; i++) {
+      const best = priority[i];
+      if (best < position) continue;
+      const tile = ordered[best];
+      ordered.copyWithin(position+1,position,best);
+      ordered[position] = tile;
+      for (let j=i+1; j<count; j++) if (priority[j]>=position && priority[j]<best) priority[j]++;
+      position+=2;
     }
   };
 }
@@ -186,9 +236,9 @@ export function createSurroundingViewPlanV379(
     }
     for (const item of promoted) ordered.push(item.tile);
     for (let i = nearest; i < visible.length; i++) if (!promoted.has(visible[i])) ordered.push(visible[i].tile);
-    if (shallow && detailPhase && ordered.length > 8) {
+    if (detailPhase && ordered.length > (shallow ? 8 : 10)) {
       orderGround ??= createGroundCoverageOrder();
-      orderGround(camera, ordered);
+      orderGround(camera, ordered, shallow, wide);
     }
     return ordered;
   };

@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ResolveModulePreloadDependenciesFn } from "vite";
 import react from "@vitejs/plugin-react";
 import { drawnRoofCoordinates } from "./drawnRoofCoordinates";
 import { districtRecipeAssets } from "./districtRecipeAssets";
@@ -129,12 +129,70 @@ function startupBudget(): Plugin {
   };
 }
 
+/**
+ * Vite walks each dynamic import's dependencies in isolation. By the time a
+ * viewer chunk can call import(), its own static import graph is already in
+ * the browser module map. Avoid scanning the DOM and allocating promises
+ * again for those files. Do not infer residency from another dynamic import.
+ */
+export function viewerPreloads() {
+  const graph = new Map<string, readonly string[]>();
+  const scriptOnly = new Set<string>();
+  const loadedByHost = new Map<string, Set<string>>();
+  const plugin: Plugin = {
+    name: "isometric-berlin-viewer-preloads",
+    apply: "build",
+    // Vite writes preload tables after assigning filenames. Invalidate the
+    // cached dynamic import hosts when changing the table generation rule.
+    augmentChunkHash(chunk) {
+      if (chunk.dynamicImports.length) return "viewer-preloads-v412";
+    },
+    generateBundle: {
+      order: "pre",
+      handler(_options, bundle) {
+        graph.clear();
+        scriptOnly.clear();
+        loadedByHost.clear();
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== "chunk") continue;
+          graph.set(chunk.fileName, chunk.imports);
+          if (chunk.viteMetadata?.importedCss.size === 0) scriptOnly.add(chunk.fileName);
+        }
+      },
+    },
+  };
+  const resolveDependencies: ResolveModulePreloadDependenciesFn = (file, deps, { hostId, hostType }) => {
+    if (hostType !== "js" || !graph.has(hostId) || !graph.has(file) || deps[0] !== file) return deps;
+    let loaded = loadedByHost.get(hostId);
+    if (!loaded) {
+      loaded = new Set([hostId]);
+      for (const name of loaded) {
+        for (const dependency of graph.get(name) ?? []) {
+          if (graph.has(dependency)) loaded.add(dependency);
+        }
+      }
+      loadedByHost.set(hostId, loaded);
+    }
+    const remaining = deps.filter(name => !loaded.has(name));
+    // With no new dependencies, let import() request its own script directly,
+    // as Vite does for standalone modules. Keep it parallel with CSS if any.
+    if (remaining.length === 1 && remaining[0] === file && deps.every(name => scriptOnly.has(name))) {
+      return [];
+    }
+    return remaining;
+  };
+  return { plugin, resolveDependencies };
+}
+
+const preloads = viewerPreloads();
+
 export default defineConfig({
   base: "./",
-  plugins: [drawnRoofCoordinates(), nativeRoofRows(), districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget()],
+  plugins: [drawnRoofCoordinates(), nativeRoofRows(), districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget(), preloads.plugin],
   worker: { plugins: () => [losslessRestoredRoadSurfacesV346(), losslessJsonData(), progressiveWorkerBudget()] },
   build: {
     sourcemap: false,
+    modulePreload: { resolveDependencies: preloads.resolveDependencies },
     rollupOptions: {
       treeshake: {
         // These compatibility wrappers export synchronous constructors only.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.292
+
+- Prioritise visible ground in the distance and reuse a settled view plan. Let regional packets share the two existing prefetch slots and resume the queue promptly after a frame.
+- Reuse digest-addressed districts from the browser cache, refresh failed responses and keep the manifest current. Remove redundant JavaScript preload hints and narrow the terrain search at underground entrances.
+- Model the [rear of Hotel Adlon](docs/adlon-v412.md) and [US Embassy](docs/us-embassy-v412.md). Draw window frames and sills on additional exposed fronts in the six localities of Mitte, including the distant building shells.
+- See the [performance and coverage report](docs/performance-v412.md) for measurements and limitations.
+
 ## 1.0.291
 
 - Add [188 new views](docs/heritage-views-v411.md) and retain the original 93-stop tour. Model 86 additional works, replace 80 generic markers and refine 39 existing portraits, statues and steles. See the [monument count and evidence](docs/heritage-v411.md).

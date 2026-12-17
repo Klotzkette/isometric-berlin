@@ -57,6 +57,7 @@ import { createAnhalterColumnTesterV266 } from "./TempodromAnhalterV266Profile";
 import { createChariteBridgeColumnTesterV265 } from "./ChariteBridgesV265Profile";
 import { createChariteCampusV265 } from "./ChariteCampusV265";
 import { createEmbassyGateV264 } from "./EmbassyGateV264";
+import { createUsEmbassyV412 } from "./UsEmbassyV412";
 import { westVenuesV260SourceColumn } from "./westVenuesV260Profile";
 import { createSchlossplatzColumnTesterV239 } from "./schlossplatzV239Profile";
 import { isElevatedStationReplacementColumnV238 } from "./elevatedStationV238Profile";
@@ -347,6 +348,7 @@ import { HBF_CIRCULATION_V291 } from "./HbfCirculationV291";
 import { createHbfNativeMovingFixturesV291 } from "./HbfStationMotionV291";
 import { createMinecraftBrechtMemorial } from "./BerlinerEnsembleMemorials";
 import { createMinecraftPariserPlatzArchitecture } from "./MinecraftPariserPlatzArchitecture";
+import { createHotelAdlonWingsV412 } from "./HotelAdlonWingsV412";
 import { createLegolandEntranceV216 } from "./LegolandEntranceV216";
 import { createMinecraftSonyCenterSurroundings } from "./SonyCenterSurroundings";
 import { createMinecraftSpreeMuseumDetails } from "./MinecraftSpreeMuseumDetails";
@@ -2557,9 +2559,10 @@ export function* buildMinecraftVoxelWorldSteps(
   // Reappend the already-owned staged model at its original final child slot.
   group.add(architecturalV287);
   yield;
-  group.add(createEmbassyGateV264(true));
+  group.add(createEmbassyGateV264(true), createUsEmbassyV412(true));
   yield;
   group.add(createMinecraftPariserPlatzArchitecture({ includeLegacyFrenchFlags: false }));
+  group.add(createHotelAdlonWingsV412(true));
   group.add(createMinecraftSonyCenterSurroundings());
   group.add(createLegolandEntranceV216(true));
   group.add(createMinecraftWilhelmStresemannDetails());

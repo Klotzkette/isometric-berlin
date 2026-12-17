@@ -29,6 +29,7 @@ import { isBerlinHistoricDomOldCoreV288 } from "./BerlinHistoricCoreV288Ownershi
 import { isMoabitMitteV300OldCore } from "./MoabitMitteV300Ownership";
 import { isWestKiezV302OldCore } from "./WestKiezV302CoreOwnership";
 import { isPotsdamerCorridorOldCoreV288 } from "./PotsdamerCorridorV288Ownership";
+import { MitteWindowBatchV412, bindMitteWindowsV412, mitteWallPlanV412 } from "./mitteWindowsV412";
 import { bindOrdinaryWindowFinish, createOrdinaryWindowsV288, ORDINARY_WINDOW_BATCH_NAME, ordinaryWindowExposureV288, ORDINARY_WINDOWS_V288_LIMIT, type OrdinaryPaneV288 } from "./ordinaryWindowsV288";
 import { cutUbahnGroundSlabsV281 } from "./UbahnSurfaceAperturesV281";
 import { isWeltkugelSourceV281 } from "./weltkugelV281Ownership";
@@ -276,7 +277,8 @@ import {
 } from "./expandedCityProfiles";
 import { GOLDELSE_HEIGHT_M, createGoldelseFigure } from "./goldelse";
 import { createSiegessaeuleArchitecture } from "./SiegessaeuleArchitecture";
-import { HOTEL_ADLON_PROFILE } from "./HotelAdlonProfile";
+import { ADLON_LETTER_PIXELS, HOTEL_ADLON_PROFILE } from "./HotelAdlonProfile";
+import { createHotelAdlonWingsV412 } from "./HotelAdlonWingsV412";
 import { WAGNER_MEMORIAL_PRISM_IDS } from "./WagnerMemorial";
 import { ROSENGARTEN_PERGOLA_PRISM_ID } from "./rosengartenProfile";
 import {
@@ -1855,6 +1857,12 @@ function isGlassPrismBuilding(building: PrismBuilding, classes: string[]): boole
     (recordedGlazing ?? (classes[building.class] ?? "concrete") === "glass"));
 }
 
+function eligibleMitteFacade(building: PrismBuilding): boolean {
+  return building.h_dm >= 40 && !WINDOWS_SUPPRESSED_IDS.has(building.id) &&
+    !GENERIC_FACADE_TRIM_SUPPRESSED_IDS.has(building.id) &&
+    !HERO_WINDOW_FORMATS[building.id] && HERO_PRISM_TONES[building.id] === undefined;
+}
+
 function districtOrdinaryRoofV225(building: PrismBuilding): boolean {
   return HERO_PRISM_TONES[building.id] === undefined &&
     !PRISM_GLASSED_IDS.has(building.id) && mappedGlazing(buildingAttributes(building.id)) !== true &&
@@ -2028,6 +2036,7 @@ export function createDistantBuildingShells(
       capPoints.length = end;
     }
   }
+  const mitteWindows = new MitteWindowBatchV412();
   const cityWestFronts = new CityWestFrontBatchV379();
   for (const building of visible) {
     if (isRitzCanopyV385(building)) {
@@ -2097,7 +2106,10 @@ export function createDistantBuildingShells(
       if (opened !== source) opened.dispose(); source.dispose();
       continue;
     }
+    const plan = !isGlass && upperY === undefined && eligibleMitteFacade(building)
+      ? mitteWallPlanV412(building, bodyHeight) : undefined;
     for (const wall of facadeWallsOf(building)) {
+      if (plan) mitteWindows.shell(plan, wall, positions.length / 3);
       const x2 = wall.x1 + wall.dirX * wall.length;
       const z2 = wall.z1 + wall.dirZ * wall.length;
       const levels = upperY === undefined ? 1 : 2;
@@ -2190,6 +2202,7 @@ export function createDistantBuildingShells(
   shells.userData.dayMaterial = dayMaterial;
   shells.userData.nightMaterial = nightMaterial;
   shells.userData.detailProfile = "source-envelope";
+  mitteWindows.attach(shells);
   group.add(shells);
   const fronts = cityWestFronts.mesh(false);
   if (fronts) group.add(fronts);
@@ -2285,6 +2298,7 @@ export function setIsoNightPresentation(
           : nightMaterial
         : isometricDayMaterialForMode(object, dayMaterial, objectMode);
     object.material = groundOverlayPresentationV329(object, baseMaterial, objectMode);
+    if (object.geometry.hasAttribute("mitteBay")) bindMitteWindowsV412(object, object.material);
     if (object.name === ORDINARY_WINDOW_BATCH_NAME) bindOrdinaryWindowFinish(object, object.material);
   });
   // Three.js Object3D.clone() JSON-clones userData, so these two authored
@@ -8177,17 +8191,6 @@ type AdlonFrame = {
 
 type AdlonPoint3 = readonly [number, number, number];
 
-const ADLON_LETTER_PIXELS: Readonly<Record<string, readonly string[]>> = {
-  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
-  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
-  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
-  N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-};
-
 function adlonFramePoint(
   frame: AdlonFrame,
   alongM: number,
@@ -12188,6 +12191,7 @@ function* buildCityPrisms(
   const buildings = options.buildings ?? prisms.buildings;
   const parisMoskauV354 = prepareParisMoskauV354(buildings);
   if (parisMoskauV354) group.add(parisMoskauV354.group);
+  const mitteWindows = new MitteWindowBatchV412();
   const cityWestFronts = new CityWestFrontBatchV379();
   const ordinaryPanesV288: OrdinaryPaneV288[] = [];
   let exposedOrdinaryPaneV288: ReturnType<typeof ordinaryWindowExposureV288> | undefined;
@@ -12547,6 +12551,10 @@ function* buildCityPrisms(
     const paint = coreHousePaintV273(building);
     facadeColorFor(building, prisms.classes, color, urban, paint);
     const walls = facadeWallsOf(building);
+    if (!hasUpperStoreys && !parliamentCuts.length && eligibleMitteFacade(building)) {
+      const plan = mitteWallPlanV412(building, bodyHeight);
+      if (plan) mitteWindows.detail(plan, geometry, walls, y0, bodyHeight, urban);
+    }
     // Flat caps read as drawn roof plates, not sun-baked facade paint:
     // recolour up-facing cap vertices cooler and slightly darker (the
     // Reichstag's huge roof was one warm brown slab).
@@ -13184,6 +13192,7 @@ function* buildCityPrisms(
     mesh.userData.dayMaterial = dayMaterial;
     mesh.userData.nightMaterial = nightMaterial;
     mesh.name = "LoD2 prism buildings";
+    mitteWindows.attach(mesh, bodyGeometries);
     group.add(mesh);
     for (const geometry of bodyGeometries) {
       disposeScratch(geometry);
@@ -13861,6 +13870,7 @@ export function* createIsometricCityRuntimeStepsV359(
     builders.push(() => group.add(createSiegessaeule()));
     builders.push(() => group.add(createBismarckMoltkeMonuments({ mobileLike: options.detailProfile === "mobile" })));
     builders.push(() => group.add(createHotelAdlon()));
+    builders.push(() => group.add(createHotelAdlonWingsV412()));
     builders.push(() => group.add(createPaulLoebeCanopy()));
     builders.push(() => group.add(createLandmarkRefinements()));
     builders.push(() => group.add(createGymnasiumTiergarten()));

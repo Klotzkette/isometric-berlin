@@ -9,11 +9,15 @@ const palette = [
   0x8aa276, 0xa2b77c, 0x99b47d, 0x627f59, 0x7d915d, 0xac9976, 0x799581, 0x69969f,
 ].map(c => new Color(c).toArray().map(value => Math.round(255*value)));
 
+export function horizonUrlV409(x: number, z: number) {
+  return new URL(`./data/horizonV409/h-${x}_${z}.bin?no-inline`, import.meta.url);
+}
+
 // No geometry or decoded map in the module cache. The transferred byte count
 // and the output of the fixed-size inflate are checked before any GPU work.
 export async function buildHorizonV409(entry: SurroundingChunkGeometry,
     [x,z,bytes,decoded]: number[], signal: AbortSignal) {
-  const url = new URL(`./data/horizonV409/h-${x}_${z}.bin?no-inline`, import.meta.url);
+  const url = horizonUrlV409(x,z);
   const raw = await readRegionalFrameV409(url,signal,0,bytes,decoded,"Horizon");
   try {
     signal.throwIfAborted();

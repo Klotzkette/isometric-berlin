@@ -1,4 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { createDistrictFrameV410 } from "../src/districtFrameV410";
 import * as detailSources from "../src/primaryColourBankV362";
 import { BufferGeometry, Material, InterleavedBufferAttribute, LineSegments, Mesh, OrthographicCamera, Scene, Vector3 } from "three";
 import {
@@ -107,6 +109,7 @@ test("updated terrain revalidates the manifest and separates cached packet revis
     await until(() => city.residentChunkCount > 0 && !city.pending);
     expect(calls[0].cache).toBe("no-cache");
     expect(calls.slice(1).every(call => call.url.searchParams.get("v") === digest)).toBe(true);
+    expect(calls.slice(1).every(call => call.cache === "force-cache")).toBe(true);
   } finally { city.dispose(); }
 });
 
@@ -1002,4 +1005,170 @@ test("paused GPU holds the same queue, prioritises a changed destination and res
     await until(() => !city.pending);
     expect(city.residentChunkCount).toBe(48);
   } finally { city.dispose(); }
+});
+
+test("frame and destination notifications interrupt a parked queue without resetting its budget", async () => {
+  let draw = 12;
+  const budget = createDistrictFrameV410(() => draw);
+  budget.add(6 * 1024 * 1024);
+  expect(budget.delay(false)).toBe(16);
+  let resumed = false;
+  const parked = budget.wait(30_000).then(() => { resumed = true; });
+  try {
+    budget.onFramePresented();
+    await new Promise(resolve => setTimeout(resolve, 12));
+    expect(resumed).toBeFalse();
+    budget.interrupt();
+    await until(() => resumed);
+    expect(budget.delay(false)).toBe(80);
+    expect(budget.delay(true)).toBe(0);
+    resumed = false;
+    const next = budget.wait(30_000).then(() => { resumed = true; });
+    draw++;
+    budget.onFramePresented();
+    budget.onFramePresented();
+    await until(() => resumed);
+    expect(budget.delay(false)).toBe(0);
+    await next;
+  } finally { budget.interrupt(); await parked; }
+});
+
+test("a stationary pending view keeps the tail untouched while transport is full", async () => {
+  const source = broadManifest(128), view = camera(256, 150000);
+  let clock = 0;
+  const calls: AbortSignal[] = [];
+  const city = createSurroundingCity({
+    camera: view, now: () => clock, manifestUrl: new URL("https://example.test/manifest.json"),
+    fetch: (async (input, init) => {
+      if (String(input).endsWith("manifest.json")) return response(source);
+      const signal = init!.signal!;
+      calls.push(signal);
+      await new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), { once: true }));
+      return response(sample());
+    }) as typeof fetch,
+  });
+  try {
+    await city.ready;
+    await until(() => calls.length === 3);
+    const tail = city.manifest!.chunks.at(-1)!;
+    const id = tail.id;
+    let reads = 0;
+    Object.defineProperty(tail, "id", { get() { reads++; return id; } });
+    for (let i = 0; i < 10; i++) city.refresh(clock += SURROUNDING_CITY_SCAN_MS);
+    expect(reads).toBe(0);
+    expect(calls).toHaveLength(3);
+    // A changed lens invalidates even a busy plan with the same focus.
+    view.zoom = 1.1;
+    view.updateProjectionMatrix();
+    city.refresh(clock += SURROUNDING_CITY_SCAN_MS);
+    expect(reads).toBeGreaterThan(0);
+  } finally { city.dispose(); }
+  expect(calls.every(signal => signal.aborted)).toBeTrue();
+});
+
+test("real regional members share bounded transfers and publish once in the requested order", async () => {
+  const required = ["orbit409--38912_12288", "pots409--33280_4608_512",
+    "horizon409--24576_-24576", "orbit409--38912_14336"];
+  const original = globalThis.fetch;
+  const calls: AbortSignal[] = [], published: string[] = [], errors: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let early = true;
+  globalThis.fetch = (async (input, init) => {
+    calls.push(init!.signal!);
+    if (calls.length === 2) await gate;
+    const url = new URL(String(input));
+    const bytes = readFileSync(new URL(url.pathname, url));
+    const range = new Headers(init?.headers).get("Range");
+    if (!range) return new Response(bytes);
+    const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(range)!;
+    return new Response(bytes.subarray(+from,+to+1), { status: 206,
+      headers: { "Content-Range": "bytes " + from + "-" + to + "/" + bytes.length } });
+  }) as typeof fetch;
+  const city = createSurroundingCity({
+    camera: camera(64000), manifestUrl: new URL("https://example.test/manifest.json"),
+    berlinDetailsV378: true, earlyMobileCamera: () => early,
+    openingPlaceV378: { x: 64000, z: 256, required, pending: () => false, onGeometry() {} },
+    fetch: (async () => response({ ...manifest(), chunks: [] })) as typeof fetch,
+    onError: message => errors.push(message),
+    onSurfaceResident: (id, yes) => { if (yes) published.push(id); },
+  });
+  try {
+    await city.ready;
+    await until(() => calls.length === 2);
+    expect(published).toEqual(required.slice(0, 1));
+    early = false;
+    city.refresh();
+    await until(() => calls.length === 4);
+    expect(published).toEqual(required.slice(0, 1));
+    release();
+    await until(() => !city.pending);
+    expect(errors).toEqual([]);
+    expect(calls).toHaveLength(required.length);
+    expect(published).toEqual(required);
+    expect(city.residentGeometryBytes).toBeGreaterThan(0);
+  } finally {
+    release();
+    city.dispose();
+    globalThis.fetch = original;
+  }
+});
+
+test("a turn cancels mixed regional and district speculation within the common byte cap", async () => {
+  const source = broadManifest(3);
+  source.chunks[2].drawn.bytes = 2_800_000;
+  const required = ["wide-0", "wide-1", "wide-2", "orbit409--38912_12288", "horizon409--24576_-24576"];
+  const original = globalThis.fetch;
+  const calls: { path: string; signal: AbortSignal }[] = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (path.endsWith("manifest.json")) return response(source);
+    if (path === "/0.json") return response(sample());
+    const signal = init!.signal!;
+    calls.push({ path, signal });
+    await new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), { once: true }));
+    return new Response("");
+  }) as typeof fetch;
+  const city = createSurroundingCity({
+    camera: camera(64000), manifestUrl: new URL("https://example.test/manifest.json"),
+    berlinDetailsV378: true, retireMs: 0,
+    openingPlaceV378: { x: 64000, z: 256, required, pending: () => false, onGeometry() {} },
+  });
+  try {
+    await city.ready;
+    await until(() => calls.length >= 3);
+    expect(calls.map(x => x.path.split("/").at(-1))).toEqual(["1.json", "2.json", "h--24576_-24576.bin"]);
+    expect(calls.every(({ signal }) => !signal.aborted)).toBeTrue();
+    city.setPlaceFocusV383({ x: 64000, z: 256, required: [] });
+    expect(calls.every(({ signal }) => signal.aborted)).toBeTrue();
+    await until(() => !city.pending);
+    expect(city.residentChunkCount).toBe(0);
+  } finally { city.dispose(); globalThis.fetch = original; }
+});
+
+test("failed digest-addressed packets bypass the cache after cooldown, unversioned ones remain ordinary", async () => {
+  for (const versioned of [true,false]) {
+    const source = manifest(), requests: (RequestCache|undefined)[] = [];
+    let clock = 0;
+    source.chunks.length = 1;
+    if (versioned) source.chunks[0].drawn.sha256 = "9".repeat(64);
+    const city = createSurroundingCity({
+      camera: camera(), now: () => clock, manifestUrl: new URL("https://example.test/manifest.json"),
+      fetch: (async (input,init) => {
+        if (String(input).endsWith("manifest.json")) return response(source);
+        requests.push(init?.cache);
+        return requests.length === 1 ? new Response("{") : response(sample());
+      }) as typeof fetch,
+    });
+    try {
+      await city.ready;
+      await until(() => !city.pending);
+      expect(city.residentChunkCount).toBe(0);
+      expect(requests).toEqual([versioned ? "force-cache" : undefined]);
+      city.refresh(clock = 30001);
+      await until(() => !city.pending);
+      expect(requests[1]).toBe("reload");
+      expect(city.residentChunkCount).toBe(1);
+    } finally { city.dispose(); }
+  }
 });

@@ -35,6 +35,34 @@ export function isUbahnGroundFaceV326(p:readonly number[][]):boolean{
  return true;
 }
 const overlaps=(a:readonly number[],b:readonly number[])=>a[0]<=b[2]&&a[2]>=b[0]&&a[1]<=b[3]&&a[3]>=b[1];
+// The same small set of entrances is queried by every ground instance and
+// triangle. A prefix maximum keeps wide, earlier intervals in the search
+// even when all of the intervening intervals end before the current face.
+function entranceIntersections(query:number[][]) {
+ const indexed=query.length>8 && query.every(q=>q.every(Number.isFinite));
+ const ends:number[]=[];
+ if(indexed){
+  query.sort((a,b)=>a[0]-b[0]);
+  let end=-Infinity;
+  for(const q of query)ends.push(end=Math.max(end,q[2]));
+ }
+ return (face:readonly number[])=>{
+  let first=0;
+  if(indexed){
+   let last=ends.length;
+   while(first<last){
+    const mid=(first+last)>>>1;
+    if(ends[mid]<face[0])first=mid+1;else last=mid;
+   }
+  }
+  for(let i=first;i<query.length;i++){
+   const q=query[i];
+   if(indexed&&q[0]>face[2])break;
+   if(overlaps(q,face))return true;
+  }
+  return false;
+ };
+}
 function bounds(points:readonly P[],out:number[]=[]):number[]{
  let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
  for(const point of points){
@@ -52,32 +80,41 @@ export function* collectUbahnGroundSupportV326Steps(root:Object3D,hosts:readonly
  if(hosts.some(m=>!within(m)))return null;root.updateMatrixWorld(true);
  const query=points.map(p=>{const q=p.ring??[p.point];return[Math.min(...q.map(p=>p[0]))-1,Math.min(...q.map(p=>p[1]))-1,Math.max(...q.map(p=>p[0]))+1,Math.max(...q.map(p=>p[1]))+1];});
  const carriers:UbahnGroundCarrierV326[]=[],pins:Array<()=>boolean>=[],v=new Vector3(),box=new Box3();let work=0;
- const faceBounds:number[]=[];
+ const intersects=entranceIntersections(query),faceBounds:number[]=[];
+ const triangle=[[0,0,0],[0,0,0],[0,0,0]];
  for(const mesh of hosts){
   const g=mesh.geometry,p=g.getAttribute('position'),index=g.index;if(!p||p.itemSize!==3||g.morphAttributes.position?.length)continue;
   const transform=mesh.matrixWorld.clone(),oldParent=mesh.parent,oldP=p,oldIndex=index,oldCount=p.count,oldIndexCount=index?.count;
   const pv='data'in p?p.data.version:p.version,iv=index?.version;
   pins.push(()=>mesh.parent===oldParent&&within(mesh)&&mesh.geometry===g&&g.getAttribute('position')===oldP&&g.index===oldIndex&&p.count===oldCount&&index?.count===oldIndexCount&&('data'in p?p.data.version:p.version)===pv&&index?.version===iv&&mesh.matrixWorld.elements.every((n,i)=>n===transform.elements[i]));
-  const instances=mesh instanceof InstancedMesh?mesh.count:1,im=new Matrix4(),instanceAttribute=mesh instanceof InstancedMesh?mesh.instanceMatrix:null,instanceVersion=instanceAttribute?.version,drawStart=g.drawRange.start,drawCount=g.drawRange.count,wasVisible=mesh.visible;
+  const instances=mesh instanceof InstancedMesh?mesh.count:1,im=new Matrix4(),combined=new Matrix4(),instanceAttribute=mesh instanceof InstancedMesh?mesh.instanceMatrix:null,instanceVersion=instanceAttribute?.version,drawStart=g.drawRange.start,drawCount=g.drawRange.count,wasVisible=mesh.visible;
   pins.push(()=>mesh.visible===wasVisible&&g.drawRange.start===drawStart&&g.drawRange.count===drawCount&&(!(mesh instanceof InstancedMesh)||mesh.count===instances&&mesh.instanceMatrix===instanceAttribute&&mesh.instanceMatrix.version===instanceVersion));
   if(!g.boundingBox)g.computeBoundingBox();
   for(let n=0;n<instances;n++){
    if(++work%128===0)yield;
    let matrix=transform;
-   if(mesh instanceof InstancedMesh){mesh.getMatrixAt(n,im);matrix=new Matrix4().multiplyMatrices(transform,im);box.copy(g.boundingBox!).applyMatrix4(matrix);
-    const instanceBounds=[box.min.x,box.min.z,box.max.x,box.max.z];
-    if(!query.some(q=>overlaps(q,instanceBounds)))continue;}
+   if(mesh instanceof InstancedMesh){mesh.getMatrixAt(n,im);matrix=combined.multiplyMatrices(transform,im);box.copy(g.boundingBox!).applyMatrix4(matrix);
+    faceBounds[0]=box.min.x;faceBounds[1]=box.min.z;faceBounds[2]=box.max.x;faceBounds[3]=box.max.z;
+    if(!intersects(faceBounds))continue;}
    const sourceMatrix=matrix.clone();
    for(let at=0;at<(index?.count??p.count);at+=3){
     const ids=index?[index.getX(at),index.getX(at+1),index.getX(at+2)]:[at,at+1,at+2];
     if(eligible&&!eligible(mesh,ids))continue;
-    const read=()=>{let current=mesh.matrixWorld;if(mesh instanceof InstancedMesh){const m=new Matrix4();mesh.getMatrixAt(n,m);current=new Matrix4().multiplyMatrices(mesh.matrixWorld,m);}return ids.map(i=>{v.set(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(current);return[v.x,v.y,v.z];});};
     if(++work%4096===0)yield;
-    const vertices=read();if(area(vertices)<1e-8)continue;
-    bounds(vertices,faceBounds);
-    if(!query.some(q=>overlaps(q,faceBounds)))continue;
+    // Sample the current transform after each yield. Only retain coordinates
+    // and a live readback for triangles that can support an entrance.
+    let current=mesh.matrixWorld;
+    if(mesh instanceof InstancedMesh){mesh.getMatrixAt(n,im);current=combined.multiplyMatrices(mesh.matrixWorld,im);}
+    for(let k=0;k<3;k++){
+     const i=ids[k];
+     v.set(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(current);
+     triangle[k][0]=v.x;triangle[k][1]=v.y;triangle[k][2]=v.z;
+    }
+    if(!intersects(bounds(triangle,faceBounds)))continue;
     // Upright structures cannot masquerade as a supporting footway.
-    if(!isUbahnGroundFaceV326(vertices))continue;
+    if(!isUbahnGroundFaceV326(triangle))continue;
+    const vertices=triangle.map(point=>point.slice());
+    const read=()=>{let current=mesh.matrixWorld;if(mesh instanceof InstancedMesh){const m=new Matrix4();mesh.getMatrixAt(n,m);current=new Matrix4().multiplyMatrices(mesh.matrixWorld,m);}return ids.map(i=>{v.set(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(current);return[v.x,v.y,v.z];});};
     pins.push(()=>!index||isParkedStaticStorageV321(index)||ids.every((id,k)=>index.getX(at+k)===id));
     carriers.push({points:vertices,mesh,indices:ids,instance:mesh instanceof InstancedMesh?n:null,matrix:sourceMatrix,read});
    }

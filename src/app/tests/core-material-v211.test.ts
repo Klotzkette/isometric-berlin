@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { Color, InstancedMesh, Mesh } from "three";
 import before from "./fixtures/core-material-v211-before.json";
 import native281 from "./fixtures/core-material-native-v281.json";
@@ -15,7 +17,10 @@ import { coreSourceV211, sourceIdsV211, nativeIdsV211, fixtureV211, drawnV211, n
 import { coreRecordsV281, fileHashCoreV281, hashCoreV281, retainedInstanceRowsV281 } from "./helpers/coreMaterialV281";
 import { replayNativeSourceV299 } from "./helpers/sourceHistoryV299";
 import { withNativeHistoryBeforeV281 } from "./helpers/nativeHistoryV299Replay";
+import history from "./fixtures/native-history-v299-replay.json";
+import { assertNativeHistorySourcesV300, nativeSourceAtPublishedV193V300 } from "./helpers/sourceHistoryV300";
 
+// The initial replay verifies the same full Git lineage as the v333 test.
 test("v281 native receipt retains frozen historical fixtures, sources and complete pre-change planners", async () => {
   for (const [file, hash] of Object.entries(nativeAudit281.historicalFixtureSha256))
     expect(await fileHashCoreV281(new URL(`./fixtures/${file}`, import.meta.url))).toBe(hash);
@@ -33,7 +38,7 @@ test("v281 native receipt retains frozen historical fixtures, sources and comple
     // equal the independent pre-v281 commit, including the old control planner.
     expect(digest(source)).toBe(receipt.beforeSha256);
   }
-});
+}, 900_000);
 
 test("real core owners use retained CSS/material evidence in both construction passes without changing geometry", () => {
   for (const id of sourceIdsV211) {
@@ -120,10 +125,54 @@ test("native source priority preserves roof selection, courts and existing autho
   expect(lookup(8000.5, 8000.5)).not.toBeNull();
 });
 
-test("actual native factories retain all full/mobile matrices, indices, caps and buffer sizes", async () => {
-  await preloadAltMitteNativeV169Source();
+// The v299 projection starts at its own complete scene. Later replacements,
+// including Charité and Alexander-Nord, cannot be reversed by removing a
+// couple of current meshes. Give Bun separate module identities just for
+// that projection. The placeholders contain no code or city data. As in
+// captureNativeHistoryV299, every module comes from its verified bytes.
+async function replayFactoryV299(inspect: (factory: typeof nativeV211) => void) {
+  const graph: Record<string, string> = history.currentGraph;
+  const layer = assertNativeHistorySourcesV300(graph);
+  const repo = resolve(import.meta.dir, "../../..");
+  const temp = mkdtempSync(join(tmpdir(), "berlin-native-v299-"));
+  const app = join(temp, "src/app");
+  try {
+    for (const path of Object.keys(graph)) {
+      mkdirSync(dirname(join(temp, path)), { recursive: true });
+      writeFileSync(join(temp, path), "");
+    }
+    symlinkSync(resolve(import.meta.dir, "../node_modules"), join(temp, "node_modules"), "junction");
+    const helper = join(app, "tests/helpers/coreMaterialV211.ts");
+    mkdirSync(dirname(helper), { recursive: true });
+    copyFileSync(join(import.meta.dir, "helpers/coreMaterialV211.ts"), helper);
+    Bun.plugin({ name: "v299 native source replay", setup(builder) {
+      builder.onLoad({filter: /berlin-native-v299-[^/\\]+[/\\]src[/\\]app[/\\](src|public)[/\\]/}, args => {
+        const path = relative(temp, args.path).replaceAll("\\", "/");
+        if (!Object.hasOwn(graph, path)) throw Error("Unexpected native import " + path);
+        const bytes = nativeSourceAtPublishedV193V300(path, readFileSync(resolve(repo, path)), layer);
+        expect(createHash("sha256").update(bytes).digest("hex")).toBe(graph[path]);
+        const contents = new TextDecoder().decode(bytes);
+        if (!path.endsWith(".json")) return { contents, loader: path.endsWith(".tsx") ? "tsx" : "ts" };
+        const value = JSON.parse(contents);
+        const exports: Record<string, unknown> = { default: value };
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          for (const name of Object.keys(value)) {
+            if (/^[a-zA-Z_$][\w$]*$/.test(name) && name !== "default") exports[name] = value[name];
+          }
+        }
+        return { exports, loader: "object" };
+      });
+    }});
+    const old = await import(join(app, "src/AltMitteNativeCoreV169.ts"));
+    await old.preloadAltMitteNativeV169Source();
+    inspect((await import(helper)).nativeV211);
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+}
+
+test("v299 native factories retain all full/mobile matrices, indices, caps and buffer sizes", async () => {
+  await replayFactoryV299(factory => {
   for (const profile of ["full", "mobile"] as const) {
-    const root = nativeV211(profile);
+    const root = factory(profile);
     try {
       // The v219 snapshot predates later authored buildings. A four-capture
       // HEAD/current audit retains it and accounts for every current difference.
@@ -163,4 +212,34 @@ test("actual native factories retain all full/mobile matrices, indices, caps and
       }
     } finally { disposeV211(root); Bun.gc(true); }
   }
-}, 60000);
+  });
+}, 900_000);
+
+test("current native scene retains every v1.0.291 buffer and adds only two façade batches", async () => {
+  // Independent full-scene captures at 894747cb5a2a64f92831be55a07c17d5af68ab43.
+  const baseline = {
+    full: "b732760e3960dbc31b705d5be2d1d9120a9ca0d43743727ff8e11562059a763a",
+    mobile: "d903ad272dac57c451c0c183fb29ac3d193608ddeafeb06c936a9a35b39b44fa",
+  };
+  const current = {
+    full: "507434b030f85346c7e06361ca8a838981fa75855662fb985be0e030afb3fbbe",
+    mobile: "a0a53a73abc367c29183a169e0ac7c3812acf1409f4baa62fab277cf179e6fbb",
+  };
+  const additions = [
+    "b592e0081470f03297d897b5492c3be47ff7b43b0347cabaeab8fa7bbeaad746", // US Embassy
+    "684005c7fe6f0334eaffcfb9a6615c25b0a0cf1cf36d8840f7427b82ec5a1ebf", // Adlon
+  ];
+  await preloadAltMitteNativeV169Source();
+  for (const profile of ["full", "mobile"] as const) {
+    const root = nativeV211(profile);
+    try {
+      const records = coreRecordsV281(root);
+      expect(hashCoreV281(records)).toBe(current[profile]);
+      const added = records.filter(r => additions.includes(r.completeSha256));
+      expect(added.map(r => r.completeSha256)).toEqual(additions);
+      const retained = records.filter(r => !added.includes(r));
+      expect(retained.reduce((sum, r) => sum + r.bufferRecords, 0)).toBe(profile === "full" ? 652 : 648);
+      expect(hashCoreV281(retained)).toBe(baseline[profile]);
+    } finally { disposeV211(root); Bun.gc(true); }
+  }
+}, 180_000);

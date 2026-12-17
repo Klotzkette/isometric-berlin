@@ -2,7 +2,9 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**Neu in 1.0.291 / New in 1.0.291** · [227 Ortsansichten / 227 direct views](docs/heritage-views-v411.md) · [Kastanienbaum-Grundschule · Hof](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=kastanienbaum-grundschule-hof) · [Blauer Spielplatz im Weinbergspark](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=blauer-spielplatz-im-weinbergspark) · [Amtsgericht Wedding · Brunnenplatz](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=amtsgericht-wedding-brunnenplatz) · [Altes Kuppelkreuz · Domfriedhof](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=altes-kuppelkreuz-domfriedhof) · [Bode-Museum · Monbijoubrücke](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=bode-museum-monbijoubrucke) · [Zur letzten Instanz · Waisenstraße 14–16](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=zur-letzten-instanz-waisenstrasse-14-16) · [Bilder / Gallery](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.291/isometric-berlin-galerie-v1.0.291.pdf)
+**Neu in 1.0.292 / New in 1.0.292** · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v412.md) · [Hotel Adlon](docs/adlon-v412.md) · [US-Botschaft / US Embassy](docs/us-embassy-v412.md) · [Mitte](docs/mitte-walls-v412.md)
+
+**1.0.291** · [227 Ortsansichten / 227 direct views](docs/heritage-views-v411.md) · [Kastanienbaum-Grundschule · Hof](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=kastanienbaum-grundschule-hof) · [Blauer Spielplatz im Weinbergspark](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=blauer-spielplatz-im-weinbergspark) · [Amtsgericht Wedding · Brunnenplatz](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=amtsgericht-wedding-brunnenplatz) · [Altes Kuppelkreuz · Domfriedhof](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=altes-kuppelkreuz-domfriedhof) · [Bode-Museum · Monbijoubrücke](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=bode-museum-monbijoubrucke) · [Zur letzten Instanz · Waisenstraße 14–16](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=zur-letzten-instanz-waisenstrasse-14-16) · [Bilder / Gallery](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.291/isometric-berlin-galerie-v1.0.291.pdf)
 
 **1.0.290** · [32 Ortsansichten / 32 direct views](docs/neighbourhood-views-v410.md) · [Brandenburger Tor Potsdam](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=brandenburger-tor-potsdam) · [Alte Fahrt Potsdam](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=alte-fahrt-potsdam) · [Gymnasium Steglitz · Uhrengiebel](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=gymnasium-steglitz-uhrengiebel) · [Kulturbrauerei](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=kulturbrauerei) · [Görlitzer Park](https://klotzkette.github.io/isometric-berlin/?v=1.0.290&lang=de&theme=day#landmark=gorlitzer-park)
 
@@ -163,6 +165,8 @@ Die vollständige gezeichnete Detailstufe steht auch auf Touchgeräten bereit.
 
 ### Herunterladen und lokal starten
 
+Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.292&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
+
 Der [ZIP-Download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 enthält den vollständigen statischen Viewer mit seinen Stadtdateien.
 Voraussetzungen sind **Python 3** und ein moderner Browser mit WebGL.
@@ -288,6 +292,8 @@ current view. Touch devices retain the full drawn detail.
 
 ### Run locally
 
+For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.292&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
+
 The [ZIP download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 contains the complete static viewer and city assets. You need **Python 3**
 and a modern WebGL browser. The compact ZIP includes the complete city in a smaller
@@ -355,8 +361,8 @@ uv run python3 scripts/package_static_site.py
 | Veröffentlichung und Pakete / Deployment and packaging | [docs/deployment.md](docs/deployment.md) |
 | Versionsgeschichte / Release history | [CHANGELOG.md](CHANGELOG.md) |
 
-**Local v1.0.291** ·
-[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.291/isometric-berlin-regierungsviertel-local.zip) ·
+**Local v1.0.292** ·
+[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.292/isometric-berlin-regierungsviertel-local.zip) ·
 [Releases](https://github.com/Klotzkette/isometric-berlin/releases)
 
 ## Quellen, Lizenz und Dank / Sources, license and credits

@@ -3,6 +3,7 @@ import { prepareSacrowTransferV409 } from "./palacesIndexV409";
 import { loadSurroundingDetailSourcesV362, type SurroundingDetailSourcesV362 } from "./primaryColourBankV362";
 import { createSurroundingViewPlanV379 } from "./surroundingViewPlanV379";
 import { createDistrictFrameV410 } from "./districtFrameV410";
+import { regionalPrefetchV409 } from "./regionalPrefetchV409";
 import { createUpperMarginV410 } from "./upperMarginV410";
 import { indexSurroundingFootprintV379 } from "./surroundingFootprintV379";
 import { landwehrDeckFloorV378 } from "./waterwayFloorsV378";
@@ -11,6 +12,7 @@ import { hasDistrictFrontsV379 } from "./districtFrontsIndexV379";
 import { loadTierparkEastShellsV379, tierparkEastIdsV379, streamedTierparkTiles } from "./tierparkEastIndexV379";
 import { loadHistoricArchitectureV378 } from "./historicArchitectureV378";
 import { completeCooperatively } from "./cooperativeWork";
+import mitteWallTilesV412 from "./data/mitteWallsIndexV412.json";
 import surveyedFacadeTilesV377 from "./data/surveyedFacadeTilesV377.json";
 import bankIndexV370 from "./data/waterwayBankHostsV370.json";
 import steelRailHostIdsV369 from "./data/steelRailHostIdsV369.json";
@@ -223,6 +225,7 @@ export type SurroundingPlaceFocusV383 = { x: number; z: number; required: readon
 export type SurroundingCity = {
   root: Group;
   ready: Promise<void>;
+  onFramePresented?: () => void;
   refresh: (now?: number, focus?: { x: number; z: number }, phase?: "idle") => void;
   setPlaceFocusV383: (place: SurroundingPlaceFocusV383) => void;
   /** Changes native/drawn family only; caller applies its normal lighting pass. */
@@ -297,11 +300,17 @@ export function validateSurroundingManifest(value: unknown): SurroundingCityMani
   return manifest;
 }
 
+// Only digest-addressed URLs are immutable. Revalidate the manifest and
+// bypass any cached error or truncated body on the existing retry path.
+function packetRequest(asset: Asset, retry: boolean): RequestInit {
+  return retry ? { cache: "reload" } : asset.sha256 ? { cache: "force-cache" } : {};
+}
+
 async function fetchJsonBounded(
   fetcher: typeof fetch, url: URL, signal: AbortSignal, limit: number, asset: Asset,
-  idleMs = SURROUNDING_TRANSPORT_IDLE_MS,
+  idleMs = SURROUNDING_TRANSPORT_IDLE_MS, retry = false,
 ): Promise<unknown> {
-  const response = await fetchSurroundingTransport(fetcher, url, signal, {}, idleMs);
+  const response = await fetchSurroundingTransport(fetcher, url, signal, packetRequest(asset, retry), idleMs);
   return readJsonBounded(response.body, response.headers, signal, limit, asset);
 }
 
@@ -378,8 +387,8 @@ const prefetchReservation = (asset: Asset): number => Math.max(asset.bytes + 64,
 /** Retain only bounded transport bytes. JSON and geometry are still decoded
  * one at a time, and no visited-city cache survives publication/eviction. */
 async function bufferPacket(fetcher: typeof fetch, url: URL, signal: AbortSignal, asset: Asset,
-  idleMs = SURROUNDING_TRANSPORT_IDLE_MS): Promise<BufferedPacket> {
-  const response = await fetchSurroundingTransport(fetcher, url, signal, {}, idleMs);
+  idleMs = SURROUNDING_TRANSPORT_IDLE_MS, retry = false): Promise<BufferedPacket> {
+  const response = await fetchSurroundingTransport(fetcher, url, signal, packetRequest(asset, retry), idleMs);
   const transportDecoded = response.headers.get("content-encoding")?.toLowerCase()
     .split(",").some(value => value.trim() === "gzip");
   const limit = asset.encoding === "gzip"
@@ -502,6 +511,9 @@ export async function createStreamedSurroundingCityChunkV255(
     if (schedule.signal?.aborted) throw new DOMException("Aborted", "AbortError");
   };
   checkAbort();
+  // Overlap this local recipe with the host's normal admission. No catalogue
+  // or facade module is requested for unrelated packets or the initial scene.
+  const mitteWalls = mitteWallTilesV412.includes(id) ? import("./mitteWallsV412").catch(() => undefined) : undefined;
   const tierpark = streamedTierparkTiles.has(id) ? sources?.tierpark ?? await import("./streamedTierpark") : undefined;
   checkAbort();
   const animals = tierpark && await tierpark.prepareTierparkPacket(chunk, id, minecraft, schedule);
@@ -561,6 +573,18 @@ export async function createStreamedSurroundingCityChunkV255(
         entry.bufferCount++;
       }
     };
+    if (mitteWalls) {
+      const walls = await mitteWalls;
+      checkAbort();
+      if (walls) {
+        const mesh = await completeCooperatively(walls.mitteWallsV412(id, minecraft, chunk, entry.nav), {
+          yieldTask: schedule.yield ?? yieldSurroundingTask,
+          isCancelled: () => schedule.signal?.aborted === true,
+        });
+        if (mesh) attachFacade(mesh);
+        checkAbort();
+      }
+    }
     if (hasDistrictFrontsV379(id)) {
       const { loadDistrictFrontsV379 } = await import("./districtFrontsV379");
       checkAbort();
@@ -663,6 +687,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   const retiring = new Set<string>();
   let desired = new Set<string>();
   let previousDesired: Set<string> | null = null;
+  let confirmedView = false;
+  let interrupted = false;
   let hasScanned = false;
   let selectedPlace: SurroundingPlaceFocusV383 | undefined = options.openingPlaceV378;
   let tilesById: Map<string, SurroundingChunkDescriptor> | undefined;
@@ -688,6 +714,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   // Publication and speculation share the same cursor. Never shift every
   // remaining descriptor to the left when one foreground packet is claimed.
   let queue: SurroundingChunkDescriptor[] = [], head = 0;
+  let ownerEnd = 0;
   let geometryBytes = 0, bufferCount = 0, lastScan = -Infinity;
   let openingParcelOnly = false;
   let focus: { x: number; z: number } | undefined;
@@ -752,6 +779,8 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       job.controller.abort(); takePrefetch(id); job.result = null;
     }
   };
+  const confirmed = (id: string) => !previousDesired || confirmedView ||
+    previousDesired.has(id) || missingOwners.has(id);
   const fillPrefetches = (): void => {
     if (disposed || earlyCamera || !activeView()) return;
     if (resumePrefetchAt !== -Infinity) {
@@ -759,21 +788,33 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       resumePrefetchAt = -Infinity;
     }
     const minecraft = mode === "minecraft";
-    for (let i = head; i < queue.length; i++) {
+    // Explicit owners form a prefix. A blocked owner must not cause a
+    // speculative scan of hundreds of ineligible distant districts.
+    const end = missingOwners.size ? ownerEnd : queue.length;
+    for (let i = head; i < end; i++) {
       const descriptor = queue[i];
       if (prefetches.size >= SURROUNDING_CITY_PREFETCH_COUNT) break;
       if (missingOwners.size && !missingOwners.has(descriptor.id)) continue;
-      if (exteriorDescriptorsV360.has(descriptor) || detailOnlyDescriptors.has(descriptor) || descriptor.id === active?.id || residents.has(descriptor.id) || prefetches.has(descriptor.id) ||
-          (previousDesired && !previousDesired.has(descriptor.id) && !missingOwners.has(descriptor.id)) ||
+      if (exteriorDescriptorsV360.has(descriptor) || descriptor.id === active?.id || residents.has(descriptor.id) || prefetches.has(descriptor.id) ||
+          !confirmed(descriptor.id) ||
           !desired.has(descriptor.id) || now() - (failedAt.get(descriptor.id) ?? -Infinity) < 30_000) continue;
+      // Regional terrain uses its own binary member files instead of the
+      // manifest JSON transport. Share the same two speculative slots, the
+      // same byte budget and the exact signal of the later foreground job.
+      const local = detailOnlyDescriptors.has(descriptor);
+      // On an empty or entirely new view keep bandwidth for the first arrival.
+      const region = local && !openingParcelOnly && residents.size > retiring.size
+        ? regionalPrefetchV409(descriptor.id) : undefined;
+      if (local && !region) continue;
       const asset = minecraft ? descriptor.minecraft : descriptor.drawn;
-      const reservedBytes = prefetchReservation(asset);
+      const reservedBytes = region?.reservedBytes ?? prefetchReservation(asset);
       if (prefetchedBytes + reservedBytes > SURROUNDING_CITY_PREFETCH_BYTES) continue;
       const task = new AbortController();
       const job: Prefetch = { controller: task, reservedBytes, result: null };
       // Handle rejection immediately, even if a camera turn discards this job
       // before it is promoted to the foreground. Aborted bytes are never cached.
-      job.result = bufferPacket(fetcher, surroundingPacketUrl(descriptor, minecraft, options.manifestUrl), task.signal, asset, transportIdleMs)
+      if (region) region.start(task.signal);
+      else job.result = bufferPacket(fetcher, surroundingPacketUrl(descriptor, minecraft, options.manifestUrl), task.signal, asset, transportIdleMs, failedAt.has(descriptor.id))
         .then(packet => ({ packet }), error => ({ error }));
       prefetches.set(descriptor.id, job); prefetchedBytes += reservedBytes;
     }
@@ -788,7 +829,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
         if (frameBudget) {
           const wait = frameBudget.delay(missingOwners.has(queue[head].id));
           if (wait) {
-            if (!await retryDelay(wait, controller.signal)) return;
+            await frameBudget.wait(wait);
             continue;
           }
         }
@@ -808,7 +849,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
         let unpublished: Group | null = null;
         try {
           const loading = localOnly ? Promise.resolve(undefined) : prefetched ? consumePrefetch(prefetched, task.signal, asset)
-            : fetchJsonBounded(fetcher, surroundingPacketUrl(descriptor, minecraft, options.manifestUrl), task.signal, asset.bytes + 64, asset, transportIdleMs);
+            : fetchJsonBounded(fetcher, surroundingPacketUrl(descriptor, minecraft, options.manifestUrl), task.signal, asset.bytes + 64, asset, transportIdleMs, failedAt.has(descriptor.id));
           const recipes=!localOnly&&options.sourceQuartersV303===true&&options.loadSourceQuarterSourcesV309
             ?Promise.resolve().then(()=>options.loadSourceQuarterSourcesV309!(descriptor.id,minecraft,task.signal))
             :Promise.resolve(options.sourceQuarterSourcesV303);
@@ -817,8 +858,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           // These pure source banks depend on the tile and family. Start them only
           // for the confirmed foreground. Mauerpark has a live ownership gate
           // which must be sampled after the packet arrives.
-          const confirmed = !previousDesired || previousDesired.has(descriptor.id) || missingOwners.has(descriptor.id);
-          const geometrySource = !localOnly && !earlyCamera && confirmed && !mauerparkTileV298(descriptor.id)
+          const geometrySource = !localOnly && !earlyCamera && confirmed(descriptor.id) && !mauerparkTileV298(descriptor.id)
             ? loadSurroundingDetailSourcesV362(descriptor.id, minecraft, { neighbourhoodV300: options.neighbourhoodV300 }, task.signal)
             : undefined;
           const prepared = Promise.all([recipes, tierparkSource, geometrySource]);
@@ -984,6 +1024,12 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
           }
           task.abort();
         } finally {
+          // A gate can close while construction yields. Such a packet needs
+          // a fresh plan even when the camera is still completely stationary.
+          if (!residents.has(descriptor.id)) {
+            if (desired.has(descriptor.id)) interrupted = true;
+            if (prefetched && detailOnly) task.abort();
+          }
           if (active?.controller === task) active = null;
         }
       }
@@ -994,9 +1040,11 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     if (nextFocus) focus = nextFocus;
     if (disposed) return;
     if (!activeView()) {
+      frameBudget?.cancel();
       manifestAttempt?.abort(); active?.controller.abort(); cancelPrefetches(true);
       queue = []; head = 0; lastScan = -Infinity; return;
     }
+    frameBudget?.onFramePresented();
     notifyActivity();
     const beforeFirstFrame = options.openingPlaceV378?.beforeFirstFrame?.() === true;
     if (beforeFirstFrame !== openingParcelOnly) {
@@ -1104,15 +1152,25 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     const rescan = lastScan === -Infinity;
     lastScan = timestamp;
     options.camera.updateMatrixWorld();
-    // Live source gates above can evict synchronously. Skip only a fully
-    // resident, unchanged view after those gates have run. Movement, timers,
-    // interrupted work, retries and newly selected destinations always rescan.
+    // Live source gates above can evict synchronously. A stable camera can
+    // keep the pending queue and cursor after those gates have run. Movement,
+    // retirement, interrupted work, retries and new destinations still rescan.
     const pivot = focus ?? (openingParcelOnly ? selectedPlace : undefined);
-    if (!rescan && !processing && !active && head === queue.length && !retiring.size &&
-        !earlyCamera && !failedAt.size && !missingOwners.size && desired.size === residents.size &&
+    if (!rescan && !retiring.size && !earlyCamera && !failedAt.size && !interrupted &&
+        (processing || desired.size === residents.size) &&
         (pivot?.x ?? cameraPosition.x) === lastFocusX && (pivot?.z ?? cameraPosition.z) === lastFocusZ &&
         settledProjection.equals(options.camera.projectionMatrix) &&
-        settledView.equals(options.camera.matrixWorldInverse)) return;
+        settledView.equals(options.camera.matrixWorldInverse)) {
+      if (processing) {
+        // This is the second sighting after a camera move. Retain the same
+        // grace period and allow speculation just as a full scan would.
+        confirmedView = true;
+        for (const entry of residents.values()) entry.lastWanted = timestamp;
+        fillPrefetches();
+      }
+      return;
+    }
+    interrupted = confirmedView = false;
     settledProjection.copy(options.camera.projectionMatrix);
     settledView.copy(options.camera.matrixWorldInverse);
     options.camera.getWorldPosition(cameraPosition);
@@ -1162,6 +1220,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
         if (descriptor) want(descriptor, true);
       }
     }
+    ownerEnd = queue.length;
     const planned = selectView!(options.camera, frustum, cameraPosition, focusPoint, !earlyCamera && !openingParcelOnly);
     const above = !earlyCamera && !openingParcelOnly
       ? upperMargin(options.camera, cameraPosition, focusPoint, planned.length) : undefined;
@@ -1186,6 +1245,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
       } else retiring.add(id);
     }
     if (changed) options.onChange?.();
+    if (missingOwners.size || !queue.length) frameBudget?.interrupt();
     if (processing) fillPrefetches();
     void pump();
   };
@@ -1193,6 +1253,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
   const dispose = (): void => {
     if (disposed) return;
     disposed = true;
+    frameBudget?.cancel();
     controller.abort();
     manifestAttempt?.abort();
     notifyActivity();
@@ -1277,7 +1338,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
     return undefined;
   };
   return {
-    root, ready, refresh, dispose,
+    root, ready, refresh, dispose, onFramePresented: frameBudget?.onFramePresented,
     setPlaceFocusV383(place) {
       if (disposed) return;
       const same = selectedPlace?.x === place.x && selectedPlace.z === place.z &&
