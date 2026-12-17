@@ -30,7 +30,7 @@ test("all Ring platforms open through permanent, linkable views at the local gra
     const { target, position } = ringViewsV406[name];
     expect(startupViewSelection([], "#landmark="+sightSlug(name))).toEqual({ name, automatic:false });
     expect(startupFlightView(name).pose).toEqual({position,target});
-    expect(isSurveyedOpeningV378(name)).toBe(false);
+    expect(isSurveyedOpeningV378(name)).toBe(["Gesundbrunnen","Landsberger Allee"].includes(station.name));
     for (const id of station.platforms) {
       const p = rail.platforms.find(v => v.id === "relation/"+id)!;
       expect(p.station).toBe(station.name);

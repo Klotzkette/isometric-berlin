@@ -8,7 +8,10 @@ const text=readFileSync(R+'/src/app/src/progressiveWorld.worker.ts','utf8'),ast=
 const code=`import{readFileSync,writeFileSync}from'node:fs';
 import{createHash}from'node:crypto';
 import{Group,Mesh,Line,Points}from'${R}/src/app/node_modules/three';
-import{createSmoothSurfaces}from'${R}/src/app/src/IsometricCityWorld';
+import{applyMittePathLawnV375,loadMittePathLawnsV375}from'${R}/src/app/src/MittePathLawnV375';
+import{admitsSimsonGroundV375}from'${R}/src/app/src/simsonGroundGuardV375';
+import{applySimsonCutsV375}from'${R}/src/app/src/simsonSurfaceCutsV375';
+import{createSmoothSurfaces,isInvalidenParkBasinV371}from'${R}/src/app/src/IsometricCityWorld';
 import{smoothGroundTopSampler,WATER_TOP_Y}from'${R}/src/app/src/terrainPayload';
 import{splitParkSurfaceFamily,surfaceFamilyPayload}from'${R}/src/app/src/progressiveWorld';
 import{createRestoredRoadSurfaceBatches}from'${R}/src/app/src/restoredRoadSurfaces';
@@ -26,8 +29,11 @@ const workerScope={postMessage(message:any,transfers:ArrayBuffer[]){const source
 const yieldWorker=async()=>{};const waitForAttachedBatches=async()=>{};
 ${f.get('removeEmptyGroups')}
 ${f.get('postBatch')}
+${f.get('loadSurfaceTerrain')}
+${f.get('buildSurfacePrelude')}
+${f.get('externalRoadUrl')}
 ${f.get('buildSurfaceFamilies')}
-globalThis.fetch=(async()=>new Response(readFileSync('${R}/src/app/src/data/restoredRoadSurfaces.ndjson.txt')))as typeof fetch;
+globalThis.fetch=(async(url:URL|string)=>new Response(readFileSync('${R}/src/app/src/data/'+(String(url).endsWith('mittePathLawnV375.json')?'mittePathLawnV375.json':'restoredRoadSurfaces.ndjson.txt'))))as typeof fetch;
 await buildSurfaceFamilies({groundUrl:'ground-context.json',surfacesUrl:'surface-polygons.json',detailProfile:'full',parliamentaryDiningV296:true,waterfrontV296:true}as any,{has:(id:string)=>id!=='surface-parks-1'}as any);
 console.log(JSON.stringify(stages));`;
 writeFileSync(E+'/worker-park1-v8-entry.ts',code);

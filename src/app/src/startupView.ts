@@ -163,6 +163,9 @@ export function loadBerlinPlaceViewsV378(): Promise<void> {
   return placeLoad ??= import("./berlinPlaceViewsV378").then(module => {
     berlinPlaceViewsV378 = module.berlinPlaceViewsV378;
     civicViews = { ...module.civicViewsV405, ...module.ringViewsV406, ...module.staticInstitutionViewsV406 };
+    // Graded Ring stops also need the surrounding district under their platforms.
+    delete civicViews["S-Bahnhof Gesundbrunnen"];
+    delete civicViews["S-Bahnhof Landsberger Allee"];
     surveyedCataloguePlaces = catalogue.landmarks.filter(place => Object.hasOwn(berlinPlaceViewsV378, place.name));
     const known = new Set([...surveyedCataloguePlaces, ...STARTUP_ONLY_SIGHTS].map(place => place.name));
     for (const name of Object.keys(berlinPlaceViewsV378)) {

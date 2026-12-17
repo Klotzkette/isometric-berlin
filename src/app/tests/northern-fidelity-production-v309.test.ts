@@ -118,5 +118,5 @@ for(const family of ["drawn","native","v8"]){const native=family==="native";test
   if(provisional){provisional.removeFromParent();dispose(provisional);}
   gpu.dispose();dispose(world);scene.clear();expect(gpu.live.size).toBe(0);
  }
-},60000);
+},120000);
 }

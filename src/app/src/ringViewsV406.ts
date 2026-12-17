@@ -1,3 +1,5 @@
+import { placesRequiringAllOwners, regionalPlaceOwnersV380 } from "./openingSiteOwnerV379";
+
 // Independent, linkable platform views. Targets stay above the previous
 // elevated crossing / graded owner, including the Gesundbrunnen concourse.
 type RingViewV406 = {
@@ -35,3 +37,13 @@ export const ringViewsV406: Record<string, RingViewV406> = {
   "S-Bahnhof Westhafen": { position: [-1726.6, 65.0, -1927.5], target: [-1804.4, 7.0, -1972.9], fov: 50 },
   "S-Bahnhof Wedding": { position: [-214.2, 71.5, -2610.9], target: [-192.2, 13.5, -2698.2], fov: 50 },
 };
+
+// The two graded stations cross ordinary 512 m survey tile boundaries.
+// Include the platform tips as well as the concourse before linked arrival.
+for (const [name, ids] of Object.entries({
+  "S-Bahnhof Gesundbrunnen": ["2_-7","3_-7"],
+  "S-Bahnhof Landsberger Allee": ["11_-3","11_-2","10_-3"],
+})) {
+  regionalPlaceOwnersV380.set(name,ids);
+  placesRequiringAllOwners.add(name);
+}

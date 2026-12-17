@@ -3,7 +3,7 @@ type MemorialView = { position: [number, number, number]; target: [number, numbe
 
 export const memorialViewsV378: Record<string, MemorialView> = {
   "Rudolf-Virchow-Denkmal am Karlplatz": {
-    position: [549.8, 8.53, -400.5], target: [546.5, 6.72, -412.3], fov: 41,
+    position: [550.88, 9.46, -396.57], target: [546.5, 6.98, -412.3], fov: 42,
   },
   "Mauerturm Kieler Eck – Gedenkstätte Günter Litfin": {
     position: [-98.71, 13.75, -1666.34], target: [-107.99, 10.36, -1652.09], fov: 43,

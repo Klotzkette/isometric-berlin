@@ -1,3 +1,4 @@
+import { createRingOpeningV408 } from "./RingOpeningV408";
 import { createRingDetailV406, createGradedRingDetailV406 } from "./RingDetailV406";
 import { createZooHousesV282 } from "./ZooHousesV282";
 import { createWeltkugelV281 } from "./WeltkugelBrunnenV281";
@@ -237,7 +238,7 @@ export function* addRequiredSiteEnvelopesV209Steps(root: Group, native = false):
   root.add(createRingDetailV406(native));
   // These small, stationary fittings have surveyed absolute coordinates.
   // Keep them available through the later terrain and platform handover.
-  root.add(createGradedRingDetailV406(native));
+  root.add(createRingOpeningV408(native), createGradedRingDetailV406(native));
   yield;
   root.add(createSpreeFacadesV231(native));
   yield;

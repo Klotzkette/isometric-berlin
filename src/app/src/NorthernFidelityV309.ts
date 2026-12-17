@@ -1,3 +1,4 @@
+import { setRingOpeningV408 } from "./ringOpeningStateV408";
 import {railTransportCarSolidsV385} from "./railTransportRemainderV385";
 /** Loaded only for a visible requested northern/clinical site, never the shell. */
 import { Group, Mesh, type Object3D } from "three";
@@ -134,6 +135,7 @@ export function* createNorthernFidelityStepsV309(native: boolean, mobileLike: bo
       active = false; activeLegacy = undefined;
       applyHospitalPreviousV308(legacy, native, false, hospital, context.world);
       applyRailSseLegacyV307(legacy, native, false, architecture, contact);
+      setRingOpeningV408(legacy, native, true);
       for (const transaction of props.values()) transaction.rollback();
       props.clear(); ink?.rollback(); core?.rollback(); closed = true;
       if (wasOpen) context.afterSwap?.();
@@ -161,7 +163,10 @@ export function* createNorthernFidelityStepsV309(native: boolean, mobileLike: bo
         if(!currentProps().every(r=>props.get(r)?.complete()===true)){restore(legacy);return false;}
         if (!applyHospitalPreviousV308(legacy, native, true, hospital, context.world) || !applyRailSseLegacyV307(legacy, native, true, architecture, contact)) { restore(legacy); return false; }
         if (!active) context.afterSwap?.();
-        activeLegacy = legacy; active = true; return complete();
+        activeLegacy = legacy; active = true;
+        if (!complete()) { restore(legacy); return false; }
+        setRingOpeningV408(legacy, native, false);
+        return true;
       },
     };
   } finally {

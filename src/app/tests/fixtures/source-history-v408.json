@@ -1,0 +1,42 @@
+{
+  "additions": {
+    "src/app/src/RingOpeningV408.ts": "081fa0c973347f2527b5c9c8043ea1878b35236a4e77514eabc50de7e9a72bf5",
+    "src/app/src/data/ringOpeningV408.json": "7be6d0bdcd3ba3463b536a6228a8d3f7be67f19bd4ba9e0a00e500a40838df1a",
+    "src/app/src/outlinePreparationV408.ts": "777228b21bb32a1ff1b074b71997f4e895a8f212ac9ec9c117db5c218950d834",
+    "src/app/src/ringOpeningStateV408.ts": "d82202ed5ddc30b3ef76b4dc31188be04ad7c0d74c1ee343eade0686b883295c"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "69d0c2873e39992fad795e31835e38f863d84c2d359992404ddfbcbb75d382f1",
+      "before": "db990ea1db50e0d69916cd45fa73522b8efe577bb69e0b8c07c80215def277af"
+    },
+    "src/app/scripts/capture-core-worker-engines-v311.ts": {
+      "after": "d01b5db4565f899c0166b00764a77597c7be71f414c915503ba9738ce98df894",
+      "before": "9d779cab36e72ac11fe75b7fe59a9f4cec4a2f9b807917661822485385407be4"
+    },
+    "src/app/src/NorthernFidelityV309.ts": {
+      "after": "eecf6a9dc61c77509cd57ede332d760e4dbfd5c947bb612471e53c5475970650",
+      "before": "7bf0c5640b75b7c7b802e708a2d0beb6449d7a671ac4bcc5d06ca90eb6d0a2f0"
+    },
+    "src/app/src/RequiredSiteEnvelopesV209.ts": {
+      "after": "8ba71eff133d501627a82c096e5dd2e9245280fb9eb6519e5b6b0a533b665968",
+      "before": "17f360e418ae42aab913e0332b846e02d43f31b7895e6bd013c571bede967ee9"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "acdceb9e444e606211d4de86e79c86afd389ce136c80a0d4624181d597687513",
+      "before": "5e9b2b4f6b01950bb049214f184dfb21d07dc6501e99900dd3157ec9848dfdc2"
+    },
+    "src/app/src/memorialsV378Stops.ts": {
+      "after": "fc48b1b3d59fcee6fd4f598286c159cf4386bfdb386e39994f127512c7e398d7",
+      "before": "94d534076ed7ebbd19e3d3cd7b95532e95a4322c7a3c4fb52f784d2f8725a352"
+    },
+    "src/app/src/ringViewsV406.ts": {
+      "after": "1fff07ee112b696c28e0c43b1a87ef6cc967cd3232ca437e9eef3f542e4f7857",
+      "before": "0c26c9f219c1d28ff0d1d83d80fee270f8dc7afd682f798672d89156f7e84003"
+    },
+    "src/app/src/startupView.ts": {
+      "after": "628185e1147526e870e5bb30206f01063dfd047c845ad99588151a24b0579225",
+      "before": "4572224a9b6b747c1e0fdceffc44e4bf3f7e4ac4209632f6def9a0252883fc03"
+    }
+  }
+}

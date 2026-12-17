@@ -12,6 +12,7 @@ import {governmentPreviousPrismV321,universitiesPreviousPrismV322} from "./Gover
 import type {GovernmentOfficesV321,GovernmentOfficesOptionsV321,GovernmentCentralV321} from "./GovernmentOfficesV321";
 import {prepareFederalMinistryPressQuarterSourceV321} from "./FederalMinistryPressQuarterV321";
 import {createStateRepresentationFittingsV321} from "./StateRepresentationsV321";
+import { prepareOutlineSourcesV408 } from "./outlinePreparationV408";
 import {prepareMemorialPreviousV322} from "./MemorialPreviousV322";
 import {createMemorialRuntimeV322Steps} from "./MemorialRuntimeV322";
 import {assignStableInkRenderOrder} from "./stableInkRenderOrderV310";
@@ -2341,8 +2342,12 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
   const opening = runtime.openingPlaceV378;
   if (reason === "ready") {
     if (!runtime.firstCityFrameRendered && !runtime.openingGalleryRequired) return;
-    opening?.startOutlines?.();
-    if (!runtime.firstUploadParkingV323?.pending) runtime.resumeSurroundingOutlinesV379?.();
+    // onSettled re-enters here. A linked arrival can already have a city
+    // object, so resume both promises before the existing-city return.
+    if (!runtime.firstUploadParkingV323?.pending) {
+      opening?.startOutlines?.();
+      runtime.resumeSurroundingOutlinesV379?.();
+    }
   }
   if (runtime.disposed || runtime.loadSignal.aborted || (reason === "ready" && runtime.firstUploadParkingV323?.pending) || runtime.surroundingCity || runtime.surroundingCityPendingV323) return;
   const manifestUrl = new URL("../surrounding-berlin-v159/manifest.json", runtime.sceneRootUrl);
@@ -2361,7 +2366,8 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     berlinDetailsV378: true,
     openingPlaceV378: opening ? {
       x: opening.x, z: opening.z, required: opening.required, meshName: opening.meshName,
-      beforeFirstFrame: () => !runtime.firstCityFrameRendered,
+      beforeFirstFrame: () => !runtime.firstCityFrameRendered ||
+        (runtime.coarsePointer && runtime.firstUploadParkingV323?.pending === true),
       pending: () => !opening.settled,
       onGeometry: id => {
         opening.seen.add(id);
@@ -2446,17 +2452,29 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     // supplement keeps its ordinary start after core storage has settled.
     deferOutlines = new Promise<void>(resolve => { runtime.resumeSurroundingOutlinesV379 = resolve; });
   }
-  return deferOutlines.then(() => {
+  return deferOutlines.then(async () => {
     runtime.resumeSurroundingOutlinesV379 = undefined;
-    if(runtime.disposed || runtime.loadSignal.aborted)return;
+    const active = () => !runtime.disposed && !runtime.loadSignal.aborted;
+    if (!active()) return;
+    // Expensive citywide sources are independent of the visible destination.
+    // Avoid parsing them in the task which presents the first touch frame.
+    if (runtime.coarsePointer && !runtime.openingGalleryRequired) {
+      await yieldStartupPaintV309(runtime.loadSignal, yieldConstruction);
+      if (!active()) return;
+    }
     return import("./OuterThinOutlines").then(async ({ createOuterThinOutlinesSteps }) => {
     if (runtime.mobileConstruction?.suspended) await yieldConstruction();
-    if (runtime.disposed || runtime.loadSignal.aborted) return;
-    // Prepare only finite author-source proofs; old park cell graphs stay weak.
-    for(const native of [false,true])await prepareMemorialPreviousV322(native,{keys:["schoenholz","treptow"]});
-    await prepareMemorialPreviousV322(true,{keys:["berlin","pyramide","cadillacs","french","british"]});
-    const {prepareYouthTheatresRuntimeV322}=await import("./YouthTheatresRuntimeV322");
-    for(const native of [false,true])await prepareYouthTheatresRuntimeV322(native,true);
+    if (!active()) return;
+    const prepared = await prepareOutlineSourcesV408(
+      runtime.coarsePointer, runtime.lightingMode === "minecraft", active, yieldConstruction,
+      native => prepareMemorialPreviousV322(native, { keys: ["schoenholz", "treptow"] }),
+      () => prepareMemorialPreviousV322(true, { keys: ["berlin", "pyramide", "cadillacs", "french", "british"] }),
+      async native => {
+        const { prepareYouthTheatresRuntimeV322 } = await import("./YouthTheatresRuntimeV322");
+        if (active()) await prepareYouthTheatresRuntimeV322(native, true);
+      },
+    );
+    if (!prepared) return;
     if (runtime.mobileConstruction?.suspended) await yieldConstruction();
     if(runtime.disposed||runtime.loadSignal.aborted)return;
     const outlines = await completeCooperatively(createOuterThinOutlinesSteps(runtime.lightingMode, previous => {

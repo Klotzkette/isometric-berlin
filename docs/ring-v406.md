@@ -44,3 +44,32 @@ Run `uv run --with shapely python scripts/build_ring_detail_v406.py` from
 the repository root. To renew the receipt, add `--with osmium --with pyproj`
 before `python` and `--pbf PATH` after the script name. Tests are
 `tests/test_ring_detail_v406.py` and `src/app/tests/ring-detail-v406.test.ts`.
+
+## First frame at the two graded stations · v408
+
+The small required layer now carries the structural surfaces supporting the
+fittings at Gesundbrunnen and Landsberger Allee. The offline source is the
+existing v307 station and terrain data. It includes the concourse deck,
+open roof sheets, supports, all six platforms and individual stair treads.
+The drawn platforms follow the original diagonal subdivision of each 4 m
+terrain cell. The native surfaces join touching boxes at identical heights.
+Both use each original stair run's first and last centres, count, tread size
+and orientation. There are 930 drawn and 916 native steps.
+
+Shared links also request the ordinary district packets covering those
+platforms. Gesundbrunnen uses `2_-7` and `3_-7`. Landsberger Allee uses
+`11_-3`, `11_-2` and `10_-3`. These requests use the existing bounded
+opening wait. Surrounding streets, rails, earthworks and buildings can still
+settle later. The early structures provide no independent navigation or new
+building volumes. Only a successful northern transaction hides them, while
+the fittings remain visible. Rollback restores the early structures, including
+when the world was detached. This keeps only one of the two station surface
+layers visible at a time.
+
+The uncompressed source subset is 221,956 bytes. The instance, vertex and
+index arrays add 211,330 bytes in drawn mode or 133,000 in native mode,
+excluding the shared cube and renderer overhead. Rebuild from the repository
+root with `uv run --with 'shapely>=2.1' python -m scripts.build_ring_opening_v408`.
+The replay and coverage checks are in `tests/test_ring_opening_v408.py`.
+Opening, handover and rollback tests live in
+`src/app/tests/ring-opening-v408.test.ts`.
