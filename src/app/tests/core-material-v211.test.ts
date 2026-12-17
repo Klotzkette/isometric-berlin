@@ -131,8 +131,11 @@ test("native source priority preserves roof selection, courts and existing autho
 // that projection. The placeholders contain no code or city data. As in
 // captureNativeHistoryV299, every module comes from its verified bytes.
 async function replayFactoryV299(inspect: (factory: typeof nativeV211) => void) {
-  const graph: Record<string, string> = history.currentGraph;
-  const layer = assertNativeHistorySourcesV300(graph);
+  const layer = assertNativeHistorySourcesV300(history.currentGraph);
+  // The v299 capture matched .json imports only. Its sole ?raw import
+  // is independently pinned in the complete v300 published graph.
+  const raw = "src/app/src/data/weddingMoabitV229.json";
+  const graph: Record<string, string> = { ...history.currentGraph, [raw]: layer.publishedGraph[raw] };
   const repo = resolve(import.meta.dir, "../../..");
   const temp = mkdtempSync(join(tmpdir(), "berlin-native-v299-"));
   const app = join(temp, "src/app");
@@ -147,25 +150,27 @@ async function replayFactoryV299(inspect: (factory: typeof nativeV211) => void) 
     copyFileSync(join(import.meta.dir, "helpers/coreMaterialV211.ts"), helper);
     Bun.plugin({ name: "v299 native source replay", setup(builder) {
       builder.onLoad({filter: /berlin-native-v299-[^/\\]+[/\\]src[/\\]app[/\\](src|public)[/\\]/}, args => {
-        const path = relative(temp, args.path).replaceAll("\\", "/");
+        const request = relative(temp, args.path).replaceAll("\\", "/");
+        const path = request === raw + "?raw" ? raw : request;
         if (!Object.hasOwn(graph, path)) throw Error("Unexpected native import " + path);
         const bytes = nativeSourceAtPublishedV193V300(path, readFileSync(resolve(repo, path)), layer);
         expect(createHash("sha256").update(bytes).digest("hex")).toBe(graph[path]);
         const contents = new TextDecoder().decode(bytes);
+        if (request === raw + "?raw") return { exports: { default: contents }, loader: "object" };
         if (!path.endsWith(".json")) return { contents, loader: path.endsWith(".tsx") ? "tsx" : "ts" };
-        const value = JSON.parse(contents);
-        const exports: Record<string, unknown> = { default: value };
-        if (value && typeof value === "object" && !Array.isArray(value)) {
-          for (const name of Object.keys(value)) {
-            if (/^[a-zA-Z_$][\w$]*$/.test(name) && name !== "default") exports[name] = value[name];
-          }
-        }
-        return { exports, loader: "object" };
+        // Use the very same JavaScript JSON modules as the frozen capture.
+        const names = Object.keys(JSON.parse(contents)).filter(k => /^[a-zA-Z_$][\w$]*$/.test(k) && k !== "default");
+        return {
+          contents: `const json=JSON.parse(${JSON.stringify(contents)});export default json;`
+            + names.map((k, i) => `const field${i}=json[${JSON.stringify(k)}];export {field${i} as ${k}};`).join(""),
+          loader: "js",
+        };
       });
     }});
     const old = await import(join(app, "src/AltMitteNativeCoreV169.ts"));
+    const { nativeV211 } = await import(helper);
     await old.preloadAltMitteNativeV169Source();
-    inspect((await import(helper)).nativeV211);
+    inspect(nativeV211);
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 
@@ -178,9 +183,10 @@ test("v299 native factories retain all full/mobile matrices, indices, caps and b
       // HEAD/current audit retains it and accounts for every current difference.
       // Unlike the former geometry-only assertion, current colours are exact too.
       // Match capture ordering: resolve pending local/world transforms first.
-      withNativeHistoryBeforeV281(root,profile,()=>{
+      root.updateMatrixWorld(true);
+      withNativeHistoryBeforeV281(root,profile,linux=>{
       const receipt = nativeAudit281.profiles[profile], records = coreRecordsV281(root);
-      expect(snapshotV211(root)).toEqual(native281[profile]);
+      expect(snapshotV211(root)).toEqual(linux ? { ...native281[profile], geometry: linux.geometry } : native281[profile]);
       const reviewed = [...receipt.changed.map(r => r.current), ...receipt.added];
       const reviewedKeys = new Set(reviewed.map(r => r.key)), byKey = new Map(records.map(r => [r.key, r]));
       expect(byKey.size).toBe(records.length);
@@ -190,7 +196,7 @@ test("v299 native factories retain all full/mobile matrices, indices, caps and b
       expect(unchanged).toHaveLength(receipt.unchangedObjectCount);
       // Ordered complete records were identical in independently restored HEAD:
       // attributes, index, local/world matrices, colours, materials and visibility.
-      expect(hashCoreV281(unchanged.map(r => [r.key, r.completeSha256]))).toBe(receipt.unchangedOrderedSha256);
+      expect(hashCoreV281(unchanged.map(r => [r.key, r.completeSha256]))).toBe(linux?.unchanged ?? receipt.unchangedOrderedSha256);
       for (const retained of receipt.retainedRows) {
         const mesh = root.getObjectByName(retained.name) as InstancedMesh;
         const removed = new Set(retained.removeIndices);
@@ -216,12 +222,22 @@ test("v299 native factories retain all full/mobile matrices, indices, caps and b
 }, 900_000);
 
 test("current native scene retains every v1.0.291 buffer and adds only two façade batches", async () => {
-  // Independent full-scene captures at 894747cb5a2a64f92831be55a07c17d5af68ab43.
-  const baseline = {
+  // Independent full-scene captures at 894747cb5a2a64f92831be55a07c17d5af68ab43
+  // and source tree ac6380e38a91dfb428f54226059ae11e1f94ecf3, GitHub Actions
+  // run 50120644410. Both hosts retain every prior row in order and produce
+  // identical additions, with different geometry in the older controls.
+  const macArm64 = process.platform === "darwin" && process.arch === "arm64";
+  const baseline = macArm64 ? {
+    full: "3fdc02dcba21590f7727bba3ebc4ecfb1ae52b0b7a170195adfc8c1405b51f47",
+    mobile: "3a5dbdeba5323231f426f8443121d849671bf41bdb7449120510b86bb524dd54",
+  } : {
     full: "b732760e3960dbc31b705d5be2d1d9120a9ca0d43743727ff8e11562059a763a",
     mobile: "d903ad272dac57c451c0c183fb29ac3d193608ddeafeb06c936a9a35b39b44fa",
   };
-  const current = {
+  const current = macArm64 ? {
+    full: "fd4ea67ffc740127ef97a233d2ad08c8d513ba2a8606d5c7edb86b1b05d487b6",
+    mobile: "f816f2236c46f75614b8984ad1fddd0d951dce417fdd1c086a99035c684c07ca",
+  } : {
     full: "507434b030f85346c7e06361ca8a838981fa75855662fb985be0e030afb3fbbe",
     mobile: "a0a53a73abc367c29183a169e0ac7c3812acf1409f4baa62fab277cf179e6fbb",
   };

@@ -19,18 +19,74 @@ export const nativeInstanceDeltaV299=(p:{bytes:number;sha256:string;gzip:string}
   const raw=gunzipSync(Buffer.from(p.gzip,"base64"));expect(raw.byteLength).toBe(p.bytes);expect(createHash("sha256").update(raw).digest("hex")).toBe(p.sha256);return JSON.parse(raw.toString("utf8"));
 };
 
+// GitHub Actions run 50120305317, Ubuntu 24.04 x64, Bun 1.3.10. Using
+// captureNativeHistoryV299.ts from ac0e16fb, build both profiles with its
+// own src/ and then those of 0f617436 and 4adfbf74, in separate processes.
+// For each capture hash the ordered records, snapshot geometry and retained
+// records (at v281, retained key/hash pairs). These independently captured
+// geometry bytes differ on Linux. All reviewed objects, byte counts, colours
+// and per-stage inverses must still match the original immutable fixture.
+// Select this entire chain only from its exact first full-scene fingerprint.
+const linuxX64ControlsV299 = {
+  full: {
+    current: {
+      records: "8435c456519ea1bc09e972c0dcf7e34b1dbbdde45ac9ae1118929dcf86d85ffc",
+      geometry: "e2a54a3e8e0284f6ecf2bf2636dfe562d86a1a1625a41604fc710d632c4ff261",
+      unchanged: "0a667361fe86c942c2be53d0abdcce61c3396c1a67b9968b2358dc4b4accc658",
+    },
+    "0f": {
+      records: "6a7a9bea7c480076fe799214948b369603108eaef0b850b75138ca25c30a8566",
+      geometry: "e5f6f120693cd63f843dd03dd1f5cc295228b57a0e63e73f3c85a6e887934544",
+      unchanged: "bc286ad12420033f0a5d271530b26e810ec4ae403dcd43a5b8d701a8deb0aada",
+    },
+    v281: {
+      records: "8f22a19513d13debc7e22f001556f33c2ebc48b908b4e44eefa255c9cbc5d305",
+      geometry: "6313472707196bf6c6c3f2207f979732e3bdc428bd067156ccc8d756b135a068",
+      unchanged: "3a1eae2442300ac6246b6348bc4cb4e87937805fba248cd5aea00e985e6253c6",
+    },
+  },
+  mobile: {
+    current: {
+      records: "155512e68c39d04da7f81247d2b25071ecbbf71588c84bc405317f167c2e4880",
+      geometry: "7bf7e3f086a65ed84a560a4827390b025b72aac8894442bd98fcb4988f374f32",
+      unchanged: "ce723032b4fad656e13560821f9a8bd07cedc1d94efc45078d68ae3760679c30",
+    },
+    "0f": {
+      records: "491fda356ce66451fffac1a45eb3e48fc91e19c52c98b925e395d901788093c6",
+      geometry: "45fb33c5b0fc454f4532dd737da265510f321f9a1411a1dcf49b866aa6fae386",
+      unchanged: "5e6cd41b6087afd658afc58e22c6832d76584e9079ec3d492cc673c5c54b9d1a",
+    },
+    v281: {
+      records: "0e31da65610566e35b9d42a4aad8d22e28ef09810364ebd02c598274bedf14ad",
+      geometry: "1a0e4b2b32f0289dc20b5f810eaa87995df1e4bcde1bd91eb51e34efaa4f5aeb",
+      unchanged: "279409928b225e720d9d46c956c421cf0281e80d5ddfcec6e4590b5f9577e5a7",
+    },
+  },
+} as const;
+type LinuxControlsV299 = (typeof linuxX64ControlsV299)["full" | "mobile"];
+
 /** New owners are fully counted and hashed before their exact temporary
  * exclusion. All changed old instance rows and merged attributes are restored,
  * then the entire historical world must reproduce its immutable old snapshot. */
-export function withNativeHistoryBeforeV281<T>(root:Group,profile:"full"|"mobile",inspect:()=>T):T{
+export function withNativeHistoryBeforeV281<T>(root:Group,profile:"full"|"mobile",inspect:(linux?:LinuxControlsV299["v281"])=>T):T{
   assertNativeHistorySourcesV299();const undo:(()=>void)[]=[],made:BufferGeometry[]=[];
+  let linux: LinuxControlsV299 | undefined;
   try{
     for(const stage of proof.profiles[profile]){
       const records=coreRecordsV281(root),objects:any[]=[];root.traverse((o:any)=>{if(o.isMesh||o.isLineSegments)objects.push(o)});
-      expect(hashCoreV281(records)).toBe(stage.afterRecordsSha256);expect(snapshotV211(root)).toEqual(stage.afterSnapshot);
+      const current = hashCoreV281(records);
+      if (stage.after === "current" && process.platform === "linux" && process.arch === "x64"
+          && current === linuxX64ControlsV299[profile].current.records) {
+        linux = linuxX64ControlsV299[profile];
+      }
+      const after = linux?.[stage.after as "current" | "0f"];
+      const before = linux?.[stage.before as "0f" | "v281"];
+      expect(current).toBe(after?.records ?? stage.afterRecordsSha256);
+      expect(snapshotV211(root)).toEqual(after ? { ...stage.afterSnapshot, geometry: after.geometry } : stage.afterSnapshot);
       const byKey=new Map(records.map((r,i)=>[r.key,{record:r,node:objects[i]}]));
       const excluded=new Set([...stage.added.map(r=>r.key),...stage.changes.map(r=>r.after.key)]);
-      const retained=records.filter(r=>!excluded.has(r.key));expect(retained).toHaveLength(stage.unchangedCount);expect(hashCoreV281(retained)).toBe(stage.unchangedSha256);
+      const retained=records.filter(r=>!excluded.has(r.key));expect(retained).toHaveLength(stage.unchangedCount);
+      expect(hashCoreV281(retained)).toBe(after?.unchanged ?? stage.unchangedSha256);
       for(const change of stage.changes){
         const item=byKey.get(change.after.key)!;expect(item.record).toEqual(change.after);const mesh=item.node;
         if("instances"in change){
@@ -51,9 +107,10 @@ export function withNativeHistoryBeforeV281<T>(root:Group,profile:"full"|"mobile
       const children=root.children;undo.push(()=>{root.children=children});
       const used=new Set<object>();root.children=stage.beforeRootChildren.map(name=>{const node=children.find(c=>c.name===name&&!used.has(c));expect(node).toBeDefined();used.add(node!);return node!;});
       const replayed=coreRecordsV281(root);
-      expect(hashCoreV281(replayed)).toBe(stage.beforeRecordsSha256);expect(snapshotV211(root)).toEqual(stage.beforeSnapshot);
+      expect(hashCoreV281(replayed)).toBe(before?.records ?? stage.beforeRecordsSha256);
+      expect(snapshotV211(root)).toEqual(before ? { ...stage.beforeSnapshot, geometry: before.geometry } : stage.beforeSnapshot);
     }
-    return inspect();
+    return inspect(linux?.v281);
   }finally{for(const restore of undo.reverse())restore();for(const geometry of made)geometry.dispose();}
 }
 

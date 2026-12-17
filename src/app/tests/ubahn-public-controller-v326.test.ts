@@ -1,3 +1,4 @@
+import { syncHeritageV411 } from "../src/heritageArrivalV411";
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -44,7 +45,7 @@ function actualCallbacks(runtime: object): Pick<SurroundingCityOptions, "onAttac
     if (!property || !ts.isPropertyAssignment(property)) throw Error(`Missing actual callback ${name}`);
     return property.getText(viewer);
   });
-  const dependencies = { runtime, Mesh, Line, Points, InstancedMesh, Material, Texture, releaseMinecraftMaterialBindings,
+  const dependencies = { runtime, syncHeritageV411, Mesh, Line, Points, InstancedMesh, Material, Texture, releaseMinecraftMaterialBindings,
     objectMaterialsIncludingTransferredAlternates, createZooAnimalRuntimeV282, setIsoNightPresentation };
   const code = declaration("disposeObject3D").getText(viewer) + "\nreturn ({" + callbacks.join(",") + "});";
   const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
