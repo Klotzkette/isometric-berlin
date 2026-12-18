@@ -2,11 +2,11 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**Prüfstand 1.0.293 C / Test build 1.0.293 C** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Straßen / Distance and roads](docs/roads-v413.md) · [Browsertests / Browser tests](docs/browser-roads-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
+**Prüfstand 1.0.293 C / Test build 1.0.293 C** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Straßen / Distance and roads](docs/roads-v413.md) · [Browservergleich / Browser comparison](docs/browser-order-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
 
-**Die öffentliche Fassung bleibt bei 1.0.292.** Beim [ersten Versuch](docs/performance-v413.md) stürzte der Tab in zwei der drei Desktop-Fahrten unter WebKit ab. Mit der geänderten Übergabe der Straßenpakete liefen beide neuen WebKit-Fahrten durch. Edge zeigte die Fernansicht schneller. Auf den beiden Macs kamen die Details später an. Der [zweite Versuch](docs/roads-v413.md) enthält die Ergebnisse für alle drei Entfernungen.
+**Die öffentliche Fassung bleibt bei 1.0.292.** Nach zwei Tab-Abstürzen im [ersten Versuch](docs/performance-v413.md) liefen alle vier Desktop-WebKit-Fahrten mit der geänderten Übergabe der Straßenpakete durch. In Edge sank die Bildzeit in der Ferne um 8,6 %. Unter Desktop-WebKit dauerten Kaltstart und Bewegung in mittlerer Entfernung länger. [Messwerte und Entscheidung](docs/roads-v413.md#entscheidung) · [Testfassung C herunterladen, 762 MB](https://github.com/Klotzkette/isometric-berlin/archive/1b51cb75d44682a361a3b3d6ba05361c360f3570.zip)
 
-**The public viewer remains at 1.0.292.** Two of three desktop WebKit runs crashed in the [first trial](docs/performance-v413.md). With revised road streaming, both new desktop WebKit runs finished. Edge reached the distant view sooner. On both Macs the details arrived later. [Second trial and limitations](docs/roads-v413.md).
+**The public viewer remains at 1.0.292.** After two tab crashes in the [first trial](docs/performance-v413.md), all four desktop WebKit runs finished with revised road streaming. Edge took 8.6% less time per frame in the distant view. Desktop WebKit took longer to start and render at medium distance. [Measurements and limitations](docs/roads-v413.md) · [Download test build C, 762 MB](https://github.com/Klotzkette/isometric-berlin/archive/1b51cb75d44682a361a3b3d6ba05361c360f3570.zip)
 
 **Neu in 1.0.292 / New in 1.0.292** · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v412.md) · [Hotel Adlon](docs/adlon-v412.md) · [US-Botschaft / US Embassy](docs/us-embassy-v412.md) · [Mitte](docs/mitte-walls-v412.md)
 

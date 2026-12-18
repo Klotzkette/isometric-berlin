@@ -2,6 +2,8 @@
 
 [Erster Vergleich mit 1.0.292](performance-v413.md) · [Zweiter Browservergleich](browser-roads-v413.md) · [Messpaare und 425 Einzelbelege](roads-data-v413.json)
 
+**Ergebnis nach acht Vergleichspaaren.** Der [Vergleich beider Startreihenfolgen](browser-order-v413.md) zeigt unter Edge 8,6 % kürzere Bildzeiten in der Ferne. Der Kaltstart in Desktop-WebKit dauerte dagegen 11,0 % länger. [Die öffentliche Fassung bleibt bei 1.0.292.](#entscheidung)
+
 ## Befund und Kriterium
 
 Im [ersten Versuch](browser-v413.md) mit 1.0.293 stürzte in zwei von drei Desktop-WebKit-Läufen der Tab ab. Beide Male war die neue Fassung zuerst an der Reihe. Die beiden Fehlerprotokolle nennen unter anderem JavaScriptCore und asynchrone Generatoren. Im ausgelieferten Programm dient diese Art der Datenübergabe ausschließlich dem Laden von Straßen. Die Protokolle enthalten weder den Namen einer JavaScript-Funktion noch eine Straßen-ID. Eine Ursache ist damit nicht bewiesen.
@@ -50,6 +52,17 @@ Für die [176 ausgewählten Testdateien](replay-v413/tests-roads.txt) liegen nac
 
 Bei der kurzen [Wiederholung des Straßenvergleichs](replay-v413/roads/README.md) stimmten alle 425 Einträge, 565 Geometrien und 1.130 Übertragungspuffer einschließlich beider Kennungsvergleiche. Der kurze Lauf überprüft die Reproduzierbarkeit. Die oben angegebenen Zeiten stammen aus dem vollständigen Lauf.
 
+Zur abschließenden Kontrolle wurden die erfolgreichen Testnamen je Datei abgeglichen. In einem weiteren großen Lauf bestanden 1.143 Tests in den ersten 157 Dateien. Als Bun bei der nächsten Datei über zwei Minuten ohne Fortschritt blieb, wurde dieser Testprozess beendet. Alle 17 verbleibenden Dateien einschließlich der betroffenen `north-core-actual-v310.test.ts` bestanden in einem frischen Prozess mit 78 Tests. Hinzu kommen die 11 einzeln wiederholten Straßenprüfungen und 2 gesonderten Hintergrundprozessprüfungen. Der Abgleich ergibt dieselben 1.234 bestandenen Tests in 176 Dateien. Es gab keinen fehlerfreien Gesamtlauf in einem einzigen Prozess.
+
+Zur Wiederholung aus `src/app` mit Bun 1.3.10, vollständigem Git-Verlauf und den im Repository enthaltenen Quelldaten können die Prozesse pro Datei getrennt werden.
+
+```sh
+while IFS= read -r file
+do
+  bun test --isolate --max-concurrency 1 --timeout 120000 "$file" || exit 1
+done < ../../docs/replay-v413/tests-roads.txt
+```
+
 ## Vergleich mit der veröffentlichten Fassung
 
 Die Leistungsdaten für den vollständigen Viewer stammen vom [zweiten Browservergleich](browser-roads-v413.md) mit seinem [Messdatensatz](measure-browser-roads-v413.json). Die vier Maschinen begannen mit dem zweiten Prüfstand und führten danach die veröffentlichte 1.0.292 aus. Der vollständige Browsertest vergleicht somit den Gesamteffekt seit 1.0.292. Der isolierte Lesertest vergleicht allein den geänderten Arbeitsschritt zwischen den Prüfständen. Die erste Messfassung und die zweite liefen auf unterschiedlichen virtuellen Rechnern. Es lässt sich daraus keine Absturzursache ableiten.
@@ -81,3 +94,28 @@ Die Windows-Messung lief mit Softwaregrafik. Das mobile Profil simuliert Touch a
 Der separate [Funktionstest mit 19 Bildern](functional-roads-v413.md) umfasste drei Routen einschließlich der DZ Bank sowie die Wiederherstellung der Grafik im Touchprofil. Alle drei Routen wurden abgeschlossen. Die bekannten Warnungen der Geländeprüfung im Berliner Norden und ein Löschversuch für ein Objekt eines älteren WebGL-Kontexts bleiben offen.
 
 **Querlinie in der Behrenstraße.** Die Frontalansicht der DZ Bank ist gegenüber der ersten Testfassung pixelgleich. Im Blick von Westen war eine dunkle Kante quer auf einer Fahrbahnhälfte zu sehen. Bei 1.280 × 800 Bildpunkten projiziert sich das vorhandene Segment von (542,7 / 4,99 / 477,5) bis (540,9 / 4,99 / 471,3) aus `restored-kerbs-1-0` auf (1.157,36 / 559,12) bis (1.059,28 / 545,93). Dies erklärt die auffällige Linie. Die Straßenpakete verwenden hier dieselben Koordinaten wie 1.0.292. Ob diese Kante an dieser Stelle sachlich richtig ist, bleibt zu klären. Der Messversuch ändert die Quellgeometrie nicht.
+
+## Unabhängige Gegenprobe und gemeinsame Auswertung
+
+In der [Gegenprobe](browser-control-v413.md) lief 1.0.292 zuerst auf vier weiteren virtuellen Maschinen. Alle acht Paare aus beiden Gruppen beendeten sämtliche Kamerafahrten. Die [Auswertung beider Startreihenfolgen](browser-order-v413.md) gewichtet beide Gruppen gleich und verwendet das geometrische Mittel ihrer Zeitverhältnisse. Minus bedeutet kürzere Zeit. Die prozentualen Werte beschreiben die gemessenen Rechner und bilden keine Prognose für andere Geräte.
+
+| Plattform | Kaltstart | Erstes Bild nach Fernwechsel | Bildzeit nah | Bildzeit mittel | Bildzeit fern |
+|---|---:|---:|---:|---:|---:|
+| Edge mit Softwaregrafik | −2,18 % | +17,51 % | −5,13 % | −13,12 % | −8,62 % |
+| WebKit auf dem Mac | +10,96 % | −34,57 % | +1,59 % | +11,19 % | −19,82 % |
+| Touch auf dem Mac | −16,26 % | −9,14 % | −6,94 % | −0,82 % | −2,63 % |
+
+- **Windows.** In beiden Reihenfolgen verkürzte sich die Bildzeit in allen drei Entfernungen um mehr als drei Prozent. Die erste Abgabe eines Fernbilds verzögerte sich um 7,3 bzw. 6,0 ms. Der erste Nachweis von 61 sichtbaren Gruppen erfolgte rund 23 bzw. 27 Sekunden früher. Der gemessene Prozessspeicher in der Ferne stieg um 5,89 %, die gemeldete Datenmenge in diesem Abschnitt um 31,35 %. Hier kamen innerhalb des Messfensters mehr Daten an. Daraus lässt sich keine Einsparung der gesamten Übertragung ableiten.
+- **Mac.** Je nach Reihenfolge stieg die Bildzeit in der Ferne im Mittel um 31,30 % oder fiel um 51,03 %. Beim Kaltstart betrugen die Mittelwerte in der Gegenprobe 60,30 und 77,41 Sekunden. In der mittleren Entfernung stieg die Bildzeit in beiden Gruppen. Die WebKit-Fernaufnahme von 1.0.292 erreichte in der Gegenprobe in beiden Fällen die Schwelle von 105 sichtbaren Objektgruppen innerhalb des aufgenommenen Zeitfensters nicht.
+- **Touch.** Beide Kaltstarts und beide Nahfahrten waren kürzer. In der Ferne blieb die kombinierte Änderung unter der Drei-Prozent-Schwelle. Der erste Nachweis von 59 Gruppen kam trotz identischer Endbilder 3,1 bzw. 7,3 Sekunden später. Die im Fernabschnitt gemeldeten Antworten umfassten in beiden Gruppen rund 15,87 statt 39,41 MiB. Das ist keine Messung des Gesamtdownloads.
+- **Bilder.** 19 der 24 direkt verglichenen Bildpaare stimmen pixelgenau überein. Fünf Fernpaare blieben bei unterschiedlichem Ladefortschritt unter 0,99 SSIM. Die [ergänzenden Bildvergleiche zwischen den beiden Startreihenfolgen](roads-control-images-v413.json) verwenden nur übereinstimmende Szenenzustände und ergeben keine Laufzeitwerte. Alle 22 Vergleiche erfüllen die Grenze. Sie umfassen mehrere Aufnahmen derselben Kameras und sind keine 22 unabhängigen Versuche.
+
+Die Einzelprotokolle enthalten Mittelwerte, 1-%- und 0,1-%-Lows, Stichprobengrößen, Zeit bis zum ersten Bild, Speicher, Zeichenaufrufe und Datendurchsatz. Unter 1.000 gemeinsamen Intervallen beschreibt der 0,1-%-Wert nur das langsamste beobachtete Intervall. Die Messdaten liegen für die [erste Gruppe](measure-browser-roads-v413.json), die [Gegenprobe](measure-browser-control-v413.json) und den [Vergleich](measure-browser-order-v413.json) getrennt vor.
+
+## Entscheidung
+
+**Keine Freigabe für die öffentliche Website.** Die isolierten Änderungen unterschreiten die Zeitgrenze für den jeweils gemessenen Arbeitsschritt und bleiben im [separaten Testzweig](https://github.com/Klotzkette/isometric-berlin/tree/performance/viewer-293-strassen) für eine Nachprüfung verfügbar. Die öffentliche 1.0.292 bleibt unverändert. Die vier Desktop-WebKit-Fahrten in C endeten ohne Seitenabsturz. Die Umkehr der Startreihenfolge verändert die Laufzeiten jedoch so stark, dass ein zuverlässig schnellerer Start und Fernaufbau für den gesamten Viewer nicht belegt sind. Die abweichenden Ladestände und die langsameren Starts in der Gegenprobe sprechen gegen die Übernahme der Kombination. Die Gegenprobe ersetzt keinen der vorab festgelegten Durchläufe.
+
+Für einen Test ohne Quellcode steht die [geprüfte Webfassung C als ZIP](https://github.com/Klotzkette/isometric-berlin/archive/1b51cb75d44682a361a3b3d6ba05361c360f3570.zip) bereit. Nach dem Entpacken startet der lokale Server mit Python 3 über `OPEN-3D-WINDOWS.bat` oder `python3 serve-local.py`. Der Download belegt rund 762 MB, entpackt sind es 933 MB. Die Größenersparnis des Speicherversuchs betrifft die komprimierte Ablage bestimmter Geometriepuffer im Browser. Der komplette Download ist nicht kleiner geworden.
+
+**Nächster Messpunkt.** Der frühe Aufbau des Geländes und die Wartezeit zwischen den Zeichenaufträgen müssen getrennt gemessen werden. In den beiden ersten WebKit-Fernfahrten mit C entfielen deutlich mehr Millisekunden pro Bild auf die Zeit zwischen den Aufträgen als auf das Zusammenstellen der Szene. Darin können sich Wartezeiten auf den Grafiktreiber, der Takt des Browsers und das Laden der Daten überlagern. Für den nächsten Vergleich sollten zunächst beide Fassungen mit festem, bereits geladenem Gelände und dann mit derselben Reihenfolge der ankommenden Pakete laufen. Das kann zeigen, wie viel der Abweichung die wechselnde Last beim Nachladen erklärt. Die Sichtweite, die geometrischen Details und die Auflösung bleiben unverändert.
