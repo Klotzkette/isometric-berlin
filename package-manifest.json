@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "package_name": "isometric-berlin-regierungsviertel-local",
-  "package_version": "1.0.292",
+  "package_version": "1.0.293",
   "start_page": "START-HERE.html",
   "start_page_mode": "3d-launch-guide",
   "full_3d_start_page": "index.html",
@@ -104,8 +104,8 @@
     },
     "wikimedia_attribution": {
       "path": "dzi/regierungsviertel/wikimedia_attribution.json",
-      "bytes": 369235,
-      "sha256": "0347b82ed47df2c4bef8c42bd810c4b51455ac1af173aeba407299b02555ccfe"
+      "bytes": 370373,
+      "sha256": "d4a01235bbb8d948740f920e08cd8449dbff1f805ee430cc41649e74735bfebc"
     },
     "webgl_scene": {
       "path": "mesh/regierungsviertel/scene.json",
