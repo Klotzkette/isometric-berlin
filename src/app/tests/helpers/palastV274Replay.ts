@@ -113,7 +113,17 @@ export function withPalacesBeforeV274<T>(root: Object3D, profile: "full" | "mobi
       expect(previous[family]).toHaveLength(proof[family].beforeCount);
       expect(hash(previous[family])).toBe(proof[family].beforeSha256);
       expect(currentRows).toHaveLength(proof[family].currentCount);
-      expect(hash(currentRows)).toBe(proof[family].currentSha256);
+      // Linux JSC and V8 round cos(-1.4959791898727417 / 2) one
+      // binary64 step apart. Replay the exact captured quaternion only
+      // after checking all 76 submitted matrix and colour bytes per row.
+      const capturedRows = currentRows.map(row => {
+        if (row.rotation[3] !== 0.7330577593220408) return row;
+        expect(row.rotation).toEqual([-0, -0.6801663925082957, -0, 0.7330577593220408]);
+        const captured = { ...row, rotation: [-0, -0.6801663925082957, -0, 0.7330577593220409] };
+        expect(rowBytes(captured)).toBe(rowBytes(row));
+        return captured;
+      });
+      expect(hash(capturedRows)).toBe(proof[family].currentSha256);
       expect(plan[family].length - changed.length).toBe(proof[family].unrelatedCount);
       if (changed.length) expect(plan[family].slice(-changed.length)).toEqual(changed);
       const mesh = drawn.getObjectByName(name) as InstancedMesh;

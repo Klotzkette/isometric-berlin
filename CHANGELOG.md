@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.293 · Test build, release on hold
+## 1.0.293 · Test build C
 
-- Two of three desktop WebKit motion runs ended in a tab crash. See [browser measurements](docs/browser-v413.md). Public builds remain at 1.0.292.
+- [Read the full desktop road stream](docs/roads-v413.md) one frame at a time with an awaited callback. Keep the existing acknowledgments, order, terrain, resume logic and mobile path. Both initial desktop WebKit runs completed after two crashes in the [first build](docs/browser-v413.md). The [browser measurements](docs/browser-roads-v413.md) also record slower distant loading on macOS. Public builds remain at 1.0.292.
 
 - Model the folded limestone elevation, entrance and recessed terraces of the [DZ Bank apartments](docs/dz-bank-south-v413.md) across from the memorial on Behrenstraße. Both rendering families use the existing measured buildings.
 - Keep the original order of park, railway and facade fittings while skipping runs entirely outside the camera frustum. See [measurements and limitations](docs/performance-v413.md).

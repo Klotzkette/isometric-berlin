@@ -2,11 +2,11 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**Prüfstand 1.0.293 / Test build 1.0.293** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
+**Prüfstand 1.0.293 C / Test build 1.0.293 C** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Straßen / Distance and roads](docs/roads-v413.md) · [Browsertests / Browser tests](docs/browser-roads-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
 
-**Freigabe zurückgestellt.** Der neue Stand ist für Tests vorgesehen. Zwei von drei Kamerafahrten in WebKit auf dem Mac endeten mit einem Tab-Absturz. [Ergebnisse und Einschränkungen](docs/browser-v413.md). Der öffentliche Viewer und die regulären Downloads bleiben auf 1.0.292.
+**Die öffentliche Fassung bleibt bei 1.0.292.** Beim [ersten Versuch](docs/performance-v413.md) stürzte der Tab in zwei der drei Desktop-Fahrten unter WebKit ab. Mit der geänderten Übergabe der Straßenpakete liefen beide neuen WebKit-Fahrten durch. Edge zeigte die Fernansicht schneller. Auf den beiden Macs kamen die Details später an. Der [zweite Versuch](docs/roads-v413.md) enthält die Ergebnisse für alle drei Entfernungen.
 
-**Release on hold.** The new build is for testing. Two of three camera runs in desktop WebKit crashed. The public viewer and regular downloads remain on 1.0.292.
+**The public viewer remains at 1.0.292.** Two of three desktop WebKit runs crashed in the [first trial](docs/performance-v413.md). With revised road streaming, both new desktop WebKit runs finished. Edge reached the distant view sooner. On both Macs the details arrived later. [Second trial and limitations](docs/roads-v413.md).
 
 **Neu in 1.0.292 / New in 1.0.292** · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v412.md) · [Hotel Adlon](docs/adlon-v412.md) · [US-Botschaft / US Embassy](docs/us-embassy-v412.md) · [Mitte](docs/mitte-walls-v412.md)
 

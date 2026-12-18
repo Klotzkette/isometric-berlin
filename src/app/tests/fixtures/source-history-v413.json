@@ -28,6 +28,10 @@
       "after": "7eeed1e8cbdc6ce98d49befa99ec442b9a05e5b2889a79c8caaadcafd60c21b7",
       "before": "60bb794841478147cbe7d7b1c4fe44013383d539a9daaefd41e6351f56434d53"
     },
+    "src/app/src/binaryRoadBatchesV376.ts": {
+      "after": "0153221f440920e83fa83589acf31587af90ff0098484fa55644c1b1bf9342c2",
+      "before": "92c1a5113e29ecb25e554e4478d01d9e9562195082753e834ab3ee860fd13b48"
+    },
     "src/app/src/groundDrawRangesV383.ts": {
       "after": "d9f10392ea1f4dae34d28d9c005bbb06d56ad6c6145619f63ac2a0c22a1e5d95",
       "before": "ce9b88f9d418bf37517cdf3c2cd28cc006e02644d7fd953c338c446754ad4ce8"
@@ -35,6 +39,10 @@
     "src/app/src/losslessStaticStorage.ts": {
       "after": "ebc797695cae1d2a6fcf60bd3ca2b3718bf0ce227c805f02056c2a0837c1ba2a",
       "before": "cd0a2809da3d26188cc2dab9be569c4bd3eb459020ec2c83df8b137e6f06619e"
+    },
+    "src/app/src/progressiveWorld.worker.ts": {
+      "after": "b814a78a00584a1b7b7808b717f1180a19dc37360ab4d57a6f91309b625285b2",
+      "before": "487c620d27fced817b3b6f2c56c889f355c5403036ade0669c5bd8d23f53d71d"
     }
   }
 }

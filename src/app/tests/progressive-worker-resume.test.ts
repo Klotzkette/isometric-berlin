@@ -14,6 +14,9 @@ import {
 } from "../src/progressiveWorld";
 import { BuildingDetailWorker } from "../src/buildingDetailWorker";
 import { ProgressiveRoadFrameWorker } from "../src/progressiveRoadFrameWorker";
+import { decodeRoadFrame, visitBinaryRoadFrames } from "../src/binaryRoadBatchesV376";
+import { createRestoredRoadBatch, roadTerrainAt } from "../src/restoredRoadSurfaces";
+import { packBinaryRoads } from "../losslessRestoredRoadSurfacesV346";
 import { PackedBuildingDistrictStore } from "../src/packedBuildingDistrictStore";
 import { resumedBuildingWorker } from "../src/resumedBuildingWorker";
 import {
@@ -47,6 +50,7 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
   let rasterRowReads = 0;
   const roadIds = ["restored-asphalt-0-0", "restored-paving-0-0", "restored-kerbs-0-0"];
   const roadBuilds: string[] = [];
+  let binaryRoads: ReadableStream<Uint8Array> | undefined;
   let autoAckBuildings = true;
   let heldSurface: string | undefined;
   let maxPendingTransfers = 0;
@@ -99,7 +103,12 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
     serializeObject3DForTransfer, compactStaticGeometry, attachedBatchResolvers, attachedBatchPromises,
     WATER_TOP_Y: 0,
     mobileDetailWorker: undefined, latestMobileView: undefined, activeRoadFrames: undefined, resumedPackets: undefined,
-    ProgressiveRoadFrameWorker, binaryRestoredRoadUrl: () => "/exact-roads.bin",
+    ProgressiveRoadFrameWorker, binaryRestoredRoadUrl: () => profile === "mobile" || binaryRoads ? "/exact-roads.bin" : undefined,
+    visitBinaryRoadFrames, decodeRoadFrame, roadTerrainAt,
+    createRestoredRoadBatch: (...args: Parameters<typeof createRestoredRoadBatch>) => {
+      roadBuilds.push(args[0].id);
+      return createRestoredRoadBatch(...args);
+    },
     smoothGroundTopSampler: groundSource ? smoothGroundTopSampler : () => () => 0,
     createProgressiveCityBuildings: (_prisms: unknown, options: { buildings: PrismBuilding[]; architectureV241?: boolean; potsdamerStationPhoto?: boolean }) => {
       // Later district loads must honor the same exact AEG proxy replacement
@@ -128,6 +137,7 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
     },
     fetch: async (url: string) => {
       fetchedSources.push(url);
+      if (url === "/exact-roads.bin" && binaryRoads) return { ok: true, body: binaryRoads };
       if (url === "prisms") sourceFetches += 1;
       return {
         ok: true,
@@ -199,6 +209,7 @@ function workerHost(profile: "full" | "mobile", groundSource?: VoxelPayload, sta
     holdBuildingAcknowledgements: () => { autoAckBuildings = false; },
     resumeBuildingAcknowledgements: () => { autoAckBuildings = true; },
     holdSurfaceAcknowledgement: (id: string) => { heldSurface = id; },
+    useBinaryRoads: (body: ReadableStream<Uint8Array>) => { binaryRoads = body; },
     get buildingBuilds() { return buildingSources.length; },
     get surfaceBuilds() { return surfaceSources.length; },
     get sourceFetches() { return sourceFetches; },
@@ -218,6 +229,65 @@ async function runWorker(profile: "full" | "mobile", retained: string[] = []) {
 }
 
 describe("complete source detail and resumable worker surfaces", () => {
+  for (const resumed of [false, true]) test(`full: ${resumed ? "resumed" : "initial"} binary streets post in source order and wait for each ACK`, async () => {
+    const host = workerHost("full", {
+      schema_version: 2, cell_m: 4, classes: ["lawn"], water_top_y_m: 0.75,
+      grid: { cols: 8, rows: 8, min_x_idx: -8, min_z_idx: 12 },
+      ground_height: { cols: 2, rows: 2, stride_cells: 4, y_dm: [10, 30, 50, 90] }, ground_rows: [],
+    });
+    const [asphalt, paving, kerbs] = host.roadIds;
+    const xz = Buffer.from(Float32Array.from([-24, 56, -16, 56, -24, 64]).buffer).toString("base64");
+    const indices = Buffer.from(Uint32Array.from([0, 1, 2]).buffer).toString("base64");
+    const { bytes } = await packBinaryRoads([
+      { format: "bounded-source-road-surfaces", version: 1, batch_count: 3, encoding: "ndjson-base64-float32" },
+      { id: asphalt, kind: "asphalt", xz, indices },
+      { id: paving, kind: "paving", xz, indices },
+      { id: kerbs, kind: "kerbs", xz: Buffer.from(Float32Array.from([-24, 56, -16, 64]).buffer).toString("base64") },
+    ].map(row => JSON.stringify(row)).join("\n"));
+    const start = 4 + bytes.readUInt32LE();
+    const second = start + JSON.parse(bytes.subarray(4, start).toString()).entries[0][4];
+    // A retained frame must be skipped before decompression, even in a fragmented response.
+    if (resumed) bytes.fill(0, second, second + 18);
+    const chunks = [bytes.subarray(0, 2), bytes.subarray(2, second), bytes.subarray(second)];
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulls === chunks.length) controller.close();
+        else controller.enqueue(chunks[pulls++]);
+      },
+    }, { highWaterMark: 0 });
+    host.useBinaryRoads(body);
+    host.holdSurfaceAcknowledgement(asphalt);
+    const started = host.start(resumed ? [paving] : []);
+    await host.waitFor(() => host.batches().some(batch => batch.id === asphalt));
+    try {
+      host.ack("unrelated");
+      await Bun.sleep(5);
+      expect(pulls).toBe(2);
+      expect(host.roadBuilds).toEqual([asphalt]);
+      expect(host.attachedBatchPromises.has(asphalt)).toBeTrue();
+      expect(host.messages.some(message => message.type === "settled")).toBeFalse();
+    } finally {
+      host.ack(asphalt);
+      await started;
+    }
+    const expected = resumed ? [asphalt, kerbs] : host.roadIds;
+    expect(host.roadLoads).toBe(0);
+    expect(host.fetchedSources.filter(url => url === "/exact-roads.bin")).toHaveLength(1);
+    expect(host.messages.some(message => message.type === "road-ready")).toBeFalse();
+    expect(host.roadBuilds).toEqual(expected);
+    const surfaces = host.batches().filter(batch => batch.kind === "surfaces");
+    expect(surfaces.slice(-expected.length - 1).map(batch => batch.id)).toEqual(["surface-lane-markings", ...expected]);
+    const roads = surfaces.filter(batch => batch.id.startsWith("restored-"));
+    expect(roads.map(batch => batch.object.name)).toEqual(expected);
+    expect(roads.every(batch => batch.object.children.length && batch.transferBytes! > 0)).toBeTrue();
+    expect(host.maxPendingByKind.surfaces).toBe(1);
+    expect(host.attachedBatchPromises.size).toBe(0);
+    expect(host.attachedBatchResolvers.size).toBe(0);
+    expect(body.locked).toBeFalse();
+    expect(host.messages.at(-1)).toMatchObject({ type: "settled", viewRevision: 0 });
+  });
+
   for (const profile of ["mobile", "full"] as const) {
     for (const sourceMatches of [false, true]) {
       test(`${profile}: south-station retirement requires both committed admission and unchanged worker source (${sourceMatches})`, async () => {
@@ -578,6 +648,7 @@ test("the mobile building lane hands off its exact source before a parked street
   const started = host.start([], false, undefined, undefined, terrain, { externalRoadFrames: true });
   await host.waitFor(() => host.messages.some(m => m.type === "road-ready") &&
     host.messages.some(m => m.type === "buildings-settled"));
+  expect(host.messages.find(m => m.type === "road-ready")).toEqual({ type: "road-ready", url: "/exact-roads.bin" });
   const milestone = host.messages.find(m => m.type === "buildings-settled")!;
   expect(milestone.mobileSource?.packets.size).toBeGreaterThan(0);
   expect(host.messages.some(m => m.type === "settled")).toBeFalse();

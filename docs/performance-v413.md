@@ -2,11 +2,13 @@
 
 [Öffentlicher Webviewer 1.0.292](https://klotzkette.github.io/isometric-berlin/?v=1.0.292&lang=de&theme=day) · [Browservergleich](browser-v413.md) · [Messdaten der Grafiktests](measurements-v413.json) · [Fassadenvergleich](dz-bank-south-v413.md)
 
-**Freigabe zurückgestellt.** Bei gleicher Geländeabdeckung und identischem Objektbestand erfüllen alle fünf zusätzlichen Desktop-Fernbildpaare die Bildgrenze. Die Bewegung in Edge auf Windows wurde in der Ferne um 6,8 % schneller, gemessen an der mittleren Bildzeit. Im Touchprofil auf macOS nahm die Bildzeit um 19,9 % zu. In zwei von drei Bewegungstests auf Desktop-WebKit stürzte der neue Stand ab. Deshalb bleibt die öffentliche Website bei 1.0.292. [Messwerte und Ausfälle im gesamten Viewer](#wirkung-im-gesamten-viewer)
+**Dieser Bericht beschreibt den ersten Prüfstand B.** Der [zweite Prüfstand C](roads-v413.md) enthält dieselben Änderungen sowie eine andere Übertragung der Straßen im Desktop-Hintergrundprozess. Der neue Vergleich dokumentiert beide Prüfungen getrennt.
+
+**Entscheidung nach dem ersten Versuch.** Bei gleicher Geländeabdeckung und identischem Objektbestand erfüllen alle fünf zusätzlichen Desktop-Fernbildpaare die Bildgrenze. Die Bewegung in Edge auf Windows wurde in der Ferne um 6,8 % schneller, gemessen an der mittleren Bildzeit. Im Touchprofil auf macOS nahm die Bildzeit um 19,9 % zu. In zwei von drei Bewegungstests auf Desktop-WebKit stürzte der neue Stand ab. Deshalb bleibt die öffentliche Website bei 1.0.292. [Messwerte und Ausfälle im gesamten Viewer](#wirkung-im-gesamten-viewer)
 
 ## Aufgabe und Maßstab
 
-Verglichen werden der [Stand 1.0.292](https://github.com/Klotzkette/isometric-berlin/commit/2dcd36b493824acfaf204aa8f004673844598113) und der [Produktionsstand von 1.0.293](https://github.com/Klotzkette/isometric-berlin/commit/2977c37b6cccdef5c58b4ba502469c1a97d2542a). Bei jeder isolierten Änderung galt vor dem Vergleich die Schwelle von mindestens drei Prozent kürzerer Zeit für den untersuchten Arbeitsschritt. Einzelgewinne lassen sich weder addieren noch als Geschwindigkeitsgewinn der ganzen Anwendung ausgeben.
+Verglichen werden der [Stand 1.0.292](https://github.com/Klotzkette/isometric-berlin/commit/2dcd36b493824acfaf204aa8f004673844598113) und der [ersten Prüfstand von 1.0.293](https://github.com/Klotzkette/isometric-berlin/commit/2977c37b6cccdef5c58b4ba502469c1a97d2542a). Bei jeder isolierten Änderung galt vor dem Vergleich die Schwelle von mindestens drei Prozent kürzerer Zeit für den untersuchten Arbeitsschritt. Einzelgewinne lassen sich weder addieren noch als Geschwindigkeitsgewinn der ganzen Anwendung ausgeben.
 
 Für die isolierte Grafikprüfung müssen die RGBA-Prüfsummen bei gleicher Kamera übereinstimmen. Bei der Speicheroptimierung zählt die vollständige Bytefolge und bei der Fassadenprüfung die Identität der vorhandenen Geometrie, Farben und Matrizen. Die übergreifende Grenze für vergleichbare, unveränderte Bildbereiche im Browser bleibt SSIM ≥ 0,99. Bilder, bei denen verschiedene Teile noch laden, sind gesondert auszuweisen. Die neue Architektur an der Behrenstraße wird gegen die vorhandenen Wände und Bildquellen geprüft. Keine der Maßnahmen ändert die Sichtweite, die Auflösung, die Einblendgrenzen, die Reihenfolge der Datenanforderungen oder die Detailstufen.
 
@@ -129,7 +131,7 @@ Ein nächster isolierter Versuch sollte die Übergaben der Straßenpakete durch 
 
 Die [Wiederholung auf einer zweiten Maschine](https://github.com/Klotzkette/isometric-berlin/actions/runs/50347084384/job/155314395937) endete für 1.0.293 bereits in der mittleren Ansicht mit einem weiteren Tab-Absturz. JavaScriptCore meldete diesmal `EXC_BREAKPOINT` und `SIGKILL` während der Optimierung eines Codeblocks. Beide Ausfälle betrafen Läufe, bei denen der neue Stand zuerst gestartet wurde. Auf beiden Maschinen schloss 1.0.292 den anschließenden Vergleich ab. Der Desktop-WebKit-Lauf in der anderen Reihenfolge war bei beiden Versionen erfolgreich.
 
-**Entscheidung zur Freigabe.** Alle drei Optimierungen bleiben nur im isolierten Prüfstand verfügbar. Trotz des messbaren Gewinns unter Edge erfüllt das Gesamtpaket die geforderte Stabilität nicht. Die Verbesserung des Kaltstarts und der Bewegung auf dem Mobilgerät ist ebenfalls offen. Es erfolgt kein Austausch der öffentlichen Fassung und keine Beförderung zum neuesten Release.
+**Entscheidung zu B.** Der erste Prüfstand bleibt ausschließlich als Vergleich verfügbar. Trotz des messbaren Gewinns unter Edge erfüllt das Gesamtpaket die geforderte Stabilität nicht. Die Verbesserung des Kaltstarts und der Bewegung auf dem Mobilgerät ist ebenfalls offen. Es erfolgt kein Austausch der öffentlichen Fassung und keine Beförderung zum neuesten Release.
 
 ## Prüfung der vorbereiteten Dateien
 

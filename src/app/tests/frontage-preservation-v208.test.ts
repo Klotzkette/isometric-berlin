@@ -10,13 +10,16 @@ import { HUNGARIAN_EMBASSY_V208_PROXY_IDS } from "../src/hungarianEmbassyOwnersh
 import { staticGeometryAudit, disposeStaticAudit } from "./helpers/staticGeometryAudit";
 import receipt from "./fixtures/frontage-preservation-v208.json";
 import colourAudit from "./fixtures/frontage-preservation-v218-colour-audit.json";
+import { withArtBeforeV411, coreWithReleasedPalette } from "./helpers/frontagePreservationV208";
 import { withPalacesBeforeV274 } from "./helpers/palastV274Replay";
 
 const sceneUrl = new URL("../public/mesh/regierungsviertel/scene.json", import.meta.url);
 const scene = await Bun.file(sceneUrl).json();
 function audit(root: ReturnType<typeof createCentralCivicDetails>, civicProfile?: "full" | "mobile") {
-  try { return civicProfile ? withPalacesBeforeV274(root, civicProfile, () => staticGeometryAudit(root)) : staticGeometryAudit(root); }
-  finally { disposeStaticAudit(root); }
+  try {
+    if (!civicProfile) return staticGeometryAudit(root);
+    return withPalacesBeforeV274(root, civicProfile, () => withArtBeforeV411(root, () => staticGeometryAudit(root)));
+  } finally { disposeStaticAudit(root); }
 }
 test("v208 facade complements are derived from released v107 with the same source scene", async () => {
   expect(receipt.baseline.commit).toBe("edcde0e7d05552d1e8900c9c87e1da9b40e02f76");
@@ -53,7 +56,8 @@ test("only six Hungarian extrusions yield; source input and same-place foreign o
   const parts = payload.buildings.filter(b => saved.ids.includes(b.id));
   expect(parts).toHaveLength(6);
   expect(createHash("sha256").update(JSON.stringify(parts)).digest("hex")).toBe(saved.sourceSha256);
-  const core = (buildings: PrismPayload["buildings"], includeLegacyHungarianEnvelope = true) => audit(createIsometricCityCore(
+  const core = (buildings: PrismPayload["buildings"], includeLegacyHungarianEnvelope = true,
+    factory = createIsometricCityCore) => audit(factory(
     { ...payload, buildings }, null, null, null, { includeContext: false, includeLegacyHungarianEnvelope },
   ));
   expect(core(parts)).toEqual(saved.complete);
@@ -63,10 +67,17 @@ test("only six Hungarian extrusions yield; source input and same-place foreign o
     expect(core([part], false)).toEqual(saved.empty);
   }
   const foreign = parts.map(p => ({ ...p, id: `v208-control-${p.id}` }));
-  // v211/v217 changed generic paint only. Both ownership-switch positions must
-  // retain the exact current geometry AND paint; the historical receipt stays frozen.
-  expect(core(foreign)).toEqual(colourAudit.controls.released);
-  expect(core(foreign, false)).toEqual(colourAudit.controls.released);
+  // The six synthetic IDs use ordinary paint. Verify both switch positions
+  // against the complete v337+ live result AND the frozen v218 paint control.
+  const historical = coreWithReleasedPalette();
+  const current = {
+    hash: "0ef117b03380ba29c5d4059c37e3556ef2df75402aef8b427e37a4622ef8ec22",
+    budget: colourAudit.controls.released.budget,
+  };
+  for (const enabled of [true, false]) {
+    expect(core(foreign, enabled)).toEqual(current);
+    expect(core(foreign, enabled, historical)).toEqual(colourAudit.controls.released);
+  }
   const root = createIsometricCityCore({ ...payload, buildings: foreign }, null, null, null,
     { includeContext: false, includeLegacyHungarianEnvelope: false });
   try {
@@ -99,10 +110,12 @@ test("the measured Hungarian replacement is required before publishing the drawn
   const viewer = await Bun.file(new URL("../src/ThreeViewer.tsx", import.meta.url)).text();
   const worker = await Bun.file(new URL("../src/progressiveWorld.worker.ts", import.meta.url)).text();
   expect(viewer).toContain('const northCorridorDetails = import("./NorthCorridorV208")');
-  expect(viewer).toContain('zionFrontagesV175Details, northCorridorDetails,');
-  expect(viewer).toMatch(/zionFrontagesV175,\s*northCorridorV208,\s*sitesV209(?:,\s*\w+)*\]\)\s*=>/);
+  expect(viewer).toContain('zionFrontagesV175Details, northCorridorDetails, requiredSites, potsdamerStationPhoto, mitteStreetFrontsV340,');
+  expect(viewer).toMatch(/zionFrontagesV175,\s*northCorridorV208,\s*sitesV209,\s*stationPhoto,\s*\[mitteFrontsV340(?:,\s*\w+)*\]\]\)\s*=>/);
   const replacement = viewer.indexOf('isoWorld.add(northCorridorV208.createHungarianEnvelopeV208())');
-  expect(replacement).toBeGreaterThan(viewer.indexOf('provisionalIsoWorld = isoWorld;'));
+  const provisional = viewer.indexOf('provisionalIsoWorld = isoWorld;');
+  expect(provisional).toBeGreaterThan(-1);
+  expect(replacement).toBeGreaterThan(provisional);
   expect(replacement).toBeLessThan(viewer.indexOf('yield* compactStaticGeometrySteps(isoWorld)', replacement));
   expect(worker).toContain('includeLegacyHungarianEnvelope: false');
 });

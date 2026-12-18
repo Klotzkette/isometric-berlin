@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { packBinaryRoads } from "../losslessRestoredRoadSurfacesV346";
-import { binaryRoadBatches } from "../src/binaryRoadBatchesV376";
+import { binaryRoadBatches, decodeRoadFrame, visitBinaryRoadFrames } from "../src/binaryRoadBatchesV376";
 
 const bits = Uint32Array.from([0x80000000, 0x7fc04321, 0xffffffff, 0, 0xff800000, 0x00000001]);
 const xz = Buffer.from(bits.buffer).toString("base64");
@@ -270,5 +270,81 @@ test("a ready road frame arrives independently, with retry and cancellation scop
       controller.abort();
       await request.return(undefined);
     }
+  }
+});
+
+async function visitAll(body: ReadableStream<Uint8Array>, completed = new Set<string>()) {
+  const result: Awaited<ReturnType<typeof decodeRoadFrame>>[] = [];
+  await visitBinaryRoadFrames(body, completed, async (entry, frame) => {
+    result.push(await decodeRoadFrame(entry, frame));
+  });
+  return result;
+}
+
+test("desktop visitor restores the same road bits, including fragmented and resumed payloads", async () => {
+  for (const chunk of [1, 3, 32, bytes.length]) {
+    const body = stream(bytes, chunk);
+    const rows = await visitAll(body);
+    expect(rows.map(row => row.id)).toEqual(records.map(row => row.id));
+    for (const row of rows) {
+      expect(row.kind).toBe("paving");
+      expect(Buffer.from(row.xz).toString("base64")).toBe(xz);
+      expect(Buffer.from(row.indices!).toString("base64")).toBe(indices);
+    }
+    expect(body.locked).toBeFalse();
+  }
+  const damaged = Buffer.from(bytes);
+  const start = 4 + damaged.readUInt32LE();
+  damaged.fill(0, start, start + 18);
+  const body = stream(damaged, 3);
+  const rows = await visitAll(body, new Set([records[0].id]));
+  expect(rows.map(row => row.id)).toEqual([records[1].id]);
+  expect(body.locked).toBeFalse();
+  for (const bad of [damaged, bytes.subarray(0, 3), bytes.subarray(0, bytes.length - 1),
+    Buffer.concat([bytes, Buffer.alloc(1)]), Buffer.alloc(4, 255)]) {
+    const invalid = stream(bad, 3);
+    await expect(visitAll(invalid)).rejects.toThrow();
+    expect(invalid.locked).toBeFalse();
+  }
+});
+
+test("desktop reader pauses for the current visitor, checks the live completion set and cancels on rejection", async () => {
+  const start = 4 + bytes.readUInt32LE();
+  const firstLength = JSON.parse(bytes.subarray(4, start).toString()).entries[0][4] as number;
+  for (const fail of [false, true]) {
+    let calls = 0, cancels = 0;
+    const visited: string[] = [];
+    const completed = new Set<string>();
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        calls++;
+        if (calls === 1) controller.enqueue(bytes.subarray(0, start + firstLength));
+        else if (calls === 2) controller.enqueue(bytes.subarray(start + firstLength));
+        else controller.close();
+      },
+      cancel() { cancels++; },
+    }, { highWaterMark: 0 });
+    let unblock!: () => void, started!: () => void;
+    const wait = new Promise<void>(resolve => { unblock = resolve; });
+    const ready = new Promise<void>(resolve => { started = resolve; });
+    const done = visitBinaryRoadFrames(body, completed, async ([id]) => {
+      visited.push(id);
+      started();
+      await wait;
+      if (fail) throw new Error("Cannot attach");
+      completed.add(records[1].id);
+    });
+    await ready;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(visited).toEqual([records[0].id]);
+    expect(calls).toBe(1);
+    expect(body.locked).toBeTrue();
+    unblock();
+    if (fail) await expect(done).rejects.toThrow("Cannot attach");
+    else await done;
+    expect(visited).toEqual([records[0].id]);
+    expect(calls).toBe(fail ? 1 : 3);
+    expect(cancels).toBe(fail ? 1 : 0);
+    expect(body.locked).toBeFalse();
   }
 });
