@@ -1,3 +1,4 @@
+import { metadata, metaPins, sameMetadata, sourcePin, type MetaPin } from "./WilhelmMetadata";
 import { setUnitBoxInstanceBounds } from "./unitBoxInstanceBounds";
 /** Complete finite, source-bound joinery. Existing buildings remain the owners
  * of every wall, roof, courtyard and walking surface. No body is drawn here. */
@@ -26,19 +27,6 @@ const source = data as unknown as Profile;
 // cannot acquire a private model receipt, even if public labels are copied.
 const METADATA_CONTROL = 2416557718, DRAWN_ROWS_CONTROL = 4210146814, NATIVE_ROWS_CONTROL = 1392614923;
 const jsonHash=(q:unknown):number=>{let h=2166136261;for(const c of JSON.stringify(q))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;};
-const META_KEYS=['schemaVersion','references','families','runs','estimates']as const;
-const metadata=()=>Object.fromEntries(META_KEYS.map(k=>{const d=Object.getOwnPropertyDescriptor(source,k);return[k,d&&'value'in d?d.value:undefined];}));
-type MetaPin={object:object;prototype:object|null;keyCount:number;fields:[PropertyKey,PropertyDescriptor][]};
-function metaPins(value:unknown,pins:MetaPin[]=[],seen=new Set<object>()):MetaPin[]|null {
-  if(value===null||typeof value!=='object')return pins;
-  if(seen.has(value))return null;seen.add(value);
-  const array=Array.isArray(value),proto=Object.getPrototypeOf(value),keys=Reflect.ownKeys(value);
-  if(array?proto!==Array.prototype||keys.length!==value.length+1||Array.from({length:value.length},(_,i)=>String(i)).some(k=>!Object.hasOwn(value,k)):proto!==Object.prototype&&proto!==null)return null;
-  const fields:MetaPin['fields']=[];
-  for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key)!;if(!('value'in d)||typeof key!=='string'||key!=='length'&&!d.enumerable)return null;fields.push([key,d]);if(!metaPins(d.value,pins,seen))return null;}
-  pins.push({object:value,prototype:proto,keyCount:keys.length,fields});return pins;
-}
-const sameMetadata=(pins:MetaPin[])=>pins.every(p=>Object.getPrototypeOf(p.object)===p.prototype&&Reflect.ownKeys(p.object).length===p.keyCount&&p.fields.every(([key,d])=>{const q=Object.getOwnPropertyDescriptor(p.object,key);return q&&'value'in q&&Object.is(q.value,d.value)&&q.writable===d.writable&&q.enumerable===d.enumerable&&q.configurable===d.configurable;}));
 type Attr=BufferAttribute|InterleavedBufferAttribute;
 const storage=(a:Attr)=>a instanceof InterleavedBufferAttribute?a.data:a;
 const pose=(o:Object3D)=>[...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray(),...o.matrix.elements,+o.matrixAutoUpdate,+o.matrixWorldAutoUpdate];
@@ -95,9 +83,9 @@ export function hasCompleteWilhelmStreetFrontsV325(root:Group,native?:boolean):b
 
 /** Bound each unpublished slice; mobile receives every complete fitting. */
 export function* createWilhelmStreetFrontsV325Steps(options:WilhelmStreetFrontsV325Options,onCreate?:(root:Group)=>void):Generator<void,Group|null> {
-  const meta=metadata(),pins=metaPins(meta);
+  const meta=metadata(source),pins=metaPins(meta);
   if(!pins||jsonHash(meta)!==METADATA_CONTROL||source.schemaVersion!==1||source.families.length!==11||source.families.some(q=>!Array.isArray(q.parts)||q.parts.length===0))return null;
-  pins.push({object:source,prototype:Object.getPrototypeOf(source),keyCount:Reflect.ownKeys(source).length,fields:META_KEYS.map(k=>[k,Object.getOwnPropertyDescriptor(source,k)!])});
+  pins.push(sourcePin(source));
   const bound=options.sourceReceipt??(yield*bindWilhelmStreetFrontsV325SourcesSteps(options.sourcePrisms,options.native?options.nativeSource:undefined,options.native));
   if(!bound||!hasWilhelmStreetFrontsV325Sources(bound,options.native))return null;
   const rows=options.native?source.native:source.drawn;

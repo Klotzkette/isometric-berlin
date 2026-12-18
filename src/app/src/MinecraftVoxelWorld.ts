@@ -58,6 +58,7 @@ import { createChariteBridgeColumnTesterV265 } from "./ChariteBridgesV265Profile
 import { createChariteCampusV265 } from "./ChariteCampusV265";
 import { createEmbassyGateV264 } from "./EmbassyGateV264";
 import { createUsEmbassyV412 } from "./UsEmbassyV412";
+import { createDzBankSouthV413 } from "./DzBankSouthV413";
 import { westVenuesV260SourceColumn } from "./westVenuesV260Profile";
 import { createSchlossplatzColumnTesterV239 } from "./schlossplatzV239Profile";
 import { isElevatedStationReplacementColumnV238 } from "./elevatedStationV238Profile";
@@ -2559,7 +2560,7 @@ export function* buildMinecraftVoxelWorldSteps(
   // Reappend the already-owned staged model at its original final child slot.
   group.add(architecturalV287);
   yield;
-  group.add(createEmbassyGateV264(true), createUsEmbassyV412(true));
+  group.add(createEmbassyGateV264(true), createUsEmbassyV412(true), createDzBankSouthV413(true));
   yield;
   group.add(createMinecraftPariserPlatzArchitecture({ includeLegacyFrenchFlags: false }));
   group.add(createHotelAdlonWingsV412(true));

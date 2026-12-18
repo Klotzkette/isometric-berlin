@@ -190,8 +190,14 @@ test("actual Native publication keeps its shared Previous witness after the prov
     hasWilhelmHousingRuntimePreviousV324: (owner: Group, native: boolean) => { seen.push(owner); return owner === world && native && ready; },
     resetWilhelmHousingRuntimePreviousV324: () => { resets++; }, releaseWilhelmStreetFrontsRuntimeV325: () => { throw Error("Valid witness must not trigger fallback"); },
   };
-  const deps = { governmentV323, runtime: { disposed: false }, completeCooperatively: async (g: Generator<void, boolean>) => drain(g),
-    governmentSwapHooksV321: () => ({}), yieldStartupWork: async () => {}, voxelWorldIntentActive: () => true };
+  const yieldWorldTask = async () => {};
+  const deps = { governmentV323, runtime: { disposed: false }, yieldWorldTask,
+    completeCooperatively: async (g: Generator<void, boolean>, options: { yieldTask: () => Promise<void>; isCancelled: () => boolean }) => {
+      expect(options.yieldTask).toBe(yieldWorldTask);
+      expect(options.isCancelled()).toBeFalse();
+      return drain(g);
+    },
+    governmentSwapHooksV321: () => ({}), voxelWorldIntentActive: () => true };
   const publish = new Function(...Object.keys(deps), code + ";return publish;")(...Object.values(deps));
   expect(await publish(world)).toBeNull(); expect(resets).toBe(0); expect(witness).toBeFunction();
   expect(witness!()).toBeTrue(); expect(seen.every(owner => owner === world)).toBeTrue();

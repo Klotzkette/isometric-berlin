@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import proof from "./fixtures/source-history-v412.json";
 import { expectedExactSourceRejection } from "./helpers/expectedExactSourceRejection";
 import { sourceHistoryV412 } from "./helpers/sourceHistoryV412";
+import { sourceHistoryV413 } from "./helpers/sourceHistoryV413";
 
 const repository = new URL("../../..", import.meta.url);
 const baseline = "894747cb5a2a64f92831be55a07c17d5af68ab43";
@@ -13,7 +14,7 @@ const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest(
 
 test("the loading changes restore the exact v1.0.291 sources and reject altered bytes", () => {
   for (const [path, hashes] of Object.entries(proof.changes)) {
-    const current = readFileSync(new URL(path, repository));
+    const current = sourceHistoryV413.restore(path, readFileSync(new URL(path, repository)));
     const previous = git("show", baseline + ":" + path);
     expect(digest(current)).toBe(hashes.after);
     expect(digest(previous)).toBe(hashes.before);
@@ -23,7 +24,7 @@ test("the loading changes restore the exact v1.0.291 sources and reject altered 
   }
   const paths = new Set(git("ls-tree", "-r", "--name-only", "-z", baseline, "--", "src/app").toString().split("\0"));
   for (const [path, hash] of Object.entries(proof.additions)) {
-    expect(digest(readFileSync(new URL(path, repository)))).toBe(hash);
+    expect(digest(sourceHistoryV413.restore(path, readFileSync(new URL(path, repository))))).toBe(hash);
     expect(sourceHistoryV412.isAddition(path)).toBeTrue();
     expect(paths.has(path)).toBeFalse();
   }

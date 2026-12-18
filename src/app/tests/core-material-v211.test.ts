@@ -221,7 +221,7 @@ test("v299 native factories retain all full/mobile matrices, indices, caps and b
   });
 }, 900_000);
 
-test("current native scene retains every v1.0.291 buffer and adds only two façade batches", async () => {
+test("the native scene adds the DZ Bank façade and retains every v1.0.292 and v1.0.291 buffer", async () => {
   // Independent full-scene captures at 894747cb5a2a64f92831be55a07c17d5af68ab43
   // and source tree ac6380e38a91dfb428f54226059ae11e1f94ecf3, GitHub Actions
   // run 50120644410. Both hosts retain every prior row in order and produce
@@ -249,7 +249,16 @@ test("current native scene retains every v1.0.291 buffer and adds only two faça
   for (const profile of ["full", "mobile"] as const) {
     const root = nativeV211(profile);
     try {
-      const records = coreRecordsV281(root);
+      // Capture the new v413 batch independently in the original identity
+      // world. Require the exact new record immediately after the US Embassy.
+      // Compare all other records in their original order with the v412 pins.
+      const scene = coreRecordsV281(root);
+      expect(scene[51]).toEqual({
+        key: "[\"Minecraft voxel world (LoD2 + OSM + official tree points)\",\"DZ Bank · Behrenstraße 73, four folded bays v413\",0]",
+        instances: 829, bytes: 63652, bufferRecords: 2,
+        completeSha256: "be4d26a6cfa38ff009dfc8c561e4d11f65b87974816f3f77504549b7eaf20911",
+      });
+      const records = [...scene.slice(0, 51), ...scene.slice(52)];
       expect(hashCoreV281(records)).toBe(current[profile]);
       const added = records.filter(r => additions.includes(r.completeSha256));
       expect(added.map(r => r.completeSha256)).toEqual(additions);

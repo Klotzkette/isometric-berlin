@@ -52,7 +52,7 @@ export function staticStorageInfo(storage: Storage): StorageInfo {
 /** Store instance transforms by column to remove common rotation and scale
  * words before compression. Use uint32 throughout so signed zeros and NaN
  * payloads are reproduced exactly. */
-type BlockLayout = { bytes: Uint8Array; header?: Pick<MatrixStorageBlock, "firstRow" | "varyingColumns"> };
+type BlockLayout = { bytes: Uint8Array; columnar?: boolean; header?: Pick<MatrixStorageBlock, "firstRow" | "varyingColumns"> };
 
 function matrixBlockLayout(bytes: Uint8Array): BlockLayout {
   const words = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
@@ -85,7 +85,44 @@ function matrixBlockLayout(bytes: Uint8Array): BlockLayout {
   };
 }
 
-function unpackStaticBlock(block: StorageBlock, output: Uint8Array): void {
+// District geometry stores XYZ and RGB as interleaved uint16 values. Pack
+// equal byte positions together, relative to each block (a 256 KiB boundary
+// can split a vertex). The previous byte resets at every column and block.
+const VERTEX_BYTES = 6 * Uint16Array.BYTES_PER_ELEMENT;
+function packVertexBlock(bytes: Uint8Array): Uint8Array {
+  const planes = new Uint8Array(bytes.length);
+  try {
+    let at = 0;
+    for (let column = 0; column < VERTEX_BYTES; column++) {
+      let previous = 0;
+      for (let i = column; i < bytes.length; i += VERTEX_BYTES) {
+        const value = bytes[i];
+        planes[at++] = value - previous;
+        previous = value;
+      }
+    }
+    // A 128 KiB hash table leaves space for the temporary column buffer
+    // inside the level-1 encoder's previous default scratch footprint.
+    return deflateSync(planes, { level: 1, mem: 4 });
+  } finally { releaseScratchBuffer(planes.buffer); }
+}
+
+function unpackStaticBlock(block: StorageBlock, output: Uint8Array, columnar: boolean): void {
+  if (columnar && output.length >= MIN_BYTES && block instanceof Uint8Array) {
+    const planes = new Uint8Array(output.length);
+    try {
+      inflateSync(block, { out: planes });
+      let at = 0;
+      for (let column = 0; column < VERTEX_BYTES; column++) {
+        let value = 0;
+        for (let i = column; i < output.length; i += VERTEX_BYTES) {
+          value = (value + planes[at++]) & 255;
+          output[i] = value;
+        }
+      }
+    } finally { releaseScratchBuffer(planes.buffer); }
+    return;
+  }
   if (block instanceof Uint8Array) {
     inflateSync(block, { out: output });
     return;
@@ -122,7 +159,7 @@ function unpackStaticBlock(block: StorageBlock, output: Uint8Array): void {
  * to its ordinary writable representation. Animated/unfinalized data is excluded.
  */
 function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
-  instanceMatrix: boolean, canInstall?: () => boolean): Generator<BlockLayout, number, Uint8Array> {
+  instanceMatrix: boolean, canInstall?: () => boolean, packVertices = false): Generator<BlockLayout, number, Uint8Array> {
   if (parked.has(storage) || typeof WeakRef !== "function" ||
       storage.usage !== StaticDrawUsage || storage.updateRanges.length ||
       storage.onUploadCallback !== (storage instanceof BufferAttribute
@@ -135,11 +172,13 @@ function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
       original.byteLength !== original.buffer.byteLength) return 0;
   const bytes = new Uint8Array(original.buffer, original.byteOffset, original.byteLength);
   const packMatrix = instanceMatrix && original instanceof Float32Array && original.length % MATRIX_WORDS === 0;
+  const columnar = packVertices && ownsBuffer && !instanceMatrix && original instanceof Uint16Array &&
+    storage instanceof InterleavedBuffer && storage.stride === 6;
   const chunks: StorageBlock[] = [];
   let packedBytes = 0;
   for (let offset = 0; offset < bytes.length; offset += BLOCK_BYTES) {
     const block = bytes.subarray(offset, offset + BLOCK_BYTES);
-    const layout = packMatrix ? matrixBlockLayout(block) : { bytes: block };
+    const layout: BlockLayout = packMatrix ? matrixBlockLayout(block) : { bytes: block, columnar };
     const compressed = yield layout;
     const chunk = layout.header ? { ...layout.header, compressed } : compressed;
     chunks.push(chunk);
@@ -154,7 +193,7 @@ function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
   // Capture only scalar metadata and a weak view, never original/bytes in the
   // accessor's environment. The construction generator ends immediately after.
   installStorage(storage, chunks, new WeakRef(original), original.constructor as
-    { new(buffer: ArrayBuffer): Values }, original.byteLength, ownsBuffer);
+    { new(buffer: ArrayBuffer): Values }, original.byteLength, ownsBuffer, columnar);
   parked.add(storage);
   const saved = bytes.length - packedBytes;
   if (ownsBuffer) releaseScratchBuffer(original.buffer as ArrayBuffer);
@@ -163,11 +202,13 @@ function* prepareStaticBacking(storage: Storage, ownsBuffer: boolean,
 
 export function* parkStaticAttribute(storage: Storage, ownsBuffer = false,
   instanceMatrix = false, canInstall?: () => boolean): Generator<void, number> {
-  const steps = prepareStaticBacking(storage, ownsBuffer, instanceMatrix, canInstall);
+  const steps = prepareStaticBacking(storage, ownsBuffer, instanceMatrix, canInstall, true);
   try {
     let next = steps.next();
     while (!next.done) {
-      const packed = deflateSync(next.value.bytes, { level: 1 });
+      const { bytes, columnar } = next.value;
+      const packed = columnar && bytes.length >= MIN_BYTES
+        ? packVertexBlock(bytes) : deflateSync(bytes, { level: 1 });
       yield;
       next = steps.next(packed);
     }
@@ -176,7 +217,7 @@ export function* parkStaticAttribute(storage: Storage, ownsBuffer = false,
 }
 
 function installStorage(storage: Storage, chunks: StorageBlock[], weak: WeakRef<Values>,
-  ArrayType: { new(buffer: ArrayBuffer): Values }, byteLength: number, ownsBuffer: boolean): void {
+  ArrayType: { new(buffer: ArrayBuffer): Values }, byteLength: number, ownsBuffer: boolean, columnar: boolean): void {
   storageInfo.set(storage, staticStorageInfo(storage));
   let retirement: ReturnType<typeof setTimeout> | undefined;
   const retire = (): void => {
@@ -199,7 +240,7 @@ function installStorage(storage: Storage, chunks: StorageBlock[], weak: WeakRef<
     if (!values || values.byteLength !== byteLength) {
       const raw = new Uint8Array(byteLength);
       for (let i = 0; i < chunks.length; i++) {
-        unpackStaticBlock(chunks[i], raw.subarray(i * BLOCK_BYTES, (i + 1) * BLOCK_BYTES));
+        unpackStaticBlock(chunks[i], raw.subarray(i * BLOCK_BYTES, (i + 1) * BLOCK_BYTES), columnar);
       }
       values = new ArrayType(raw.buffer);
       weak = new WeakRef(values);

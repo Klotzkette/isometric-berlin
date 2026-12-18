@@ -63,6 +63,18 @@ const facadeRuns = new Set([
  * while preserving source order and the matching colour offsets. */
 function sparseInstanceStand(mesh: InstancedMesh): boolean {
   const parent = mesh.parent;
+  // The park seats, architectural fittings and railings span several distinct
+  // sites. Use the same ordered two-range plan as the other static box runs.
+  if (mesh.geometry instanceof BoxGeometry) {
+    if (parent?.name === "Source-mapped Humboldthain and Friedrichshain park details v190")
+      return mesh.name.endsWith(" mapped benches, stone basin edges and rails");
+    if (parent?.name === "Northern neighbourhoods: bounded source-bound accents v185")
+      return mesh.name === "North v185 kulturbrauerei: source-bound shallow additions" ||
+        mesh.name === "North v185 hagenauer: source-bound shallow additions";
+    if (parent?.name === "Mitte parks cemeteries and measured historical buildings" && !mesh.name) return true;
+    if (mesh.name === "Europacity rails, girders and bridge fittings v313" &&
+        parent?.name === "Europacity rail junction and Perleberger Brücke v313") return true;
+  }
   if (facadeRuns.has(mesh.name)) return true;
   if (parent?.name === "smooth OSM water and parkland") return mesh.name.startsWith("source-backed OSM scrub ");
   if (parent?.name.startsWith("Bounded BVG U-Bahn accesses V326 ")) return mesh.name.startsWith("BVG source accesses ");
