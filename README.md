@@ -2,6 +2,12 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
+**Prüfstand 1.0.293 / Test build 1.0.293** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
+
+**Freigabe zurückgestellt.** Der neue Stand ist für Tests vorgesehen. Zwei von drei Kamerafahrten in WebKit auf dem Mac endeten mit einem Tab-Absturz. [Ergebnisse und Einschränkungen](docs/browser-v413.md). Der öffentliche Viewer und die regulären Downloads bleiben auf 1.0.292.
+
+**Release on hold.** The new build is for testing. Two of three camera runs in desktop WebKit crashed. The public viewer and regular downloads remain on 1.0.292.
+
 **Neu in 1.0.292 / New in 1.0.292** · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v412.md) · [Hotel Adlon](docs/adlon-v412.md) · [US-Botschaft / US Embassy](docs/us-embassy-v412.md) · [Mitte](docs/mitte-walls-v412.md)
 
 **1.0.291** · [227 Ortsansichten / 227 direct views](docs/heritage-views-v411.md) · [Kastanienbaum-Grundschule · Hof](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=kastanienbaum-grundschule-hof) · [Blauer Spielplatz im Weinbergspark](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=blauer-spielplatz-im-weinbergspark) · [Amtsgericht Wedding · Brunnenplatz](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=amtsgericht-wedding-brunnenplatz) · [Altes Kuppelkreuz · Domfriedhof](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=altes-kuppelkreuz-domfriedhof) · [Bode-Museum · Monbijoubrücke](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=bode-museum-monbijoubrucke) · [Zur letzten Instanz · Waisenstraße 14–16](https://klotzkette.github.io/isometric-berlin/?v=1.0.291&lang=de&theme=day#landmark=zur-letzten-instanz-waisenstrasse-14-16) · [Bilder / Gallery](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.291/isometric-berlin-galerie-v1.0.291.pdf)

@@ -99,7 +99,7 @@ test("one static, touch-visible batch per family, no duplicate boxes or texture 
       keys.add(m.elements.join(","));
       if (native) {
         mesh.getColorAt(i, color);
-        expect(MINECRAFT_PALETTE).toContain(color.getHex());
+        expect<readonly number[]>(MINECRAFT_PALETTE).toContain(color.getHex());
         for (const j of [1, 2, 4, 6, 8, 9]) expect(m.elements[j]).toBe(0);
       }
     }

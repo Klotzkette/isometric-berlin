@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.293 · Test build, release on hold
+
+- Two of three desktop WebKit motion runs ended in a tab crash. See [browser measurements](docs/browser-v413.md). Public builds remain at 1.0.292.
+
+- Model the folded limestone elevation, entrance and recessed terraces of the [DZ Bank apartments](docs/dz-bank-south-v413.md) across from the memorial on Behrenstraße. Both rendering families use the existing measured buildings.
+- Keep the original order of park, railway and facade fittings while skipping runs entirely outside the camera frustum. See [measurements and limitations](docs/performance-v413.md).
+- Repack eligible district position and colour buffers reversibly before in-memory compression. Retain all [Wilhelmstraße checks](docs/wilhelm-v413.md) while reducing the work per check.
+
 ## 1.0.292
 
 - Prioritise visible ground in the distance and reuse a settled view plan. Let regional packets share the two existing prefetch slots and resume the queue promptly after a frame.
