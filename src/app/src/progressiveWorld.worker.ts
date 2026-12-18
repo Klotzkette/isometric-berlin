@@ -10,7 +10,8 @@ import { Group } from "three";
 import { canReplacePotsdamerSouthStationPhoto } from "./potsdamerStationPhotoOwnership";
 import { compactStaticGeometry } from "./compactStaticGeometry";
 import { ProgressiveRoadFrameWorker } from "./progressiveRoadFrameWorker";
-import { binaryRestoredRoadUrl, createRestoredRoadSurfaceBatches } from "./restoredRoadSurfaces";
+import { decodeRoadFrame, visitBinaryRoadFrames } from "./binaryRoadBatchesV376";
+import { binaryRestoredRoadUrl, createRestoredRoadBatch, createRestoredRoadSurfaceBatches, roadTerrainAt } from "./restoredRoadSurfaces";
 
 import {
   createProgressiveCityBuildings,
@@ -260,11 +261,26 @@ async function buildSurfaceFamilies(
     return;
   }
   let roadStartedAt = performance.now();
-  for await (const { id, root } of createRestoredRoadSurfaceBatches(ground, completedBatchIds, input.invalidenGroundV371)) {
-    if (simson) applySimsonCutsV375(root,id);
+  const emit = async (id: string, root: Group) => {
+    if (simson) applySimsonCutsV375(root, id);
     await postBatch(root, "surfaces", id, roadStartedAt);
     await yieldWorker();
     roadStartedAt = performance.now();
+  };
+  const fullRoadUrl = !mobile && binaryRestoredRoadUrl();
+  if (fullRoadUrl) {
+    const response = await fetch(fullRoadUrl);
+    if (!response.ok) throw new Error(`Exact street data failed with HTTP ${response.status}`);
+    if (!response.body) throw new Error("Exact street data has no readable body");
+    const terrainAt = roadTerrainAt(ground);
+    await visitBinaryRoadFrames(response.body, completedBatchIds, async (entry, frame) => {
+      const batch = await decodeRoadFrame(entry, frame);
+      await emit(batch.id, createRestoredRoadBatch(batch, terrainAt, input.invalidenGroundV371));
+    });
+  } else {
+    for await (const { id, root } of createRestoredRoadSurfaceBatches(ground, completedBatchIds, input.invalidenGroundV371)) {
+      await emit(id, root);
+    }
   }
   await waitForAttachedBatches();
 }

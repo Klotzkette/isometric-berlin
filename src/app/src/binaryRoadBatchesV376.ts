@@ -73,13 +73,7 @@ export async function decodeRoadFrame(row: RoadEntry, frame: Uint8Array): Promis
 
 /** A cached response can arrive in one chunk. Borrow whole frames in place and
  * copy only when a network boundary falls inside a frame. */
-export async function* encodedRoadFrames(
-  body: ReadableStream<Uint8Array>,
-  completed: ReadonlySet<string>,
-  select?: (entries: readonly RoadEntry[], dataStart: number) => ReadonlySet<string>,
-  signal?: AbortSignal,
-  directory?: (entries: RoadEntry[], header: Uint8Array) => Promise<void> | void,
-): AsyncGenerator<{ entry: RoadEntry; bytes: Uint8Array }> {
+function roadReader(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
   const reader = body.getReader();
   const cancel = () => { void reader.cancel().catch(() => {}); };
   signal?.addEventListener("abort", cancel, { once: true });
@@ -111,27 +105,66 @@ export async function* encodedRoadFrames(
     }
     return frame;
   }
-  try {
+  async function readHeader() {
     const prefix = await take(4);
     const length = new DataView(prefix.buffer, prefix.byteOffset, 4).getUint32(0, true);
     if (!length || length > MAX_DIRECTORY_BYTES) throw new Error("Invalid road directory length");
     const header = await take(length);
     const entries = readRoadDirectory(header);
+    return { entries, header, dataStart: 4 + length };
+  }
+  async function close() {
+    signal?.removeEventListener("abort", cancel);
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return { readHeader, take, refill, close };
+}
+
+/** The desktop worker consumes the whole file in order. A single awaited
+ * visitor replaces three nested async iterators. Never borrow or decode the
+ * next frame until the consumer has finished posting the current one. */
+export async function visitBinaryRoadFrames(
+  body: ReadableStream<Uint8Array>,
+  completed: ReadonlySet<string>,
+  visit: (entry: RoadEntry, frame: Uint8Array) => Promise<void>,
+): Promise<void> {
+  const reader = roadReader(body);
+  try {
+    const { entries } = await reader.readHeader();
+    for (const entry of entries) {
+      const frame = await reader.take(entry[4]);
+      if (!completed.has(entry[0])) await visit(entry, frame);
+    }
+    if (await reader.refill()) throw new Error("Trailing road data");
+  } finally {
+    await reader.close();
+  }
+}
+
+export async function* encodedRoadFrames(
+  body: ReadableStream<Uint8Array>,
+  completed: ReadonlySet<string>,
+  select?: (entries: readonly RoadEntry[], dataStart: number) => ReadonlySet<string>,
+  signal?: AbortSignal,
+  directory?: (entries: RoadEntry[], header: Uint8Array) => Promise<void> | void,
+): AsyncGenerator<{ entry: RoadEntry; bytes: Uint8Array }> {
+  const reader = roadReader(body, signal);
+  try {
+    const { entries, header, dataStart } = await reader.readHeader();
     if (directory) await directory(entries, header);
-    const selected = select?.(entries, 4 + length);
+    const selected = select?.(entries, dataStart);
     let remaining = selected?.size;
     if (remaining === 0) return;
     for (const entry of entries) {
-      const frame = await take(entry[4]);
+      const frame = await reader.take(entry[4]);
       if (selected && !selected.has(entry[0])) continue;
       if (!completed.has(entry[0])) yield { entry, bytes: frame };
       if (remaining !== undefined && --remaining === 0) return;
     }
-    if (await refill()) throw new Error("Trailing road data");
+    if (await reader.refill()) throw new Error("Trailing road data");
   } finally {
-    signal?.removeEventListener("abort", cancel);
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
+    await reader.close();
   }
 }
 
