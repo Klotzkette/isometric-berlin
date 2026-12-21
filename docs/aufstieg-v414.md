@@ -70,3 +70,34 @@ Die Kennung bezeichnet Bereich, X des Zielpunkts und die Höhe des ungezoomten K
 | far_-8400_650 | 7 → 7 | 265 → 267 | 7 → 7 | 632240 → 632240 | 1739534 → 1739534 |
 | far_8200_1250 | 11 → 11 | 275 → 259 | 13 → 12 | 358941 → 334088 | 1106660 → 1106660 |
 | far_8200_650 | 7 → 7 | 207 → 161 | 9 → 8 | 256960 → 232107 | 575118 → 575118 |
+
+## 5 · Gegenprobe mit umgekehrter Reihenfolge
+
+In der [Wiederholung](https://github.com/Klotzkette/isometric-berlin/actions/runs/50771017026) wurden alle 36 Paare jeweils in der anderen Reihenfolge gemessen. Die beiden Läufe bestätigen exakt die gleichen Paketfolgen für jede Variante und dieselben Zielwerte für 75 und 90 Prozent. Die Tabelle gewichtet die beiden Läufe gleich. Pro Zelle stehen die Summen über zwölf Ansichten, gemittelt über die zwei Durchläufe. Das Verhältnis der gesamten Datenmenge zur gesamten Zeit beschreibt nur den Durchsatz des simulierten Abrufs.
+
+| Bereich | Zeit erste Reihe | Zeit umgekehrt | Zeit gemittelt | Zeitersparnis | Abrufe | Übertragen in MB | MB/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Nah | 25,17 → 24,61 s | 24,55 → 24,83 s | 24,86 → 24,72 s | 0,6 % | 445,5 → 446 | 79,23 → 79,31 | 3,19 → 3,21 |
+| Mittel | 37,64 → 33,78 s | 37,72 → 33,18 s | 37,68 → 33,48 s | 11,1 % | 692,5 → 529 | 129,24 → 117,40 | 3,43 → 3,51 |
+| Fern | 49,05 → 43,33 s | 48,68 → 46,73 s | 48,86 → 45,03 s | 7,8 % | 805,5 → 596 | 179,68 → 162,58 | 3,68 → 3,61 |
+
+Der Ferngewinn besteht auch in umgekehrter Reihenfolge (+4,0 % Zeitersparnis). Die vier tatsächlich neu geordneten Fernansichten erreichen die Messmarke in beiden Läufen früher. Bei den übrigen acht ändert sich die nötige Anzahl der Pakete nicht. Für die schnellere Fernabdeckung war vor allem die vermiedene Übertragung vor der Messmarke entscheidend. Einen durchgängig höheren Byte-Durchsatz zeigen die Daten nicht.
+
+**Ausreißer in Potsdam.** In der umgekehrten Reihe wartete der Kandidat beim ersten Paket von `far_-21559_650` 3.444,53 ms, die Basis 68,13 ms. Die Planung dauerte 13,17 bzw. 22,06 ms. Identische sechs veröffentlichte Pakete, acht Abrufe und 230.474 Byte in gleicher Reihenfolge bis zur Messmarke. Die erste Reihe dauerte insgesamt 314,90 bzw. 330,11 ms. Die Ursache des einmaligen Stillstands lässt sich ohne genauere Ablaufspur nicht bestimmen. Der Wert geht vollständig in die Tabelle ein. Der Median der ersten Fernkachel liegt bei 61,89 → 62,70 ms. Ein besserer Kaltstart ist nicht nachgewiesen.
+
+### Fernansichten, beide Reihenfolgen
+
+| Ziel und Kamerahöhe | Erste Reihe in ms | Umgekehrt in ms | Zeitdifferenz gemittelt in ms |
+|---|---:|---:|---:|
+| far_2140_1250 | 17166 → 16177 | 17163 → 16507 | -823 |
+| far_2140_650 | 23482 → 22071 | 23092 → 21647 | -1428 |
+| far_-21559_1250 | 306 → 307 | 312 → 319 | +4 |
+| far_-21559_650 | 330 → 315 | 329 → 3706 | +1681 |
+| far_5810_1250 | 3024 → 1692 | 3089 → 1706 | -1358 |
+| far_5810_650 | 3227 → 1306 | 3225 → 1330 | -1908 |
+| far_14900_1250 | 255 → 211 | 198 → 256 | +7 |
+| far_14900_650 | 162 → 212 | 209 → 161 | +1 |
+| far_-8400_1250 | 351 → 354 | 353 → 346 | -2 |
+| far_-8400_650 | 265 → 267 | 276 → 276 | +1 |
+| far_8200_1250 | 275 → 259 | 268 → 264 | -10 |
+| far_8200_650 | 207 → 161 | 159 → 213 | +4 |

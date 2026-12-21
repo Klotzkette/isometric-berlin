@@ -6,6 +6,7 @@
 - Refine the [Fernsehturm pavilions, Neptunbrunnen plaza and Gendarmenmarkt](docs/mitte-v414.md). Correct the mirrored entrance sign and model the missing [west wing and atrium of Europa-Center](docs/europa-v414.md).
 - Add [red kangaroos, yellow-footed rock-wallabies and an anteater](docs/zoos-v414.md) on their existing habitat tiles. Refine both chimpanzees and the climbing frame.
 - Load [Großer Tiergarten bank, verge, garden and sculpture detail](docs/tiergarten-v414.md) after the drawn park has arrived.
+- [Keep the public release at 1.0.292](docs/performance-v414.md). The loader reached its target with fewer requests, but full-viewer startup and movement varied across platforms and test orders.
 
 ## 1.0.293 · Test build C
 

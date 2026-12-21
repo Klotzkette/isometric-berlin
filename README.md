@@ -8,6 +8,10 @@ Beim Aufsteigen rücken sichtbare Bodenflächen in der Ferne in der Warteschlang
 
 When the camera rises, the queue gives earlier slots to visible ground in the distance. Resolution and viewing distance stay unchanged. The separate test build also adds details around the TV tower, both Gendarmenmarkt domes, the western wing of Europa-Center, both zoos and the Großer Tiergarten.
 
+**Öffentlich bleibt 1.0.292.** Im isolierten Ladetest erreichten zwölf hohe Kameras 75 % Fernabdeckung mit 7,8 % weniger Zeit und 9,5 % weniger Daten. Beim vollständigen Viewer schwankten Startzeit, Bildzeit und der Aufbau in den ersten Sekunden. [Messwerte und Freigabeentscheidung](docs/performance-v414.md)
+
+**The public viewer remains at 1.0.292.** Across twelve aerial views, the isolated loader reached 75% distant coverage in 7.8% less time with 9.5% less data. In the full viewer, startup, frame time and early coverage varied between runs. [Results and release decision](docs/performance-v414.md)
+
 **Prüfstand 1.0.293 C / Test build 1.0.293 C** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Straßen / Distance and roads](docs/roads-v413.md) · [Browservergleich / Browser comparison](docs/browser-order-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
 
 **Die öffentliche Fassung bleibt bei 1.0.292.** Nach zwei Tab-Abstürzen im [ersten Versuch](docs/performance-v413.md) liefen alle vier Desktop-WebKit-Fahrten mit der geänderten Übergabe der Straßenpakete durch. In Edge sank die Bildzeit in der Ferne um 8,6 %. Unter Desktop-WebKit dauerten Kaltstart und Bewegung in mittlerer Entfernung länger. [Messwerte und Entscheidung](docs/roads-v413.md#entscheidung) · [Testfassung C herunterladen, 762 MB](https://github.com/Klotzkette/isometric-berlin/archive/1b51cb75d44682a361a3b3d6ba05361c360f3570.zip)
