@@ -29,13 +29,13 @@ function kangaroo(rock: boolean, scale: number) {
   for (const s of [-1, 1]) {
     add('head', coat, .245, 1.521, s * .081, .097, .226, .078);
     add('ear', 0x6a483d, .291, 1.53, s * .082, .015, .139, .051);
-    add('ear', ink, .228, 1.647, s * .085, .062, .056, .055);
+    add('ear', ink, .231, 1.647, s * .085, .062, .056, .055);
     add('head', cream, .409, 1.317, s * .105, .158, .042, .027);
     add('head', ink, .427, 1.371, s * .106, .052, .05, .035);
     add('body', coat, -.105, .493, s * .196, .435, .515, .21);
     add('hock', limbs, -.133, .256, s * .215, .137, .4, .115);
     add('foot', limbs, .006, .054, s * .215, .411, .108, .131);
-    add('foot', ink, .229, .039, s * .215, .089, .078, .121);
+    add('foot', ink, .229, .044, s * .215, .089, .078, .121);
     add('paw', limbs, .231, .855, s * .18, .109, .293, .087);
     add('paw', limbs, .323, .737, s * .181, .223, .091, .084);
     add('paw', ink, .427, .693, s * .179, .076, .114, .076);
@@ -63,8 +63,10 @@ function anteater() {
   for (let i = 0; i < 6; i++) {
     const size = .208 - .027 * i;
     add('head', coat, .566 + i * .078, .561 - i * .059, 0, .152, size, size);
+    // Break the equal-width middle pair so the two plume shades do
+    // not fight for the same side face at a grazing camera angle.
     add('tail', i % 2 ? 0x534c42 : 0x474037, -.56 - i * .135, .553 - i * .056, 0,
-      .201, .364 + .047 * Math.min(i, 5 - i), .202 + .034 * Math.min(i, 5 - i));
+      .201, .364 + .047 * Math.min(i, 5 - i), .202 + .034 * Math.min(i, 5 - i) - .004 * i);
   }
   add('nose', ink, 1.045, .231, 0, .073, .075, .074);
   for (const s of [-1, 1]) {
@@ -76,7 +78,7 @@ function anteater() {
       add('bib', cream, -.18 + i * .119, .761 - i * .055, s * .189, .157, .092, .042);
       add('bib', ink, -.18 + i * .119, .702 - i * .069, s * .191, .162, .086 + .024 * i, .053);
     }
-    add(front, cream, .282, .215, s * .136, .158, .43, .133);
+    add(front, cream, .282, .236, s * .136, .158, .388, .133);
     add(front, ink, .29, .164, s * .201, .096, .09, .038);
     add(front, 0x50443a, .324, .055, s * .134, .198, .11, .143);
     add(back, 0x534b40, -.405, .256, s * .148, .191, .499, .151);

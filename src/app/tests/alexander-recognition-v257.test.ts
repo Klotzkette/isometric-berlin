@@ -41,3 +41,18 @@ test("CUBIX, residential slab and retail podium remain distinct retained owners"
   // No new ground, navigation solid, complete mass, source cap or roof replacement.
   expect(a.boxes.every(r => Math.min(r[3], r[5]) < .8)).toBe(true);
 });
+
+test("station-facing Fernsehturm lettering reads left to right in both modes", () => {
+  // For an observer on the station side, screen right is up × outward.
+  const right = ([x, , z]: number[]) => -.1174 * x - .9931 * z;
+  for (const native of [false, true]) {
+    const { boxes, lines } = rows(native);
+    const strokes = native ? boxes.filter(r => r[6] === 0x475653) : lines.filter(r => r[7] === 0x475653);
+    expect(strokes.length).toBeGreaterThan(32);
+    expect(right(strokes.at(-1)!) - right(strokes[0])).toBeGreaterThan(4);
+    // Keep lettering directly on the shared entrance plane beneath the canopy.
+    for (const [x, , z] of strokes) {
+      expect((x - 2625.527) * .9931 - (z + 176.3595) * .1174).toBeCloseTo(.49, 2);
+    }
+  }
+});

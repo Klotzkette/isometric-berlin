@@ -150,8 +150,12 @@ function televisionEntrance(b: Parts) {
   const f: Face = { a: [ring[0][0], ring[0][2]], b: [ring[1][0], ring[1][2]], normal: [.9931, -.1174], bottom: 5.2, top: 17.317 };
   // Operator confirms the entrance opposite Alexanderplatz station. Keep doors
   // and the broad existing stair route open; lettering sits in the upper fascia.
-  facade(b, f, length(f) / 2, 16.65, length(f) - .35, .82, 0xcbd0c5, .35);
-  label(b, f, "BERLINER FERNSEHTURM", length(f) / 2, 16.39, .49, 0x475653, .49);
+  // Both pavilion modes share the same glazing plane. Cancel the generic
+  // native wall clearance so the fascia stays behind the folded canopy.
+  const clearance = b.minecraft ? 1.1 : 0;
+  facade(b, f, length(f) / 2, 16.65, length(f) - .35, .82, 0xcbd0c5, .35 - clearance);
+  // The station-facing source ring runs south. Viewed from outside, right is north.
+  label(b, { ...f, a: f.b, b: f.a }, "BERLINER FERNSEHTURM", length(f) / 2, 16.39, .49, 0x475653, .49 - clearance);
 }
 
 /** Fine facade joints from the external architect/WBM photographs, v341.

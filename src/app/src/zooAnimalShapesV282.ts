@@ -421,7 +421,7 @@ export function zooAnimalShapeV282(species: ZooAnimalSpeciesV282,
         box('head', 0x593e37, .249, 1.135, side * .25, .075, .096, .022);
         const arm = side < 0 ? 'leg-front-right' : 'leg-front-left';
         const leg = side < 0 ? 'leg-back-right' : 'leg-back-left';
-        box(arm, coat, .277, .572, side * .291, .196, 1.016, .194);
+        box(arm, coat, .281, .572, side * .291, .196, 1.016, .194);
         box(arm, 0x403832, .323, .414, side * .288, .177, .357, .168);
         box(arm, 0x60504a, .342, .069, side * .289, .235, .138, .159);
         box(leg, coat, -.245, .44, side * .164, .269, .482, .234);
