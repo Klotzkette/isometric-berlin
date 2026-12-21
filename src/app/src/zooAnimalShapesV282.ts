@@ -402,11 +402,39 @@ export function zooAnimalShapeV282(species: ZooAnimalSpeciesV282,
         -.4 - i * .083, .48 + i * .11, 0, .18, .18, .14);
       break;
     }
-    case 'gorilla': case 'orangutan': case 'chimpanzee': {
+    case 'chimpanzee': {
+      // Pan troglodytes in knuckle-supported gait. Leave shoulder overlap
+      // for both extremes of the v282 articulated front limbs.
+      const coat = 0x302d2b, skin = 0x89695a;
+      box('body', coat, -.135, .66, 0, .54, .58, .42);
+      box('body', 0x373432, .12, .86, 0, .51, .54, .54);
+      box('body', 0x574b46, .344, .82, 0, .11, .38, .32);
+      box('head', coat, .275, 1.16, 0, .44, .44, .41);
+      box('head', 0x674e46, .461, 1.154, 0, .118, .269, .315);
+      box('head', 0x443938, .506, 1.245, 0, .084, .054, .324);
+      eyes(.523, 1.188, .082, .041);
+      box('head', skin, .526, 1.06, 0, .208, .162, .228);
+      box('head', 0x372827, .621, 1.038, 0, .025, .017, .154);
+      box('head', 0x453531, .577, 1.146, 0, .066, .053, .109);
+      for (const side of [-1, 1]) {
+        box('head', skin, .24, 1.14, side * .219, .129, .165, .06);
+        box('head', 0x593e37, .249, 1.135, side * .25, .075, .096, .022);
+        const arm = side < 0 ? 'leg-front-right' : 'leg-front-left';
+        const leg = side < 0 ? 'leg-back-right' : 'leg-back-left';
+        box(arm, coat, .277, .572, side * .291, .196, 1.016, .194);
+        box(arm, 0x403832, .323, .414, side * .288, .177, .357, .168);
+        box(arm, 0x60504a, .342, .069, side * .289, .235, .138, .159);
+        box(leg, coat, -.245, .44, side * .164, .269, .482, .234);
+        box(leg, 0x37302d, -.327, .22, side * .169, .203, .364, .172);
+        box(leg, 0x65514a, -.246, .061, side * .172, .337, .122, .172);
+      }
+      break;
+    }
+    case 'gorilla': case 'orangutan': {
       const gorilla = species === 'gorilla', orangutan = species === 'orangutan';
-      const color = orangutan ? 0x9b6039 : gorilla ? 0x444c49 : 0x504e43;
+      const color = orangutan ? 0x9b6039 : 0x444c49;
       const skin = orangutan ? 0x8c7761 : 0x8b8170;
-      const width = gorilla ? .88 : orangutan ? .75 : .55;
+      const width = gorilla ? .88 : .75;
       const bodyY = gorilla ? .89 : .96, bodyH = gorilla ? .95 : .88;
       box('body', color, 0, bodyY, 0, gorilla ? .75 : .55, bodyH, width);
       if (gorilla) box('body', 0x858982, -.38, bodyY + .07, 0, .05, .61, .67);

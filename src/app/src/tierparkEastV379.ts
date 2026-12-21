@@ -1,3 +1,4 @@
+import { attachZooHabitatsV414 } from "./zooHabitatsV414";
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial } from "three";
 import { attachWorldSpaceDetail } from "./attachWorldSpaceDetail";
 import { decodeBase64Bytes } from "./decodeBase64Bytes";
@@ -36,6 +37,7 @@ export async function attachTierparkEastV379(entry: SurroundingChunkGeometry, id
   }
   entry.root.userData.tierparkEastLandscapeV379 = true;
   if (!packet) return;
+  attachZooHabitatsV414(entry, id, native);
   for (const part of packet.parts) {
     const geometry = new BufferGeometry();
     const position = new Uint16Array(decodeBase64Bytes(part.positions).buffer);

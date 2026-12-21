@@ -1,3 +1,4 @@
+import { createEuropaWestV414 } from "./EuropaWestV414";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import { GendarmenmarktFacadeBuilder } from "./GendarmenmarktFacadeBuilder";
 import { attachWorldSpaceDetail } from "./attachWorldSpaceDetail";
@@ -230,6 +231,7 @@ export async function attachWittenbergQuartierV383(entry:SurroundingChunkGeometr
   part.userData={nativeMinecraft:native,keepInMinecraft:native,surveyedTreeCount:data.trees.length};
   part.add(createSurveySurfaceV380(data,"Vermessene Gehwege und Bordsteine · "+tile));
   addSurveyTreesV380(part,data.trees,native);
+  if(tile==="-5_3") part.add(createEuropaWestV414(native));
   if(station) part.add(createSurveySurfaceV380(station,"Bahnhof Wittenbergplatz · Vorplätze, Oberlichter und Portale"),
     createFountain(true,native),createFountain(false,native));
   attachWorldSpaceDetail(entry,part);

@@ -1,3 +1,4 @@
+import { attachZooHabitatsV414 } from "./zooHabitatsV414";
 import {Box3, Sphere, Vector3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial} from "three";
 import type {SurroundingChunkGeometry} from "./SurroundingCityGeometry";
 import {attachWorldSpaceDetail} from "./attachWorldSpaceDetail";
@@ -43,6 +44,7 @@ export async function attachZooWestV379(entry: SurroundingChunkGeometry, id: str
   group.position.set(packet.origin[0],0,packet.origin[1]);
   for (const [layer,source] of Object.entries(packet.meshes)) group.add(buildSurface(layer, source, native));
   attachWorldSpaceDetail(entry, group);
+  attachZooHabitatsV414(entry, id, native);
   const [ox,,oz] = entry.origin;
   for (const polygon of packet.water) {
     const [ring,...holes]=polygon.map(r=>r.map(([x,z])=>[x-ox,z-oz]));

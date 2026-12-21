@@ -197,3 +197,5 @@ export function createGendarmenSecondRowV344(world: Group, native = false): Grou
   };
   return freezeStaticSceneTransforms(root);
 }
+
+export { createMitteDetailsV414 } from "./MitteDetailsV414";

@@ -4,7 +4,7 @@ import {
   MeshStandardMaterial, Sphere, Vector3, type Camera, type Object3D,
 } from 'three';
 import placements from './data/zooAnimalsV282.json';
-import { zooAnimalChamferedBoxV282, zooAnimalShapeV282, type ZooAnimalSpeciesV282 } from './zooAnimalShapesV282';
+import { zooAnimalChamferedBoxV282, zooAnimalShapeV282, type ZooAnimalBoxV282, type ZooAnimalSpeciesV282 } from './zooAnimalShapesV282';
 import {
   advanceZooAnimalClockV282, createZooAnimalClockV282, prepareZooAnimalRouteV282,
   sampleZooAnimalPoseV282, type ZooAnimalClockV282, type ZooAnimalPoseV282,
@@ -20,6 +20,9 @@ export type RetainedZooAnimalV282 = {
   heading?: number;
 };
 type Route = { id: string; siteId: string; routeXZ: number[][]; groundY: number; speed: number; phase: number };
+// A lazy habitat tile can provide its own actors instead of replaying the
+// site-wide roster. Both paths use the same clocks, culling and disposal.
+export type ZooHabitatActorV282 = Route & { shape: readonly ZooAnimalBoxV282[] };
 type Placement = Route & { species: ZooAnimalSpeciesV282; variant?: string; habitatId: string };
 type Data = { animals: Placement[]; retainedRoutes?: Route[] };
 const data = placements as Data;
@@ -57,6 +60,7 @@ function gaitFor(part: string): number {
 export function createZooAnimalsV282(
   siteId: 'zoo' | 'tierpark', native: boolean,
   retained: readonly RetainedZooAnimalV282[] = [], tileId?: string,
+  roster: readonly (Placement | ZooHabitatActorV282)[] = data.animals,
 ): Group {
   const root = new Group();
   root.name = (native ? 'Minecraft' : 'Drawn') + ' moving zoo animals v282 ' + siteId;
@@ -112,11 +116,12 @@ export function createZooAnimalsV282(
     for (const surface of old.surfaces) for (const tri of surface.triangles) triangle(actor, surface.color, tri, old.linearColors);
     actor.end = positions.length / 3;
   }
-  for (const item of data.animals) {
+  for (const item of roster) {
     if (item.siteId !== siteId || !belongs(item.routeXZ[0][0], item.routeXZ[0][1], tileId)) continue;
     const anchor: [number, number, number] = [item.routeXZ[0][0], item.groundY, item.routeXZ[0][1]];
     const actor = actorFor(item.id, anchor, item);
-    const shape = zooAnimalShapeV282(item.species, item.variant), jointTops = new Map<string, number>();
+    const shape = 'shape' in item ? item.shape : zooAnimalShapeV282(item.species, item.variant);
+    const jointTops = new Map<string, number>();
     for (const part of shape) if (gaitFor(part.part))
       jointTops.set(part.part, Math.max(jointTops.get(part.part) ?? 0, part.y + part.h / 2));
     for (const part of shape) {

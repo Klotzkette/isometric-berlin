@@ -93,6 +93,9 @@ export function createTiergartenTreeArrivalV379(
   let fill: Block[] | undefined;
   let fetchStarted = false;
   let retryAfter = 0;
+  let landscape: ReturnType<typeof import("./TiergartenLandscapeV414").createTiergartenLandscapeV414> | undefined;
+  let landscapePending = false;
+  let landscapeRetry = 0;
   let leafCrown: BufferGeometry | undefined, cone: ConeGeometry | undefined;
   let stem: CylinderGeometry | undefined, box: BoxGeometry | undefined;
   const foliage = new MeshLambertMaterial({ flatShading: true });
@@ -325,6 +328,28 @@ export function createTiergartenTreeArrivalV379(
     const distance = eye.distanceTo(target);
     const dx = Math.max(-2720 - target.x, target.x - 380, 0),
       dz = Math.max(-130 - target.z, target.z - 1040, 0);
+    // The small landscape layer follows the full park, independently of the
+    // arrival crowns. It must not compete with initial terrain or distant data.
+    const gap2 = dx * dx + dz * dz;
+    const near = gap2 < (distance + 450) ** 2;
+    const eligible = !state.hidden && !state.native && state.drawnComplete;
+    if (landscape) {
+      if (gap2 > (distance + 1150) ** 2 || (state.native && state.nativeComplete)) {
+        landscape.dispose();
+        landscape = undefined;
+        changed = true;
+      } else {
+        changed = landscape.update(target, eligible, state.snow) || changed;
+      }
+    } else if (eligible && near && !landscapePending && now >= landscapeRetry) {
+      landscapePending = true;
+      void import("./TiergartenLandscapeV414")
+        .then(({ createTiergartenLandscapeV414 }) => {
+          if (!disposed) landscape = createTiergartenLandscapeV414(scene);
+        })
+        .catch(() => { landscapeRetry = performance.now() + 5000; })
+        .finally(() => { landscapePending = false; });
+    }
     const show =
       !complete && !state.hidden && dx * dx + dz * dz < (distance + 750) ** 2;
     if (root.visible !== show) {
@@ -422,6 +447,8 @@ export function createTiergartenTreeArrivalV379(
     update,
     dispose() {
       disposed = true;
+      landscape?.dispose();
+      landscape = undefined;
       drop(0);
       drop(1);
       root.removeFromParent();

@@ -1307,7 +1307,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
             tile => tile.id.startsWith("horizon409-") ? 3 : tile.id.startsWith("orbit409-") ? 40 :
               bankExteriors.has(tile) ? 24 : exteriorDescriptorsV360.has(tile) ? 7 : 410,
             tile => siteExteriors.has(tile),
-            baseViewTile);
+            baseViewTile, options.berlinDetailsV378 === true);
           refresh();
         }
         return;

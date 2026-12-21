@@ -20,6 +20,9 @@ function distanceToBox(box: Box3, x: number, z: number): number {
 // Several district packets can have identical bounds but contain different
 // parcels. Their independently baked footprint masks distinguish those cases.
 function createGroundCoverageOrder() {
+  const distant = new Uint16Array(owners.length + horizonRows.length);
+  const candidates: number[] = [];
+  const weights: number[] = [];
   const rows = atob(coverage);
   const horizon = atob(horizonMask);
   const slots = new Map<string, number>();
@@ -46,7 +49,8 @@ function createGroundCoverageOrder() {
   const hits = new Uint16Array(tiles.length+horizonRows.length);
   const priority = new Uint32Array(6), scores = new Uint16Array(6);
   const worldFromClip = new Matrix4(), point = new Vector3();
-  return (camera: Camera, ordered: Tile[], shallow: boolean, wide: boolean, extend: boolean) => {
+  return (camera: Camera, ordered: Tile[], shallow: boolean, wide: boolean, extend: boolean, aerial?: Point) => {
+    if (aerial) distant.fill(0);
     hits.fill(0);
     worldFromClip.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     const m = worldFromClip.elements;
@@ -65,13 +69,17 @@ function createGroundCoverageOrder() {
       const depth = depthX * x + depthY * y + depthOrigin;
       if (!(depth >= -1 && depth <= 1)) continue;
       point.set(x, y, depth).applyMatrix4(worldFromClip);
+      const farGround = aerial && (point.x - aerial.x) ** 2 + (point.z - aerial.z) ** 2 >= 1_000_000;
       const west = Math.floor(point.x / 512) * 512, north = Math.floor(point.z / 512) * 512;
       const cell = columns.get(west)?.get(north);
       if (cell) {
         const mask = 1 << Math.floor((point.x - west) / 64);
         const maskRow = Math.floor((point.z - north) / 64);
         for (const owner of cell) {
-          if (rows.charCodeAt(owner * 8 + maskRow) & mask) hits[owner]++;
+          if (rows.charCodeAt(owner * 8 + maskRow) & mask) {
+            hits[owner]++;
+            if (farGround) distant[owner]++;
+          }
         }
       }
       if (!extend) continue;
@@ -79,7 +87,10 @@ function createGroundCoverageOrder() {
       const region = regions.get(rx)?.get(rz);
       if (region !== undefined) {
         const u = Math.floor((point.x-rx)/256), v = Math.floor((point.z-rz)/256);
-        if (horizon.charCodeAt(region*32+v*2+(u>>3)) & (1<<(u&7))) hits[tiles.length+region]++;
+        if (horizon.charCodeAt(region*32+v*2+(u>>3)) & (1<<(u&7))) {
+          hits[tiles.length+region]++;
+          if (farGround) distant[tiles.length+region]++;
+        }
       }
     }
     // Keep the first eight requests and the established two shallow-view
@@ -130,6 +141,34 @@ function createGroundCoverageOrder() {
       for (let j=i+1; j<count; j++) if (priority[j]>=position && priority[j]<best) priority[j]++;
       position+=2;
     }
+    if (!aerial) return;
+    // The existing 21 foreground and first-coverage slots are fixed. On
+    // ascent, interleave a bounded continuation of actual district surfaces
+    // beyond 1 km. Only move owners forward and never promote companions.
+    // Compact the eligible indices once. Looking up every tile for every
+    // slot is expensive in high views with thousands of admitted tiles.
+    let countFar = 0;
+    for (let i = 22; i < ordered.length; i++) {
+      const owner = slots.get(ordered[i].id);
+      if (owner === undefined || distant[owner] < 2) continue;
+      candidates[countFar] = i;
+      weights[countFar++] = distant[owner];
+    }
+    for (let i = 0, position = 22; i < 24 && position < ordered.length; i++, position += 2) {
+      let winner = -1;
+      for (let j = 0; j < countFar; j++) {
+        if (candidates[j] >= position && (winner < 0 || weights[j] > weights[winner])) winner = j;
+      }
+      if (winner < 0) break;
+      const best = candidates[winner];
+      const tile = ordered[best];
+      ordered.copyWithin(position + 1, position, best);
+      ordered[position] = tile;
+      candidates[winner] = position;
+      for (let j = 0; j < countFar; j++) {
+        if (j !== winner && candidates[j] >= position && candidates[j] < best) candidates[j]++;
+      }
+    }
   };
 }
 
@@ -138,6 +177,7 @@ function createGroundCoverageOrder() {
 export function createSurroundingViewPlanV379(
   tiles: readonly Tile[], ceiling: (tile: Tile) => number, local: (tile: Tile) => boolean,
   base: (tile: Tile) => boolean,
+  aerialCoverage = false,
 ) {
   // The descriptor already owns the exact horizontal limits. Reuse one
   // intersection box instead of retaining three Three objects per tile.
@@ -244,7 +284,8 @@ export function createSurroundingViewPlanV379(
     const extend = range >= 128;
     if (detailPhase && (shallow || extend) && ordered.length > (shallow ? 8 : 10)) {
       orderGround ??= createGroundCoverageOrder();
-      orderGround(camera, ordered, shallow, wide, extend);
+      orderGround(camera, ordered, shallow, wide, extend,
+        aerialCoverage && wide && position.y >= 300 ? focus : undefined);
     }
     return ordered;
   };

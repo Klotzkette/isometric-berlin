@@ -1,0 +1,57 @@
+{
+  "additions": {
+    "src/app/scripts/bake-tiergarten-landscape-v414.ts": "6c85e8194df18da839052a544fe96e6f2473e87942580a4e8730451383947242",
+    "src/app/src/EuropaWestV414.ts": "91b28339572594953b5f55a455955d2257beab8e4337039355b9d2a0021a6631",
+    "src/app/src/MitteDetailsV414.ts": "1df7b51998b8f01ab9f26154aeb2b3bea494ce2219c1f62f4c14e03c9eb909e7",
+    "src/app/src/TiergartenLandscapeV414.ts": "3eaed47d266f35f753815e666db5d75fdb0b627d2955b37398196c83048eb2b5",
+    "src/app/src/data/mitteDetailsV414.json": "e02e48a88620441caf6549754499ac9c9031e5148b630cc8df46808064cf309f",
+    "src/app/src/data/tiergartenLandscapeV414.json": "b03a3ad7cae6c751b56a115aeb72285c459bab97c8db87aeca28144966353eca",
+    "src/app/src/zooHabitatsV414.ts": "383c290004ba091af8276881f51e727236499be806db6d70c6201bd893dc4388"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "5d29250ef583f7c619b4e0dfec8500d4e5505649d968f1201560ef478330cba2",
+      "before": "49470b5aae6488f0695b6185bdbbbdb39d9101c7c6afb59b0e44dc8d72312173"
+    },
+    "src/app/src/GendarmenSecondRowV344.ts": {
+      "after": "edb027ca767d00d7c1fa2f241d22305d731eae2208eb1a0cd9dade0924eb8c6b",
+      "before": "6dfb24e7c8a5e6583ed03897e9deed983123ae543a75cbf5fd2dfa1f1ed1ccd8"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "0bad42b54df5323a76a3425898d3eadd56ba0820c2c114ecee3b21c7408389ad",
+      "before": "976c0eab891ad06ae172bb2a11b0202baf341e71ae0ea0bb2c15fb8755a2c949"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "f9f63c5106db50a22c877bce4f8cbadbe17b732bf6b349f352a3ce12e4ed7bae",
+      "before": "291adfaec2192458966fb9b2c64456e6df9b25f76ddd9e4dfba56b1afacd1395"
+    },
+    "src/app/src/TiergartenTreeArrivalV379.ts": {
+      "after": "39fc6ac17f86847df6e54247ef454a5363271ea37127bd9ca5a54110fef0079b",
+      "before": "06e06d7cfc757d45af1ee68aab114208e80081410c96f3c807078dceb3dba7ad"
+    },
+    "src/app/src/WittenbergQuartierV383.ts": {
+      "after": "7a39f6e34316dfc705ff89740c234321b5055fc8576a349cc48f68730d42e8af",
+      "before": "8c77da473b63a2ca41377a46ea58a5381332d0a41493caf84bddd3df82fef3df"
+    },
+    "src/app/src/ZooAnimalsV282.ts": {
+      "after": "0315b7bfe105eafa504ef53b9b018069308ca34ddec3e0af7678104dee3af336",
+      "before": "4a054beb8e1c9de1b10d3a52507cc5afb22b43df8c5d0ac8a56280a675d6fe91"
+    },
+    "src/app/src/surroundingViewPlanV379.ts": {
+      "after": "785fc093e58edf78b9df8a981a3b08e6d2d61be23423e881cac020dffd2d8cf9",
+      "before": "f8c5216db8ac36d250fcce27e5281cee9de939e2c0f3be16fb78f6ee4508bb40"
+    },
+    "src/app/src/tierparkEastV379.ts": {
+      "after": "36c3753c07c73b2d0f539e3c5ccff9f097e77c2e762404660093161aaa9e7e42",
+      "before": "ee54323a1dbce15998b766ba69f7e32e67010065a8f12c2ff48d222014abf72a"
+    },
+    "src/app/src/zooAnimalShapesV282.ts": {
+      "after": "56a976951c5697776f0867b29f97a245686e999da96330017f2e5237e4c5ab9c",
+      "before": "b46e9b1d29efdc88eae534f1827aef6ef2b40e70ee3eb10dc6edafc33946f6dd"
+    },
+    "src/app/src/zooWestV379.ts": {
+      "after": "05a92f5e386feeeafe53c6288532adbb63399123760b42555675cb7ef0e5b5ac",
+      "before": "6e6dd8023089c028facac294d0ad3cdf0495d05736658b173e68d075d2c90f7a"
+    }
+  }
+}

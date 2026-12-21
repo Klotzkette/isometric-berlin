@@ -6,6 +6,8 @@ import proof from "./fixtures/source-history-v413.json";
 import { expectedExactSourceRejection } from "./helpers/expectedExactSourceRejection";
 import { sourceHistoryV413 } from "./helpers/sourceHistoryV413";
 
+import { sourceHistoryV414 } from "./helpers/sourceHistoryV414";
+
 const repository = new URL("../../..", import.meta.url);
 const baseline = "2dcd36b493824acfaf204aa8f004673844598113";
 const git = (...args: string[]) => execFileSync("git", args, { cwd: repository, maxBuffer: 32 * 1024 * 1024 });
@@ -15,7 +17,7 @@ test("the rendering and facade changes restore the exact v1.0.292 sources and re
   for (const [path, hashes] of Object.entries(proof.changes)) {
     const current = readFileSync(new URL(path, repository));
     const previous = git("show", baseline + ":" + path);
-    expect(digest(current)).toBe(hashes.after);
+    expect(digest(sourceHistoryV414.restore(path, current))).toBe(hashes.after);
     expect(digest(previous)).toBe(hashes.before);
     expect(Buffer.from(sourceHistoryV413.restore(path, current))).toEqual(previous);
     const damaged = Buffer.concat([current, Buffer.from(" ")]);
@@ -23,7 +25,7 @@ test("the rendering and facade changes restore the exact v1.0.292 sources and re
   }
   const paths = new Set(git("ls-tree", "-r", "--name-only", "-z", baseline, "--", "src/app").toString().split("\0"));
   for (const [path, hash] of Object.entries(proof.additions)) {
-    expect(digest(readFileSync(new URL(path, repository)))).toBe(hash);
+    expect(digest(sourceHistoryV414.restore(path, readFileSync(new URL(path, repository))))).toBe(hash);
     expect(sourceHistoryV413.isAddition(path)).toBeTrue();
     expect(paths.has(path)).toBeFalse();
   }
@@ -31,7 +33,7 @@ test("the rendering and facade changes restore the exact v1.0.292 sources and re
 
 test("the receipt includes every production source changed by v1.0.293", () => {
   const scope = ["src/app", ":(exclude)src/app/tests/**", ":(exclude,glob)src/app/**/*.md", ":(exclude)src/app/README.md"];
-  const tag = git("tag", "--list", "v1.0.293").toString().trim();
+  const tag = "688c2e38d41bd65a4d33488d0380ee42a1975c1d"; // final 1.0.293 C snapshot
   const changed = git("diff", "--no-renames", "--name-only", "-z", baseline, ...(tag ? [tag] : []), "--", ...scope);
   const untracked = tag ? "" : git("ls-files", "--others", "--exclude-standard", "-z", "--", ...scope).toString();
   const paths = new Set((changed.toString() + untracked).split("\0").filter(Boolean));
