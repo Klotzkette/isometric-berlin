@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.295 · Shared public viewer
+
+- Combine the [city models and lossless storage changes](docs/viewer-v415.md) from both test builds in the public viewer and offline packages.
+- Keep the 1.0.292 packet order on touch devices and the measured aerial interleaving on desktop. Both profiles load the same detail inventory. Preserve the existing camera limits, geometry and rendering resolution.
+- Check ordered packet IDs during ascent, reversal and return at both screen shapes. Retain the source receipts for both unpublished test builds.
+
 ## 1.0.294 · Test build D
 
 - [Prioritize distant ground after the initial view](docs/aufstieg-v414.md) while retaining the same admitted packets, detail level and request limits.

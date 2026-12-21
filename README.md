@@ -2,21 +2,13 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**Prüfstand 1.0.294 D / Test build 1.0.294 D** · [Aufstieg und Fernsicht / Aerial streaming](docs/aufstieg-v414.md) · [Fernsehturm und Gendarmenmarkt](docs/mitte-v414.md) · [Europa-Center](docs/europa-v414.md) · [Zoo und Tierpark](docs/zoos-v414.md) · [Großer Tiergarten](docs/tiergarten-v414.md)
+**[Berlin 1.0.295 im Browser öffnen / Open Berlin 1.0.295](https://klotzkette.github.io/isometric-berlin/?v=1.0.295)** · [Viewer und Prüfungen / Viewer checks](docs/viewer-v415.md)
 
-Beim Aufsteigen rücken sichtbare Bodenflächen in der Ferne in der Warteschlange nach vorn. Die Sichtweite und die Auflösung bleiben unverändert. Der separate Prüfstand enthält außerdem neue Details an den Pavillons des Fernsehturms, beiden Domen und dem Westflügel des Europa-Centers sowie in beiden Zoos und im Großen Tiergarten.
+Der Webviewer und die Downloads verwenden denselben Stadtstand. Beim Aufsteigen laden auf dem Desktop mehr sichtbare Bodenflächen in der Ferne früher. Touchgeräte behalten die Ladereihenfolge von 1.0.292. Beide verwenden dieselben Modelle und Sichtweiten wie zuvor, ergänzt um die neuen Details.
 
-When the camera rises, the queue gives earlier slots to visible ground in the distance. Resolution and viewing distance stay unchanged. The separate test build also adds details around the TV tower, both Gendarmenmarkt domes, the western wing of Europa-Center, both zoos and the Großer Tiergarten.
+The web viewer and downloads share one city build. Desktop flights bring visible distant ground forward in the queue. Touch devices keep the 1.0.292 loading order. Both profiles retain the existing models and viewing distances and include the new details.
 
-**Öffentlich bleibt 1.0.292.** Im isolierten Ladetest erreichten zwölf hohe Kameras 75 % Fernabdeckung mit 7,8 % weniger Zeit und 9,5 % weniger Daten. Beim vollständigen Viewer schwankten Startzeit, Bildzeit und der Aufbau in den ersten Sekunden. [Messwerte und Freigabeentscheidung](docs/performance-v414.md)
-
-**The public viewer remains at 1.0.292.** Across twelve aerial views, the isolated loader reached 75% distant coverage in 7.8% less time with 9.5% less data. In the full viewer, startup, frame time and early coverage varied between runs. [Results and release decision](docs/performance-v414.md)
-
-**Prüfstand 1.0.293 C / Test build 1.0.293 C** · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md) · [Fernsicht und Straßen / Distance and roads](docs/roads-v413.md) · [Browservergleich / Browser comparison](docs/browser-order-v413.md) · [Speicher der Stadtteile / District buffers](docs/district-backing-v413.md) · [Wilhelmstraße](docs/wilhelm-v413.md)
-
-**Die öffentliche Fassung bleibt bei 1.0.292.** Nach zwei Tab-Abstürzen im [ersten Versuch](docs/performance-v413.md) liefen alle vier Desktop-WebKit-Fahrten mit der geänderten Übergabe der Straßenpakete durch. In Edge sank die Bildzeit in der Ferne um 8,6 %. Unter Desktop-WebKit dauerten Kaltstart und Bewegung in mittlerer Entfernung länger. [Messwerte und Entscheidung](docs/roads-v413.md#entscheidung) · [Testfassung C herunterladen, 762 MB](https://github.com/Klotzkette/isometric-berlin/archive/1b51cb75d44682a361a3b3d6ba05361c360f3570.zip)
-
-**The public viewer remains at 1.0.292.** After two tab crashes in the [first trial](docs/performance-v413.md), all four desktop WebKit runs finished with revised road streaming. Edge took 8.6% less time per frame in the distant view. Desktop WebKit took longer to start and render at medium distance. [Measurements and limitations](docs/roads-v413.md) · [Download test build C, 762 MB](https://github.com/Klotzkette/isometric-berlin/archive/1b51cb75d44682a361a3b3d6ba05361c360f3570.zip)
+[Fernsehturm und Gendarmenmarkt](docs/mitte-v414.md) · [Europa-Center](docs/europa-v414.md) · [Zoo und Tierpark](docs/zoos-v414.md) · [Großer Tiergarten](docs/tiergarten-v414.md) · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md)
 
 **Neu in 1.0.292 / New in 1.0.292** · [Fernsicht und Messprotokoll / Distance rendering and measurements](docs/performance-v412.md) · [Hotel Adlon](docs/adlon-v412.md) · [US-Botschaft / US Embassy](docs/us-embassy-v412.md) · [Mitte](docs/mitte-walls-v412.md)
 
@@ -181,7 +173,7 @@ Die vollständige gezeichnete Detailstufe steht auch auf Touchgeräten bereit.
 
 ### Herunterladen und lokal starten
 
-Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.292&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
+Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.295&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
 
 Der [ZIP-Download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 enthält den vollständigen statischen Viewer mit seinen Stadtdateien.
@@ -308,7 +300,7 @@ current view. Touch devices retain the full drawn detail.
 
 ### Run locally
 
-For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.292&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
+For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.295&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
 
 The [ZIP download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 contains the complete static viewer and city assets. You need **Python 3**
@@ -377,8 +369,8 @@ uv run python3 scripts/package_static_site.py
 | Veröffentlichung und Pakete / Deployment and packaging | [docs/deployment.md](docs/deployment.md) |
 | Versionsgeschichte / Release history | [CHANGELOG.md](CHANGELOG.md) |
 
-**Local v1.0.292** ·
-[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.292/isometric-berlin-regierungsviertel-local.zip) ·
+**Local v1.0.295** ·
+[Versionsgebundener Download / Versioned download](https://github.com/Klotzkette/isometric-berlin/releases/download/v1.0.295/isometric-berlin-regierungsviertel-local.zip) ·
 [Releases](https://github.com/Klotzkette/isometric-berlin/releases)
 
 ## Quellen, Lizenz und Dank / Sources, license and credits

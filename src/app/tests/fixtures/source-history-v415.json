@@ -1,0 +1,17 @@
+{
+  "additions": {},
+  "changes": {
+    "src/app/package.json": {
+      "after": "14bd28280f4ae6ffd73a4859bcb77bb183508cbcd06250af46c8af3796a3e8f0",
+      "before": "5d29250ef583f7c619b4e0dfec8500d4e5505649d968f1201560ef478330cba2"
+    },
+    "src/app/src/SurroundingCity.ts": {
+      "after": "2ba4ced517c091251778f7e94fa842781bd4be13db5a21618e5f993ae5202419",
+      "before": "0bad42b54df5323a76a3425898d3eadd56ba0820c2c114ecee3b21c7408389ad"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "c8082c65e0d89aba71181fd82a1676f671b1d22fa1eb24232eed62d366df9d3b",
+      "before": "f9f63c5106db50a22c877bce4f8cbadbe17b732bf6b349f352a3ce12e4ed7bae"
+    }
+  }
+}

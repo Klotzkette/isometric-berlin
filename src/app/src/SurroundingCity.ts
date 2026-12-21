@@ -202,6 +202,8 @@ export type SurroundingCityOptions = {
   publicSitesV326?:boolean;
   transportDetailsV334?: boolean;
   berlinDetailsV378?: boolean;
+  /** Reorder admitted ground packets on ascent, independently of model detail. */
+  aerialCoverageV415?: boolean;
   heritageReadyV411?: (owner: HeritageBaseV411) => boolean;
   openingPlaceV378?: {
     x: number; z: number; required: readonly string[]; meshName?: string;
@@ -1307,7 +1309,7 @@ export function createSurroundingCity(options: SurroundingCityOptions): Surround
             tile => tile.id.startsWith("horizon409-") ? 3 : tile.id.startsWith("orbit409-") ? 40 :
               bankExteriors.has(tile) ? 24 : exteriorDescriptorsV360.has(tile) ? 7 : 410,
             tile => siteExteriors.has(tile),
-            baseViewTile, options.berlinDetailsV378 === true);
+            baseViewTile, options.aerialCoverageV415 === true);
           refresh();
         }
         return;

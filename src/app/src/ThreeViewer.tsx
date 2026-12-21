@@ -2368,6 +2368,8 @@ function startSurroundingCity(runtime: Runtime, reason: "ready" | "opening" | "c
     steelRailBridgesV369: true,
     waterwayBanksV370: true,
     berlinDetailsV378: true,
+    // Keep the public mobile queue during motion and after a jump.
+    aerialCoverageV415: !runtime.coarsePointer,
     heritageReadyV411: owner => heritageReadyV411(runtime, owner),
     openingPlaceV378: opening ? {
       x: opening.x, z: opening.z, required: opening.required, meshName: opening.meshName,
