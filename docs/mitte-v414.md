@@ -17,6 +17,31 @@ height limits. The overhead link and internal joints are excluded. The
 subdivisions and colours are artistic choices. The existing official LoD2
 sheets, silhouette, maps, collision rules and tour are unchanged.
 
+### Reading the pavilion sign from the station
+
+The station-facing edge of the source ring runs south. Looking at the building
+from the station, the lettering must advance north. Reversing the endpoints for
+the label alone fixes the mirrored lettering without reversing the normal.
+Both families use the same entrance glass. Removing the extra native 1.1 m
+setback for the fascia and lettering keeps them behind the folded canopy.
+
+The test-only receipt in `tests/fixtures/alexander-entrance-v414.json.gz`
+stores the 96 original drawn strokes and 248 native blocks (including the
+fascia) from 688c2e38, and the previous 32-bit instance transform words for
+those parts only. It also pins the corrected batches. The test hashes the
+whole 1.0.294 Alexanderplatz scene before projecting the older view. It takes
+out exactly 4,526 drawn or 12,784 native v341 instances in a clone for the
+v281 test and checks the original cinema additions and the old budgets.
+
+The pre-v341 comparison retains all four historical reference values. The
+unmodified v1.0.220 constructors and their inputs were independently replayed
+on Linux x64, Bun 1.3.10. Their four output streams match the corresponding
+prefixes from 688c2e38 exactly there. The Linux x64 check uses those additional
+exact hashes. For the same published source the JavaScript math libraries
+in Bun and Node 24 produce slightly different doubles in hypot and atan2
+before the scene is packed into Float32 buffers. There is no tolerance on
+the matched renderer output.
+
 ## Neptunbrunnen approach
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright),

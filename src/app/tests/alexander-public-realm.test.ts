@@ -1,3 +1,4 @@
+import { realmAtV281 } from "./helpers/alexanderEntranceV414";
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { BufferGeometry, Group, InstancedMesh, Mesh, Raycaster, Vector3 } from "three";
@@ -27,9 +28,10 @@ test("full mobile and desktop static detail remains identical with additive boun
   // v260 appended Kino International/Cafe Moskau to these existing batches.
   // Exact frozen tails and the complete pre-v260 prefix replay account for that
   // published addition; keep every earlier v257 baseline and ceiling unchanged.
-  const d260=verifyAlexanderRealmRetentionV281(drawn,false),n260=verifyAlexanderRealmRetentionV281(native,true);
-  expect(a.bytes-d260.addedBytes).toBe(d260.retained.budget.bytes);
-  expect(n.bytes-n260.addedBytes).toBe(n260.retained.budget.bytes);
+  const d281=realmAtV281(drawn,false),n281=realmAtV281(native,true);
+  const d260=verifyAlexanderRealmRetentionV281(d281.view,false),n260=verifyAlexanderRealmRetentionV281(n281.view,true);
+  expect(a.bytes-d281.addedBytes-d260.addedBytes).toBe(d260.retained.budget.bytes);
+  expect(n.bytes-n281.addedBytes-n260.addedBytes).toBe(n260.retained.budget.bytes);
   const v257DrawnBytes=(5203+296)*76,v257NativeBytes=24690*76;
   expect(d260.retained.budget.bytes-v257DrawnBytes).toBe(713_024);
   expect(n260.retained.budget.bytes-v257NativeBytes).toBe(1_026_900);

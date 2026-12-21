@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.294 · Test build D
+
+- [Prioritize distant ground after the initial view](docs/aufstieg-v414.md) while retaining the same admitted packets, detail level and request limits.
+- Refine the [Fernsehturm pavilions, Neptunbrunnen plaza and Gendarmenmarkt](docs/mitte-v414.md). Correct the mirrored entrance sign and model the missing [west wing and atrium of Europa-Center](docs/europa-v414.md).
+- Add [red kangaroos, yellow-footed rock-wallabies and an anteater](docs/zoos-v414.md) on their existing habitat tiles. Refine both chimpanzees and the climbing frame.
+- Load [Großer Tiergarten bank, verge, garden and sculpture detail](docs/tiergarten-v414.md) after the drawn park has arrived.
+
 ## 1.0.293 · Test build C
 
 - [Read the full desktop road stream](docs/roads-v413.md) one frame at a time with an awaited callback. Keep the existing acknowledgments, order, terrain, resume logic and mobile path. Four desktop WebKit runs completed after two crashes in the [first build](docs/browser-v413.md). The [two test orders](docs/browser-order-v413.md) show faster camera movement in Edge and longer cold starts and mid-distance frame times in desktop WebKit. Public builds remain at 1.0.292.
