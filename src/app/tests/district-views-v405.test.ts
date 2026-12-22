@@ -1,3 +1,4 @@
+import { estateViewsV416 } from "../src/estateViewsV416";
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { PerspectiveCamera } from "three";
@@ -22,7 +23,7 @@ test("each required town hall has a local camera without waiting on a district",
 const source = new URL("../public/mesh/surrounding-berlin-v159/", import.meta.url);
 const manifest: SurroundingCityManifest = JSON.parse(await readFile(new URL("manifest.json", source), "utf8"));
 const bounds = outlineNavigationEnvelopeBounds();
-const destinations = [...Object.keys(districtViewsV405),
+const destinations = [...Object.keys(districtViewsV405), ...Object.keys(estateViewsV416),
   ...Object.keys(berlinPlaceViewsV378).filter(name => name.startsWith("Schulfarm"))];
 for (const name of destinations) for (const native of [false, true]) {
   test("linked view admits a visible packet first, " + name + " native=" + native, async () => {

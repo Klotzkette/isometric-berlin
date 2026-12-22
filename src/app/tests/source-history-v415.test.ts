@@ -1,3 +1,4 @@
+import { sourceHistoryV416 } from "./helpers/sourceHistoryV416";
 import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,7 +16,7 @@ test("the unified viewer and public mobile order restore the exact v1.0.294 D so
   for (const [path, hashes] of Object.entries(proof.changes)) {
     const current = readFileSync(new URL(path, repository));
     const previous = git("show", baseline + ":" + path);
-    expect(digest(current)).toBe(hashes.after);
+    expect(digest(sourceHistoryV416.restore(path, current))).toBe(hashes.after);
     expect(digest(previous)).toBe(hashes.before);
     expect(Buffer.from(sourceHistoryV415.restore(path, current))).toEqual(previous);
     const damaged = Buffer.concat([current, Buffer.from(" ")]);
@@ -31,7 +32,7 @@ test("the unified viewer and public mobile order restore the exact v1.0.294 D so
 
 test("the receipt includes every production source changed by v1.0.295", () => {
   const scope = ["src/app", ":(exclude)src/app/tests/**", ":(exclude,glob)src/app/**/*.md", ":(exclude)src/app/README.md"];
-  const tag = git("tag", "--list", "v1.0.295").toString().trim();
+  const tag = "ab805ce0be95db91f1a03f34abf10d23592e341b";
   const changed = git("diff", "--no-renames", "--name-only", "-z", baseline, ...(tag ? [tag] : []), "--", ...scope);
   const untracked = tag ? "" : git("ls-files", "--others", "--exclude-standard", "-z", "--", ...scope).toString();
   const paths = new Set((changed.toString() + untracked).split("\0").filter(Boolean));

@@ -81,9 +81,14 @@ function coverageRanks(camera: PerspectiveCamera, pivot: Vector3, ids: string[],
   });
 }
 
-test("aerial interleaving preserves admission, foreground, initial passes and the near view", () => {
-  const old = createSurroundingViewPlanV379(all, ceiling, local, base);
-  const updated = createSurroundingViewPlanV379(all, ceiling, local, base, true);
+// Retain the immutable historical sample and run every camera again with
+// the new housing. Count additional work separately from the original ranks.
+const supplemental = (id: string) => id.startsWith("estates416-") || id === "schlange416";
+const original = all.filter(t => !supplemental(t.id));
+for (const inventory of [original,all]) test("aerial interleaving preserves admission, foreground, initial passes and the near view " +
+    (inventory === original ? "v414" : "with v416 estates"), () => {
+  const old = createSurroundingViewPlanV379(inventory, ceiling, local, base);
+  const updated = createSurroundingViewPlanV379(inventory, ceiling, local, base, true);
   const guard = createUpperMarginV410();
   const targets = [[2140,-230],[-21559,12879],[5810,2050],[14900,5300],[-8400,-7900],[8200,8200]];
   for (const k of [.15,.50,1]) {
@@ -112,6 +117,11 @@ test("aerial interleaving preserves admission, foreground, initial passes and th
       const [a,b] = coverageRanks(camera,focus,before,after);
       expect(b[0]).toBeLessThanOrEqual(a[0]);
       [a[0], b[0], a[1], b[1]].forEach((value,i) => totals[i]+=value);
+    }
+    if (inventory===all) {
+      expect(totals).toEqual(k === .15 ? [502,502,1175,1175] :
+        k === .50 ? [877,680,2151,2018] : [1188,874,2209,1861]);
+      continue;
     }
     expect(totals).toEqual(k === .15 ? [502,502,1175,1175] :
       k === .50 ? [870,680,2144,2011] : [1180,874,2155,1825]);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.296 · Berlin housing estates
+
+- Add [2,190 measured residential buildings](docs/estate-inventory-v416.md) in 13 search areas with independently streamed drawn and block geometry.
+- Repair speckled stairs and repeat spacing in Marzahn and Hellersdorf. Fit additional windows to verified existing east Berlin walls.
+- Model the [Schlangenbader Straße motorway housing](docs/schlange-v416.md) with visible portals and seven stepped sections. Include [12 direct views](docs/housing-v416.md).
+
 ## 1.0.295 · Shared public viewer
 
 - Combine the [city models and lossless storage changes](docs/viewer-v415.md) from both test builds in the public viewer and offline packages.

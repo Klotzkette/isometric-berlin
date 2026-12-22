@@ -1,0 +1,82 @@
+{
+  "additions": {
+    "src/app/src/SchlangeV416.ts": "a5b4be43eba83f3276c30c68330b4a416c4eb57867ba7e71d03442c0b5015096",
+    "src/app/src/data/estateFrontsIndexV416.json": "339b0b9b48ad701a6ba226c0f904ae05a32f67dd54f5bc1de97c4dbec5b4a261",
+    "src/app/src/data/estateFrontsV416.json": "2bdac62f0afa2dc63c5ecb3db495b19606d385ba27bcbc02dedfca74ea91f48e",
+    "src/app/src/data/estatesV416/drawn--1_-3.json": "eb3c273b4854b5c5a26020072166ed4cc57a7869ececf684c9ba16fa369acbd2",
+    "src/app/src/data/estatesV416/drawn--1_-4.json": "90b8fff38cae01034cc73f952976cdcd001bd7edcbda497346a2a88afc92b374",
+    "src/app/src/data/estatesV416/drawn--1_3.json": "29a190a0bb83af66c30b92acee192147a1c0b4106c00ac41f8f7cb3acf2b60ce",
+    "src/app/src/data/estatesV416/drawn--2_-3.json": "437ce27f5a3674a08752f4b9121ed0d444e9dfde34e4f09614f0d956fcb4a61c",
+    "src/app/src/data/estatesV416/drawn--2_3.json": "96b44879044ccca0ef78e756d60c1db191a2f6d08af6c9d8cd6ae4c6067214f8",
+    "src/app/src/data/estatesV416/drawn--3_-1.json": "a8afe062e886a7371faa92c3eaa09ff8a3282140e7149de63b5839d5c3f132c1",
+    "src/app/src/data/estatesV416/drawn--3_-3.json": "dc3d6386180fa2cdb339fb3e2d793bf821f159d2bc296fe6a68eaa2a0f237a9d",
+    "src/app/src/data/estatesV416/drawn--5_-1.json": "b92a3ea7c21438940c50c982d3a56ccaaceb8c2292b0e2de3f795ef4357ec51a",
+    "src/app/src/data/estatesV416/drawn--5_-2.json": "5f6517d05232f960a8673b69b2d2426eba746cc8714d58c6161fec398c11ae17",
+    "src/app/src/data/estatesV416/drawn--6_-1.json": "71aee86be732f8e95260b317ad99cd9e5510c418a0d34e78c2a0be45ab1bf409",
+    "src/app/src/data/estatesV416/drawn-0_-2.json": "283cd4abdfa63f3288195cfc79442a9a56f47038bdc3fd84d7a470c6070b13bf",
+    "src/app/src/data/estatesV416/drawn-0_-3.json": "c701ef0763f1d6926d539c44995ac3aaab1f3bcad2950f30579540b573bb498a",
+    "src/app/src/data/estatesV416/drawn-1_-1.json": "c0c26e2c4b7e8ed5abacaff8ca8c7d0d977f2fbdb2dc91c463ccbd2c3f92a100",
+    "src/app/src/data/estatesV416/drawn-1_2.json": "e618be17691cfb3d1082e92ec3d3dc9abc365c7ca7a97c21d36f6a4a09e5fd59",
+    "src/app/src/data/estatesV416/drawn-1_3.json": "a71f63803e898f38e26c100a6166c0dfb2d20586aaf2db3a26b8f343adfd1a69",
+    "src/app/src/data/estatesV416/drawn-2_-1.json": "08811c988e593e9cc4e52d7e55b5919901510901a7ddfdc95612482d5c79e14c",
+    "src/app/src/data/estatesV416/drawn-2_-2.json": "d7df0a6aaa21320c6cd456ffb67825105ffb654d2bf133c720c6c32cd687a3c7",
+    "src/app/src/data/estatesV416/drawn-2_-5.json": "7dfeb048da90eac3e8b4737dd2aa63c1e1ab3ede5b61c1eb80524680552b603c",
+    "src/app/src/data/estatesV416/drawn-2_0.json": "78d67fbf5f2ee90b5724ef7e28d398347390ae915311a39a1a2b031a90b6bd89",
+    "src/app/src/data/estatesV416/drawn-2_2.json": "3fcde42e0d5334d00629c445f803f8c1a6328eac7c488549192538d7db679af8",
+    "src/app/src/data/estatesV416/drawn-2_3.json": "3d86a07960c9a713c9502888599640df5b43a143916754b8c6b173412ea24fe7",
+    "src/app/src/data/estatesV416/drawn-3_-1.json": "b164009ef97d0814d781b6d29f32733eef98bfd3870a387cecf9167e4e0a4863",
+    "src/app/src/data/estatesV416/drawn-3_-5.json": "ad6a7a68e57704e7af9c6ba8d93b37928c091db82ef32faabd58a7fe8bcd75c0",
+    "src/app/src/data/estatesV416/drawn-3_0.json": "3c0e7d9b467964d6ea443d173f5d595a7ef5e6a61908d79d49e82b8dce1ef6b9",
+    "src/app/src/data/estatesV416/drawn-3_1.json": "3b88c9d40bdc49ed098f830df98d035a7747a344640bb67c85849b5b2747935e",
+    "src/app/src/data/estatesV416/native--1_-3.json": "d2054177acd901e947af440759654fc33e2f4cbcc55b12b430b25a4fb3480682",
+    "src/app/src/data/estatesV416/native--1_-4.json": "450dd08f8a689658e38e66fbbb8773ee6110e0eb40c4d159f22212a4a702dceb",
+    "src/app/src/data/estatesV416/native--1_3.json": "f0f55f492aa897cd5a9c04eddeef48cf58931d26c78360f8a202079b2f10774b",
+    "src/app/src/data/estatesV416/native--2_-3.json": "a6980e200ee1ed4a8a1c14c9e274b2de60d00c5be34940c4436b9cd44d5c74a2",
+    "src/app/src/data/estatesV416/native--2_3.json": "84a274b36acf1a06a3ca004db6c2748ee2ec9608b949b4acbba3a6bc6ae52b8a",
+    "src/app/src/data/estatesV416/native--3_-1.json": "314b37cb0ebe203300b57c8bf0b32fc56d6968dc2890fe16c4c738d5b295398f",
+    "src/app/src/data/estatesV416/native--3_-3.json": "49593a6f552fa24f5ea57db843f46753e610704f416dc52e3bf14615b9a0ed80",
+    "src/app/src/data/estatesV416/native--5_-1.json": "1eb496cf9bfaa384c9510ee1c4e72b6fa6cd8a47fab32ea7db419f6629a306ce",
+    "src/app/src/data/estatesV416/native--5_-2.json": "c0d730f9ce07182c1f2413657dd13a5076320e8b1e7ceb1dfaa247c12ba1da39",
+    "src/app/src/data/estatesV416/native--6_-1.json": "5822012740233ffce43898dbb29f57c33b25ade02238910da57aa79474d62fb8",
+    "src/app/src/data/estatesV416/native-0_-2.json": "f2482b5ea346655ebb1ea129dc9ac5a2df47fabcbb091aedf1d9f7413e4517a2",
+    "src/app/src/data/estatesV416/native-0_-3.json": "1ca959668766d0e3f98a2da083ecfe44343cfea990ed8f5acb7aba42508ca3c8",
+    "src/app/src/data/estatesV416/native-1_-1.json": "90a35c516c75bb02886f7cd65971ea721384ffaa615038f2a6eeceb49a8f24cc",
+    "src/app/src/data/estatesV416/native-1_2.json": "cac21ed68c9ec1db947a08d5f554373412989b74d8d139e2d2d9a23569a7324a",
+    "src/app/src/data/estatesV416/native-1_3.json": "4b4fe6e4e4c443a391fae6b52b780422fa5d090deabdfb1a65527854df5d3b45",
+    "src/app/src/data/estatesV416/native-2_-1.json": "c6497811cf5925cfa091be4517f477c020976991d38cec2ac7b26607f9c87dd8",
+    "src/app/src/data/estatesV416/native-2_-2.json": "af648f5763439b5dfa6cd6156f7842fe9f0081d1443745933b3f2717695b3b44",
+    "src/app/src/data/estatesV416/native-2_-5.json": "deb0e2064f18cc9c8965e6d54eb711e4975a20e4aa5c2b5b75d852c21d14cfda",
+    "src/app/src/data/estatesV416/native-2_0.json": "efa986966063fce240b6b7a9f3b46e774671bb53e119b80aae90679a430fe5ed",
+    "src/app/src/data/estatesV416/native-2_2.json": "dfedfb4b305e085dcc8cc8b0fde4822e8e135626bd6e66978e71bfbc98d58d57",
+    "src/app/src/data/estatesV416/native-2_3.json": "9af6b9382ecec64d62a2f4a28084b4baa5982f5e07b38594226cf2b5aeefb0d5",
+    "src/app/src/data/estatesV416/native-3_-1.json": "1c01346d824711dfcaa93d9cb8c319cfb1b8112f4365dc162e6c219b1b726034",
+    "src/app/src/data/estatesV416/native-3_-5.json": "8e396e284c527c5e4e6227064f58849412456ed9d36831e7cf8d9204264f3f39",
+    "src/app/src/data/estatesV416/native-3_0.json": "1a25752627deb359d2d375c56edfa2c1c04bb12716cea1f59bd5f438b6537261",
+    "src/app/src/data/estatesV416/native-3_1.json": "77975dc35bd463b36ab2041f2a2ad243b70b11fd3c30340b907841e8beb95b57",
+    "src/app/src/data/estatesV416Index.json": "f69266904704ff32cfa82dcb3c4cd717ca1335b46fda8833036707bf517515f1",
+    "src/app/src/estateFinishV416.ts": "ee743b7c26d01bd7c21a9c3af9050dee5c003d8627e2bc81e09c3c159ac6fbc8",
+    "src/app/src/estateViewsV416.ts": "c8732262d41c197b5f445f4e45db8eaa2850ad6fc1d0f7b39de34dd14f4760a0"
+  },
+  "changes": {
+    "src/app/package.json": {
+      "after": "10d6fa5827e862a31c24b01ab016a02fbaa04ef9a5ae4ab1b30adc53187ea19d",
+      "before": "14bd28280f4ae6ffd73a4859bcb77bb183508cbcd06250af46c8af3796a3e8f0"
+    },
+    "src/app/src/MarzahnFacadesV405.ts": {
+      "after": "9d34e454c0b26757b7c6fca200f48555261a0710238374babff87439e2ef767e",
+      "before": "4208b98024ce1932f72d090fbb2557aef72fa4ceb7a9f27805c3ab980cf207c3"
+    },
+    "src/app/src/MarzahnHousingV405.ts": {
+      "after": "3a6323a2b2f46e5b139540b9a58b11f0ed77c1973ac1aa896d872feb67aa3fef",
+      "before": "c0c3b7f2bbee2a56a9bfa681a5076f788c69daa0ef3915b0fdc25f59f3f05da7"
+    },
+    "src/app/src/berlinDetailSitesV378.ts": {
+      "after": "8949b7b6fcb84cea4e5d911d9ba2251e68743138d318d6c8a89bc3f2b4446c54",
+      "before": "7ff3475e64a11d7ac1e93aa2b0ccbd3c5d46d4a0686be2c2bb588391ccb6a4eb"
+    },
+    "src/app/src/berlinPlaceViewsV378.ts": {
+      "after": "ff4dec68f59083edbecf2235fc649b968d5b8ee94ef15f7e29e212176164c5e9",
+      "before": "d9d6cf11e748553dd932a5053811c1f3cd94742ed40813dce85139a4c88ab823"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { estateViewsV416 } from "./estateViewsV416";
 import { legendsViewsV411 } from "./legendsViewsV411";
 import { museumsViewsV411 } from "./museumsViewsV411";
 import { wallsViewsV411 } from "./wallsViewsV411";
@@ -42,6 +43,7 @@ export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
   ...palacesViewsV409, ...potsdamBaseViewsV409, ...orbitalViewsV409, ...boroughsViewsV409, ...scienceViewsV409,
   ...institutionViewsV406, ...monumentViewsV406, ...mobilityViewsV406,
   ...civicViewsV405, ...districtViewsV405,
+  ...estateViewsV416,
   ...charlottenburgerTorViewsV379,
   ...tierparkEastViewsV379,
   ...zooWestViewsV379,

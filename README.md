@@ -2,7 +2,11 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**[Berlin 1.0.295 im Browser öffnen / Open Berlin 1.0.295](https://klotzkette.github.io/isometric-berlin/?v=1.0.295)** · [Viewer und Prüfungen / Viewer checks](docs/viewer-v415.md)
+**[Berlin 1.0.296 im Browser öffnen / Open Berlin 1.0.296](https://klotzkette.github.io/isometric-berlin/?v=1.0.296)** · [Viewer und Prüfungen / Viewer checks](docs/housing-v416.md)
+
+[Berliner Großsiedlungen / Berlin housing estates](docs/housing-v416.md) · [Märkisches Viertel](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=markisches-viertel-hochhauser) · [Marzahn](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=marzahn-loggien) · [Fennpfuhl](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=lichtenberg-fennpfuhl) · [Schlangenbader Straße](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=schlangenbader-strasse-autobahnuberbauung)
+
+**[1.0.295](docs/viewer-v415.md)**
 
 Der Webviewer und die Downloads verwenden denselben Stadtstand. Beim Aufsteigen laden auf dem Desktop mehr sichtbare Bodenflächen in der Ferne früher. Touchgeräte behalten die Ladereihenfolge von 1.0.292. Beide verwenden dieselben Modelle und Sichtweiten wie zuvor, ergänzt um die neuen Details.
 

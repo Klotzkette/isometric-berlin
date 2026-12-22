@@ -1,3 +1,5 @@
+import estateFrontIds from "./data/estateFrontsIndexV416.json";
+import estateIndex from "./data/estatesV416Index.json";
 import type { HeritageBaseV411 } from "./heritageArrivalV411";
 import { legendsHostsV411, attachLegendsV411 } from "./legendsIndexV411";
 import { museumsHostsV411, attachMuseumsV411 } from "./museumsIndexV411";
@@ -34,6 +36,7 @@ import waterwayIndex from "./data/waterwaysV378Hosts.json";
 import streetIds from "./data/neukoellnStreetHostsV378.json";
 
 type Host = { id: string; bounds: [number, number, number, number] };
+const estateFronts = new Set(estateFrontIds);
 const wannsee = new Set(wannseeHostsV405.map(site => site.id));
 const streets = new Set(streetIds);
 const landscape = new Set(tegelHostsV378.map(site => site.id));
@@ -47,11 +50,18 @@ export const exteriorSitesV378: Host[] = [
   { id: "schulfarm-scharfenberg-v405", bounds: [-8712,-6559,-8148,-5557] },
   ...kollwitzKiezHostsV381, ...berlinRegionsV380, { id: "charlottenburger-tor-v379", bounds: [-2872,505,-2600,630] }, ...zooWestHostsV379, ...tegelHostsV378, ...retailHostsV378, ...transportExteriorTilesV378, ...waterwayHosts,
   ...scienceHostsV409, ...boroughsHostsV409,
+  ...Object.entries(estateIndex).map(([id,bounds]) => ({id, bounds: bounds as Host["bounds"]})),
+  { id: "schlange416", bounds: [-4580,4700,-4469,5345] },
 ];
 
 export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, id: string, native: boolean, signal: AbortSignal, ready?: (base: HeritageBaseV411) => boolean) {
   // These owners have no historical recipes. Avoid the legacy tile lookups
   // and do not enter a second builder after publishing the first.
+  if (id === "schlange416") {
+    signal.throwIfAborted();
+    const { attachSchlangeV416 } = await import("./SchlangeV416");
+    return attachSchlangeV416(entry, native, signal);
+  }
   if (id.startsWith("legends411-")) return attachLegendsV411(entry, id, native, signal, ready);
   if (id.startsWith("museums411-")) {
     await attachMuseumsV411(entry, id, native, signal, ready);
@@ -93,12 +103,20 @@ export async function attachBerlinDetailsV378(entry: SurroundingChunkGeometry, i
   if (id.startsWith("mobility406-")) await attachMobilityV406(entry,id,native,signal);
   if (id.startsWith("tegel406-")) await attachTegelNatureV406(entry,id,native,signal);
   if (wannsee.has(id)) await attachWannseeV405(entry, id, native, signal);
+  if (estateFronts.has(id)) {
+    const [{ attachEstateFrontsV416 }, { default: catalog }] = await Promise.all([
+      import("./MarzahnFacadesV405"), import("./data/estateFrontsV416.json"),
+    ]);
+    signal.throwIfAborted();
+    attachEstateFrontsV416(entry, id, native, catalog);
+  }
   if (id.startsWith("marzahn230-")) {
     const { attachMarzahnFacadesV405 } = await import("./MarzahnFacadesV405");
     signal.throwIfAborted();
     attachMarzahnFacadesV405(entry, id, native);
   }
-  if (id.startsWith("marzahn405-")) {
+  if (id.startsWith("marzahn405-") || Object.hasOwn(estateIndex, id)) {
+    signal.throwIfAborted();
     const { attachMarzahnHousingV405 } = await import("./MarzahnHousingV405");
     signal.throwIfAborted();
     await attachMarzahnHousingV405(entry, id, native, signal);
