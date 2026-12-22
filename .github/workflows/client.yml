@@ -1,0 +1,139 @@
+name: Build and verify Berlin 1.0.296 for Pages
+on:
+  push:
+    branches: ["qa/wohnbloecke-296-b662e90be"]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [production, regression, types]
+    env:
+      STAGE: ${{ matrix.stage }}
+    steps:
+      - name: Fetch fixed, public sources and test harness
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://github.com/Klotzkette/isometric-berlin.git
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git init -q repo
+          cd repo
+          git remote add origin https://github.com/Klotzkette/isometric-berlin.git
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /.gitignore /src/app/ /geo_data/regierungsviertel/alt-mitte-v169/ /geo_data/regierungsviertel/tiergarten-tree-arrival-v379.json
+          git fetch -q --filter=blob:none --depth=14 --no-tags origin b662e90be587b31f1a11a034e0dbc133c5655f49
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = b662e90be587b31f1a11a034e0dbc133c5655f49
+          git merge-base --is-ancestor 688c2e38d41bd65a4d33488d0380ee42a1975c1d HEAD
+          git tag v1.0.295 ab805ce0be95db91f1a03f34abf10d23592e341b
+          cd ..
+          mkdir -p tools
+          curl -fsSL --retry 3 'https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.3.10.tgz' | tar -xzO package/bin/bun >tools/bun
+          echo '3632a4fae998deaad2358e22ae74d1fd6c673b9be760a470e3a0044267cb4438  tools/bun' | sha256sum --check
+          chmod 755 tools/bun
+          export PATH=$PWD/tools:$PATH
+          test "$(bun --version)" = 1.3.10
+          (cd repo/src/app && bun install --ignore-scripts --frozen-lockfile)
+          echo "$PWD/tools" >> "$GITHUB_PATH"
+      - name: Stable Vite client with code-split geometry
+        if: matrix.stage == 'production'
+        run: |
+          set -euo pipefail
+          cd repo/src/app
+          bun --bun -e 'import {build} from "vite"; await build({configLoader:"native",build:{copyPublicDir:false,outDir:"dist"},logLevel:"warn"});'
+          cd ../../..
+          git init -q previous
+          git -C previous fetch -q --filter=blob:none --depth=1 --no-tags https://github.com/Klotzkette/isometric-berlin.git d7d8dbff3babc0de244bee9071a782089d037414
+          python3 pack.py
+          bun graph.mjs repo/src/app/dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client0
+          path: client/part0
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client1
+          path: client/part1
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client2
+          path: client/part2
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client3
+          path: client/part3
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client4
+          path: client/part4
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client5
+          path: client/part5
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client6
+          path: client/part6
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.stage == 'production'
+        with:
+          name: client7
+          path: client/part7
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: Check geography, layer changes, admission and releases
+        if: matrix.stage == 'regression'
+        run: |
+          set -euo pipefail
+          cd repo/src/app
+          git fetch -q --filter=blob:none --depth=1 --no-tags origin 2dcd36b493824acfaf204aa8f004673844598113
+          git check-ignore node_modules/three/package.json
+          shopt -s nullglob
+          bun test --isolate --max-concurrency 1 --timeout 120000 tests/*-v416.test.ts tests/berlin-facades-v405.test.ts tests/district-views-v405.test.ts tests/*-v415.test.ts tests/*-v414.test.ts tests/source-history-v413.test.ts tests/surrounding-stream-v255.test.ts tests/horizon-plan-v412.test.ts tests/surrounding-view-v379.test.ts tests/gendarmenSecondRowV344.test.ts tests/zoo-animal-shapes-v282.test.ts tests/zoo-animal-scene-v282.test.ts tests/zoo-west-v379.test.ts tests/tierpark-east-v379.test.ts tests/tiergarten-tree-arrival-v379.test.ts tests/wittenberg-quartier-v383.test.ts tests/alexander-recognition-v257.test.ts tests/eastern-fine-detail-v341.test.ts tests/alexander-public-realm.test.ts
+      - name: Verify context loss, residency and recovery
+        if: matrix.stage == 'regression'
+        run: |
+          set -euo pipefail
+          cd repo/src/app
+          bun test --isolate --max-concurrency 1 --timeout 120000 tests/regional-prefetch-v412.test.ts tests/viewer-context-recovery.test.ts tests/viewer-residency.test.ts tests/viewer-session-recovery.test.ts tests/preload-recovery.test.ts tests/scene-gpu-residency-policy.test.ts tests/scene-geometry-gpu-residency.test.ts tests/building-detail-residency.test.ts tests/pedestrian-flight-recovery.test.ts
+      - name: Check all production TypeScript with equivalent JSON shapes for oversized data
+        if: matrix.stage == 'types'
+        run: |
+          set -euo pipefail
+          cd repo/src/app
+          node --max-old-space-size=6300 ../../../structural.cjs
