@@ -1,0 +1,1 @@
+import{a as e}from"./index-DMdOLCqP.js";import{t}from"./platzModelGroupV383-tsCj2k6U.js";async function n(n){let r=n?await e(()=>import(`./native-AtwdMJXh.js`),[],import.meta.url):await e(()=>import(`./drawn-BQSI_BrL.js`),[],import.meta.url);return()=>t(`Hofbeamtenhaus und Zietenplatz`,n,[r.default])}export{n as prepareArbeitsministeriumQuartierV383};
