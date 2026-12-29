@@ -54,7 +54,9 @@ export function bindOrdinaryWindowFinish(mesh: Mesh, material: Material | Materi
   const previous = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = function (shader, renderer) {
     previous.call(this,shader,renderer);
-    shader.vertexShader = shader.vertexShader.replace("#include <color_vertex>", `#include <color_vertex>
+    const varying = "varying vec4 vPaneDetail;\n";
+    shader.vertexShader = varying + shader.vertexShader.replace("#include <color_vertex>", `#include <color_vertex>
+vPaneDetail = vec4(position, fract(float(gl_InstanceID) * .618034));
 #ifdef USE_COLOR
  if (position.z == 0.024) {
    vColor.rgb += sign(position.y) * vec3(${glassDelta});
@@ -67,9 +69,28 @@ export function bindOrdinaryWindowFinish(mesh: Mesh, material: Material | Materi
    vColor.rgb *= 1.0 - 0.08 * sign(position.x);
  }
 #endif`);
+    // Use the existing four layers of the stock window. At street scale
+    // show the shadow cast by the reveal, a fanlight, blinds and a stone lip.
+    shader.fragmentShader = varying + shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+vec2 panePixel = max(fwidth(vPaneDetail.xy), vec2(.001));
+float paneClarity = 1.0 - smoothstep(.032, .17, max(panePixel.x, panePixel.y));
+if (paneClarity > 0.0) {
+  vec2 p = vPaneDetail.xy;
+  if (abs(vPaneDetail.z - .024) < .001) {
+    float recess = max(smoothstep(.316,.458,p.y), smoothstep(.34,.46,-p.x));
+    float blind = step(.76,vPaneDetail.w) * smoothstep(.08,.14,p.y+.36*(vPaneDetail.w-.85));
+    vec3 paneTint = mix(diffuseColor.rgb * vec3(.71,.86,.95),vec3(.50,.47,.39),blind*.78);
+    float fanlight = 1.0-smoothstep(.012,.019 + panePixel.y*.5,abs(p.y-.205));
+    paneTint = mix(paneTint,vec3(.56,.57,.53),fanlight) * (1.0-.52*recess);
+    diffuseColor.rgb = mix(diffuseColor.rgb,paneTint,paneClarity);
+  } else if (vPaneDetail.z < .001) {
+    float lip = smoothstep(.49,.51,-p.y) - 1.7*smoothstep(.522,.55,-p.y);
+    diffuseColor.rgb *= 1.0 + paneClarity * (.38*lip - .18*smoothstep(.47,.55,p.y));
+  }
+}`);
   };
   registerGroundRangeShaderWrapperV383(previous, material.onBeforeCompile);
-  material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395-mullion";
+  material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395-mullion-v418";
   material.needsUpdate = true;
   finishedWindowMaterials.add(material);
 }

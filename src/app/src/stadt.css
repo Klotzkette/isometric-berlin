@@ -14,8 +14,8 @@
   color: var(--ink); background: #e7f2fe; font: 500 1rem/1.35 Manrope, sans-serif;
 }
 .stadt-panorama {position: fixed; inset: 0; z-index: -1; overflow: hidden}
-.stadt-panorama img {width:100%; height:100%; object-fit:cover; object-position: 66% 6%; transition: filter .5s}
-.stadt-panorama::after {position:absolute; inset:0; content:""; background:linear-gradient(90deg, #edf6ffad 0%, #f3f8ff70 26%, transparent 52%)}
+.stadt-panorama img {width:100%; height:100%; object-fit:cover; object-position:center; transition: filter .5s}
+.stadt-panorama::after {position:absolute; inset:0; content:""; background:linear-gradient(90deg,#f5f1e5f5 0%,#f5f1e5de 26%,#e6e8d596 70%)}
 .stadt[data-sky=night] .stadt-panorama img {filter:brightness(.63) saturate(.87) hue-rotate(19deg)}
 .stadt[data-sky=night] .stadt-panorama::after {background:linear-gradient(90deg,#dae6f9 0,#e0ebfac9 28%,#1534784a 65%,#00145761)}
 .stadt[data-sky=snowstorm] .stadt-panorama img {filter:grayscale(.66) brightness(1.13)}
@@ -65,13 +65,8 @@
   .stadt .stadt-launch:hover {background:#223f5b; transform:translateY(-2px)}
   .stadt-foot button:hover {background:white}
 }
-@media (min-aspect-ratio: 19/10) {
-  .stadt-panorama img {object-fit:fill; width:auto; float:right}
-  .stadt-panorama::after {background:linear-gradient(270deg,transparent 0 94vh,#e7f2fe 157vh)}
-}
 @media (min-width:701px) and (max-aspect-ratio: 13/10) {
-  .stadt-panorama::after {background:linear-gradient(90deg,#e7f2fe 0%,#e7f2feb3 32%,transparent 66%)}
-  .stadt-panorama img {object-position:58% top}
+  .stadt-panorama::after {background:linear-gradient(90deg,#e7f2fe 0%,#f5f1e5e0 32%,#e6e8d592 66%)}
   .stadt-start {width:320px}
 }
 @media (min-width:701px) and (max-height:700px) {
@@ -88,8 +83,7 @@
   .stadt-logo img {width:30px; height:30px}
   .stadt .stadt-language {height:38px; padding:0 12px; gap:6px}
   .stadt-panorama {position:absolute; height:max(59dvh,372px); background:#c9e6ff}
-  .stadt-panorama img {object-position:70% 0; object-fit:cover}
-  .stadt .stadt-panorama::after {background:linear-gradient(0deg,#e7f2fe 1%,#e7f2fe00 33%),linear-gradient(90deg,#e7f2fe7a,transparent 46%)}
+  .stadt .stadt-panorama::after {background:linear-gradient(0deg,#e7f2fe 1%,#e7f2fe00 33%),linear-gradient(180deg,#f5f1e5f2,#e6e8d58a 38%,#e7f2fe96)}
   .stadt-start {margin:auto auto 0; padding:0; width:min(100%,460px)}
   .stadt-intro h1 {font-size:clamp(4rem,10dvh,6rem)}
   .stadt-intro p {font-size:1.16rem}
@@ -125,7 +119,7 @@
 .app-shell .toolbar button[aria-pressed=true],.app-shell .landmark-list button.is-active,
 .app-shell .toolbar .toolbar-reset {background:#ad4025; color:white; border-color:#ff8c65}
 .app-shell .map-stage:after {box-shadow:none}
-.app-shell .three-startup-curtain {background:linear-gradient(#19375227,#102d473d),url(/berlin.webp) 68% 15% / cover}
+.app-shell .three-startup-curtain {background:linear-gradient(#19375227,#102d473d),url(/dzi/regierungsviertel/startup-map.jpg) center / cover}
 .app-shell .three-startup-curtain:after {display:none}
 .app-shell .three-progress--startup {background:#f8fbff; color:#11253c; border-radius:22px; border:0; box-shadow:0 20px 70px #11253c38}
 .app-shell .three-progress--startup .three-progress-track span {background:#fa582e}

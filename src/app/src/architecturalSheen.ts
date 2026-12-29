@@ -41,7 +41,8 @@ const fragmentDeclaration = vertexDeclaration + "\nuniform vec2 uArchitecturalSh
 // that carry no normals. mvPosition already includes batching and instancing.
 const dayFinish = `
 if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
-  vec3 plane = cross(dFdx(vArchitecturalView), dFdy(vArchitecturalView));
+  vec3 across = dFdx(vArchitecturalView), down = dFdy(vArchitecturalView);
+  vec3 plane = cross(across, down);
   vec3 n = plane * inversesqrt(max(dot(plane, plane), 1e-20));
   vec3 sun = mat3(viewMatrix) * vec3(-0.530, 0.684, 0.502);
   float facing = dot(n, sun);
@@ -49,6 +50,29 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
   vec3 room = 1.0 - base;
   outgoingLight += room * base * surfaceStrength.x *
     max(0.0, facing) * vec3(1.0, 0.90, 0.75);
+  // Only previously identified wall paint can receive joints. Project in
+  // metres so that adjacent panels keep their courses while the camera moves.
+  float footprint = max(dot(across,across), dot(down,down));
+  if (surfaceStrength.y == 0.0 && footprint < .16 && abs(dot(n,viewMatrix[1].xyz)) < .025) {
+    vec3 wall = vArchitecturalView * mat3(viewMatrix) + cameraPosition;
+    float pixel = sqrt(footprint);
+    float y = wall.y - 3.0;
+    float band = mod(y+.18,3.35);
+    float cornice = 1.0-smoothstep(.03,.095+pixel*.5,abs(band-.22));
+    float shadow = 1.0-smoothstep(.02,.106+pixel*.5,abs(band-.117));
+    float relief = (.17*cornice - .23*shadow) * (1.0-smoothstep(.10,.40,pixel));
+    if (pixel < .095) {
+      // Stagger the short joints. Blend the two axes at diagonal corners.
+      vec2 axis = (n * mat3(viewMatrix)).zx;
+      vec2 seam = abs(fract(wall.xz/1.26 + .5*floor(y/.56))-.5)*1.26;
+      vec2 joints = 1.0-smoothstep(vec2(.005),vec2(.014+pixel*.5),seam);
+      float bed = mod(y,.56);
+      float joint = max(dot(joints,axis*axis),1.0-smoothstep(.004,.019+pixel*.5,min(bed,.56-bed)));
+      float ashlar = 1.0-smoothstep(3.0,3.38,y);
+      relief -= (.085+.14*ashlar)*joint*(1.0-smoothstep(.018,.095,pixel));
+    }
+    outgoingLight *= 1.0 + relief;
+  }
   if (surfaceStrength.y > 0.0) {
     vec3 eye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(-vArchitecturalView);
     vec3 reflected = reflect(-eye, n);
@@ -57,6 +81,13 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
     gleam *= gleam;
     gleam *= gleam;
     vec3 silver = vec3(0.68, 0.86, 1.0) * (0.10 + 0.46 * sky * sky);
+    if (abs(surfaceStrength.y-.26)<.001) {
+      // A cool horizon in vertical glazing, fading to the old distant tint.
+      float angle = 1.0 - clamp(dot(eye,n),0.0,1.0);
+      float horizon = smoothstep(.465,.58,sky);
+      silver += vec3(.44,.67,.85) * (.28*horizon + .52*angle*angle)
+        * (1.0-smoothstep(.12,1.8,footprint));
+    }
     vec3 gold = vec3(1.0, 0.92, 0.76) * (0.54 * gleam * gleam);
     outgoingLight += room * (0.16 + 0.72 * base) * surfaceStrength.y * (silver + gold);
   }

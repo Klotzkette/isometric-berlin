@@ -24,7 +24,7 @@ export function treptowWaterfrontV317Solids(native = false) {
   const text = JSON.stringify(source);
   let hash = 2166136261;
   for (let i=0;i<text.length;i++) hash = Math.imul(hash ^ text.charCodeAt(i),16777619) >>> 0;
-  if (hash !== 2871831136) throw Error("Incomplete v317 navigation source");
+  if (hash !== 760014646) throw Error("Incomplete v317 navigation source");
   if (native) return (source.minecraft as Native[]).map(([parentId,x,z,x1,z1,low,high],i) => ({
     sourceId: `${parentId}-v317-cardinal-${i}`, parentId,
     ring: [[x,z],[x1,z],[x1,z1],[x,z1]], holes: [] as number[][][],

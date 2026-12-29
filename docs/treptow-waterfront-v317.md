@@ -75,8 +75,8 @@ depth and short landing steps are documented display estimates.
 The native family independently samples the same complete roof/ground leaves on
 a one-metre cardinal grid with half-metre height levels. Equal neighbouring
 cells are merged losslessly into row runs, retaining courts and roof steps.
-Source-clipped facade slot recipes generate the full estimated window inventory
-in both families. Thin native members remain cardinal. Static source data and
+The native model uses the source-clipped facade slots throughout. The drawn
+tower uses them below the upper curtain wall and on the office wings. Thin native members remain cardinal. Static source data and
 geometry are constructed once per family, with no new frame loop or textures.
 
 ## Exact ownership and lifetime
@@ -87,8 +87,33 @@ wire SHA-256, all raw/prepared mesh fingerprints, full navigation and line
 fingerprints bind the transaction. Exactly 525 drawn triangles, 185 roof-ink
 segments and 2,596 native triangles belong to the three named old owners.
 All other index words, vertices, paint, ink, navigation and packet bytes remain
-unchanged. The complete outside difference of the retained source footprints is
-included, including small source precision remnants.
+unchanged. Each genuine exterior remainder keeps its original coordinates.
+
+### 1.0.298 correction
+
+The Spree detailing and sports programmes added data to `ring182-11_5` and
+`10_5` after v317. The original packet guards then kept the entire 127 m
+predecessor standing around the measured Treptowers complex. The new receipts
+check every additional part and the updated navigation in both families.
+The old city triangles, roof ink and three navigation owners selected for
+retirement are unchanged. Missing or invalid replacement models retain the
+predecessor as before.
+
+The original Treptowers footprint difference has a combined area below
+0.00000008 m². Its 18 surviving fragments collapse to lines at one micrometre
+precision. Excluding them before extrusion removes 232 artificial triangles
+and the corresponding navigation barriers. All 430 original source sheets
+remain. The Arena and Badeschiff model arrays are byte-identical to 1.0.297.
+
+The new upper facade follows the four long sides of leaf `DEBE3DCHQzUkz8Pk`.
+The 24 upper courses, 13 paired bays, stone piers and silver rails are
+illustrative fits based on the photos listed above. The five high window
+rows on each taller wing share continuous glass, mullions and projecting
+roof edges only where all original slots are present. The roof and ground
+elevations still come from the original survey. The drawn waterfront uses
+10,058 box instances, down from 11,678 in the same single fittings batch.
+The city-wide window and masonry shading runs on the existing materials.
+Its fine features fade as their projected size shrinks.
 
 `createTreptowWaterfrontV317(native)` constructs the whole required replacement.
 `hasCompleteTreptowWaterfrontV317(root,native)` uses private identities, actual

@@ -55,6 +55,7 @@ test("preview and worker preserve the same exposed faces, without adding roof or
       mesh.material.onBeforeCompile(shader,{});
       expect(shader.vertexShader.match(/attribute float mitteBay/g)).toHaveLength(1);
       expect(shader.fragmentShader.match(/fwidth\(vMitteBay\)/g)).toHaveLength(1);
+      expect(shader.fragmentShader.match(/float headShadow/g)).toHaveLength(1);
     }
   }
 });

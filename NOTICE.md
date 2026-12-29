@@ -5,7 +5,8 @@ inspired by **Isometric NYC** by Andy Coenen.
 
 ## Stadtlicht
 
-The startup illustration is an AI-generated artist’s impression of Berlin.
+The startup map uses the original project image in `dzi/regierungsviertel/startup-map.jpg`.
+The archived illustration `berlin.webp` is an AI-generated artist’s impression of Berlin.
 The 3D scene uses the source data credited below. Manrope is distributed
 under the [SIL Open Font License 1.1](src/app/public/manrope-license.txt).
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.298 · Treptowers
+
+- Restore the original startup map in the chooser and while loading the city.
+- Retire the obsolete combined-height Treptowers block with the current Spree packets. Remove numerical slivers from the visible walls and navigation. Keep all 75 measured building parts and add a direct view from the river.
+- Fit a continuous upper glass skin, silver framing and a lower stone grid to the tower. Preserve the independent block model.
+- Show relief on designated masonry, glass and existing window batches. Fade the fine detailing at distance without adding a draw call.
+
 ## 1.0.297 · Stadtlicht
 
 - Serve one GitHub Pages build at both public addresses. Keep the same relative URLs for the 3D engine, workers, data and credits.

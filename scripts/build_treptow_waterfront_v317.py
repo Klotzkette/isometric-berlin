@@ -23,11 +23,10 @@ import shapely
 from build_bebelplatz_building_source import extract_parent, part_profile
 from build_breitscheid_towers_v161 import normal_of, triangles_for
 from build_neukoelln_landmarks_v305 import box_surfaces, roof_heights
+from isometric_berlin.data.fetch_lod2 import leaf_building_parts
 from pyproj import Transformer
 from shapely.geometry import Point, Polygon, box, mapping, shape
 from shapely.ops import transform, unary_union
-
-from isometric_berlin.data.fetch_lod2 import leaf_building_parts
 
 ROOT = Path(__file__).resolve().parents[1]
 GEO = ROOT / "geo_data/regierungsviertel"
@@ -450,6 +449,16 @@ def compile_data(source):
     complements = box_surfaces(
       outside, 3, 3 + site["predecessor"]["height"], site["parent"]
     )
+    # The Treptowers outline and LoD2 share boundaries to sub-micrometre
+    # precision. Round-off slivers can collapse to lines yet extrude to the
+    # predecessor's full 127 m. Test for collapse only, never snap the source
+    # or the retained outside polygons. Both navigation families use this list.
+    if key == "treptowers":
+      complements = [
+        p
+        for p in complements
+        if not shapely.set_precision(Polygon(p["ring"], p["holes"]), 1e-6).is_empty
+      ]
     for p in parts + complements:
       roofs = []
       for s in p["surfaces"]:

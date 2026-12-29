@@ -51,6 +51,7 @@ test("worker-restored original panes receive the glazing finish in every drawn m
     expect(shader.vertexShader.match(/position\.z == 0\.024/g)).toHaveLength(1);
     expect(shader.vertexShader).toContain("vColor.rgb += sign(position.y)");
     expect(shader.vertexShader.match(/position.z == 0.036/g)).toHaveLength(1);
+    expect(shader.fragmentShader.match(/float paneClarity/g)).toHaveLength(1);
     expect(groundRangeShaderSafeV383(material)).toBeTrue();
     if(mode==="schwellenraum") expect(shader.fragmentShader).toContain("schwellenraumLuma");
   }

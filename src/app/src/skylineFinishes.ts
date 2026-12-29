@@ -41,7 +41,8 @@ const facade = new Map<string, SurfaceFinish>([
     masonry: [0xaeb4ad, 0xbcc2be],
   }],
   ["Source-clipped windows and silver mullions", {
-    glass: [0x577787, 0x657c84, 0x647c75], metal: [0xb5bec0],
+    glass: [0x577787, 0x657c84, 0x647c75, 0x395967, 0x537989, 0x608596, 0x698fa0, 0x7499a8, 0x83a4b1, 0x91afba],
+    metal: [0x9caeb2, 0xd1dad9, 0xb9c6c7, 0xb5bec0],
   }],
   ["Charité paired panes, vertical lesenes and rooftop screen", {
     glass: [0x51696f, 0x718589], metal: [0xb8c3c5, 0x707e82],

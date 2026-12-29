@@ -167,3 +167,34 @@ test("real loader admission is closed by default and opens only its complete fam
     expect(opened.root.userData.sourceQuarterTrianglesV303).toBe(native?575:117);
   }
 });
+
+test("the upper Treptowers glazing covers all elevations within the original instance budget", () => {
+  const mesh = createTreptowWaterfrontV317(false).children.at(-1) as InstancedMesh;
+  const matrix = new Matrix4();
+  const levels = new Map<number, number>();
+  let mullions = 0;
+  for (let i=0; i<mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    const m = matrix.elements;
+    if (m[12] < 6037 || m[12] > 6086 || m[14] < 2721 || m[14] > 2770) continue;
+    if (m[5] > 90) mullions++;
+    if (m[13]>32.8 && m[5]>3.8 && m[5]<3.9) levels.set(m[13],(levels.get(m[13]) ?? 0)+1);
+  }
+  expect(levels.size).toBe(24);
+  expect([...levels.values()].every(n=>n===4*13)).toBeTrue();
+  expect(mullions).toBe(4*27);
+  expect(mesh.count).toBeLessThanOrEqual(11678);
+});
+
+test.each([false,true])("the live Spree packet retires the combined tower only after admission, native=%s", async native => {
+  const id = "ring182-11_5";
+  const raw = await packet((native ? "minecraft:" : "drawn:") + id);
+  const options = { sourceQuartersV303: true, sourceQuarterSourcesV303: await loadSourceQuarterRecipesV309(id,native) };
+  const make = (ready: boolean) => done(buildSurroundingCityChunk(raw,id,native,false,
+    {...options, treptowWaterfrontV317: ready}));
+  const closed = make(false), opened = make(true);
+  const owner = "DEBE09YYP0000AJc";
+  expect(closed.root.userData.sourceQuarterOwnersV303 ?? []).not.toContain(owner);
+  expect(opened.root.userData.sourceQuarterOwnersV303).toContain(owner);
+  expect(opened.root.userData.sourceQuarterTrianglesV303).toBeGreaterThanOrEqual(native ? 1735 : 385);
+});

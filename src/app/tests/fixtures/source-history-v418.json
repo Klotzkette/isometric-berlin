@@ -1,0 +1,53 @@
+{
+  "additions": {},
+  "changes": {
+    "src/app/package.json": {
+      "after": "808ff260a627358f49d386ecb08d487a2f733002c78f809f0850e29da8c73b7d",
+      "before": "2c62e8f1a5debe63f347e2a4e4457fa0f76f0e5132b48404a22b535d95e21fdc"
+    },
+    "src/app/src/StartupModeSelection.tsx": {
+      "after": "f1ca019b1f4429a6716b9c20f9ac1e3c5058a01f2c7b7c52a3a60ed0357bd84a",
+      "before": "1f5ef9f783925e0f3328ae0ccedb3ceb00d96021db341e33ce74f1d54d35b9f4"
+    },
+    "src/app/src/TreptowWaterfrontV317.ts": {
+      "after": "9061133ab02175428af6cfd6bd66aafaf610888c504688cccaa457db70822715",
+      "before": "84d7bc011c5d2705fca2c24506c9a3ad79755fb81a90916c379e3d2ac3b5901f"
+    },
+    "src/app/src/architecturalSheen.ts": {
+      "after": "64e92de561d2c3cb6083d9be37f0e0c07f3d0b0b4a4b12e8db2ae8fdc381ebf1",
+      "before": "77c75739927cb69a4463282f377b9797c6c69877086153dd15ba967a47e87601"
+    },
+    "src/app/src/berlinPlaceViewsV378.ts": {
+      "after": "d1343b0adfc79aee988e30400aa927eecf8a174c566e47fa02ec696c9b4e59c3",
+      "before": "ff4dec68f59083edbecf2235fc649b968d5b8ee94ef15f7e29e212176164c5e9"
+    },
+    "src/app/src/data/treptowWaterfrontV317Core.json": {
+      "after": "a0f81b2b7c329c43fa5671ec858921dd0fd1876b1dbe7be86bbfb4efaaea5cb7",
+      "before": "ec2898f5bbc5c47578453dbed079a0d74310c99284cd8ca74fd45fce67685bed"
+    },
+    "src/app/src/data/treptowWaterfrontV317Navigation.json": {
+      "after": "adb87d51174b22e1480e71824f901a5d985bf6e17d6898acb1e340e4ad74f955",
+      "before": "893baa16436fb6529df79826ea6fc0eaf17e31e93035dc3103ff93ab5eb55319"
+    },
+    "src/app/src/data/treptowWaterfrontV317Packets.json": {
+      "after": "e6e7e8efc00a15ed8890c5cc9ab2bc2c26b7161cef0c8d1d1493cefbc1da31ae",
+      "before": "ac52ae1448f80c06f71653dddb9d5a1e7f3a54ed36b2fc569354774e1c0ea10b"
+    },
+    "src/app/src/mitteWindowsV412.ts": {
+      "after": "c61b22ba26eeb544a09334b8ce13944f53e35666171b612d9fab83e029b24e2b",
+      "before": "390c23b0882dce2ae5567e6419588e2743a86cec3f78e63682eb44b6079d833c"
+    },
+    "src/app/src/ordinaryWindowsV288.ts": {
+      "after": "aad58589912c5a9015e5b06fd468898655600a7de6d74a0c19798195f4b20987",
+      "before": "575bcabb1f9e22990a80fd6c22278e9e5d8c3eae3084146d4525e7186dd643bf"
+    },
+    "src/app/src/skylineFinishes.ts": {
+      "after": "5e5a6d9c2de025e5239fa314ef10706895985783117b85037fc2b992134cbe72",
+      "before": "e2cdc1bea6a089e1d86ae4ca82e0469e59f37d960a5bf3b681553dfd5fa67d9a"
+    },
+    "src/app/src/treptowWaterfrontV317Navigation.ts": {
+      "after": "44ac7195df0796ef3514a85afe1cbbba3ccc9e3738f50f8ba975b4e254ee831a",
+      "before": "434b3d09d5e55bff5eb52ae1dee5607e1f1aad2294d9d7f3a2c6dfd5d7c5dd82"
+    }
+  }
+}

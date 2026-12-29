@@ -116,3 +116,26 @@ def test_native_bodies_and_navigation_have_identical_cardinal_heights():
     if parent == "badeschiff-pool":
       target = (*target[:4], target[4], target[5] - 4)
     assert target in boxes, (parent, target)
+
+
+def test_only_the_surveyed_treptowers_tower_reaches_the_high_roof():
+  nav = read(DATA / "treptowWaterfrontV317Navigation.json")
+  tower = "DEBE3DCHQzUkz8Pk"
+  site = [r for r in nav["drawn"] if r["parentId"] == "DEBE09YYP0000AJc"]
+  assert len(site) == 75
+  assert [r["sourceId"] for r in site if r["high"] > 100] == [tower]
+  model = read(DATA / "treptowWaterfrontV317Core.json")["models"][0]
+  points = (
+    np.frombuffer(base64.b64decode(model["positions"]), "<u2").reshape(-1, 3) / 100
+    + model["origin"]
+  )
+  # A downward ray can miss the vertical fins produced by rounding slivers.
+  # Check every high vertex against the original tower's own rotated footprint.
+  from shapely import contains_xy
+  from shapely.geometry import Polygon
+
+  ring = next(r["ring"] for r in site if r["sourceId"] == tower)
+  high = points[points[:, 1] > 100]
+  assert (
+    len(high) and contains_xy(Polygon(ring).buffer(0.01), high[:, 0], high[:, 2]).all()
+  )

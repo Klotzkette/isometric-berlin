@@ -154,6 +154,19 @@ if (vMitteBay.x > 0.0 && vMitteBay.y > 0.0) {
   float bar = 1.0 - smoothstep(.008,.015 + .5 * width.x,d.x);
   float transom = 1.0 - smoothstep(.009,.014 + .5 * width.y,abs(q.y-.109));
   vec3 glass = mix(vec3(.066,.107,.126), vec3(.225,.318,.347), q.y + .5);
+  // The ledge projects beyond the opening. Use the same signed bay
+  // coordinates on both near bodies and far shells, including courtyards.
+  float detail = 1.0 - smoothstep(.026,.12,max(pixelMitte.x,pixelMitte.y));
+  if (detail > 0.0) {
+    float roomKey = fract(dot(floor(vMitteBay),vec2(.371,.743)));
+    float blind = step(.72,roomKey)*smoothstep(.064,.102,q.y+.36*(roomKey-.83));
+    float headShadow = max(smoothstep(.145,.245,q.y),smoothstep(.101,.189,-q.x));
+    glass = mix(glass,vec3(.43,.412,.362),.66*detail*blind) * (1.0-.49*detail*headShadow);
+    float ledge = 1.0-smoothstep(.212,.249,d.x);
+    float glint = 1.0-smoothstep(.008,.025,abs(q.y+.283));
+    float shade = 1.0-smoothstep(.014,.059,abs(q.y+.319));
+    diffuseColor.rgb *= 1.0 + detail*ledge*(.38*glint-.39*shade);
+  }
   vec3 trim = mix(vec3(.56,.51,.41), vec3(.084,.084,.085), smoothstep(-.26,-.19,q.y));
   vec3 pane = mix(glass, trim, jamb);
   pane = mix(pane,vec3(.39,.397,.36), .76 * max(bar,transom) * (1.0 - jamb));
@@ -178,6 +191,6 @@ export function bindMitteWindowsV412(mesh: Mesh, material: Material | Material[]
       "#include <color_fragment>", "#include <color_fragment>\n" + finish);
   };
   registerGroundRangeShaderWrapperV383(previous,material.onBeforeCompile);
-  material.customProgramCacheKey = () => key + "|mitte-windows-412";
+  material.customProgramCacheKey = () => key + "|mitte-windows-412-relief418";
   installed.add(material);
 }

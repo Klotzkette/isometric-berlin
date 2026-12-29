@@ -56,6 +56,7 @@ export const berlinPlaceViewsV378: typeof memorialViewsV378 = {
   ...tegelViewsV378,
   ...transportViewsV378, ...ringViewsV406,
   ...waterwayViewsV378,
+  "Treptowers": { position: [6012, 62, 2490], target: [6049, 60, 2744], fov: 40 },
   "Hermannplatz in Neukölln": { position: [3576, 82, 3710], target: [3541, 3, 3610], fov: 51 },
   "Weserstraße – Fahrradstraße in Neukölln": { position: [3995, 32, 3585], target: [4031, 3, 3605], fov: 52 },
   "Weserstraße – südöstlicher Abschnitt": { position: [4748, 39, 4157], target: [4715, 3, 4129], fov: 52 },

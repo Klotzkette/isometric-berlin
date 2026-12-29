@@ -15,7 +15,7 @@ const modes = [
   ["minecraft", Box, "Blöcke", "Blocks", "Minecraft-Ansicht", "Minecraft view"],
 ] as const;
 
-export function StartupModeSelection({ initialMode, language, onLanguageChange, onStart }: {
+export function StartupModeSelection({ initialMode, language, onLanguageChange, onStart, backdropUrl }: {
   initialMode: VisualMode;
   language: Language;
   onLanguageChange: (language: Language) => void;
@@ -40,7 +40,7 @@ export function StartupModeSelection({ initialMode, language, onLanguageChange, 
   };
   return <main data-view="startup-mode-selection" className="stadt startup-mode-selection" data-sky={mode}>
     <div className="stadt-panorama" aria-hidden="true">
-      <img src={assetPath("berlin.webp")} alt="" fetchPriority="high" />
+      <img src={backdropUrl || assetPath("dzi/regierungsviertel/startup-map.jpg")} alt="" fetchPriority="high" />
     </div>
     <header className="stadt-head">
       <div className="stadt-logo">
