@@ -29,9 +29,17 @@
       "after": "c95c6b59751bbbaac4dd52353aa86986282195752dd7fd74601341f17f559d40",
       "before": "e80f88bc8e23b1941566ed143c777d5ccfca9ab5c08066de66de4b2bad72ed32"
     },
+    "src/app/src/styles.css": {
+      "after": "b4ef9ba3f9bf137c266ae56febeaddc83be3bda708f94291e874298df885498e",
+      "before": "ba2ac8b8ffec4c22d400ca90b8a946030cb692c1e26fcff452d2eff78399722b"
+    },
     "src/app/src/surroundingCityColourV184.ts": {
       "after": "94b7b31c9bd0314a795ed8f73ad5dac825f5e20756b9082f0c078c2a9e71b0e3",
       "before": "c14f3e0fdc11f470ffcb3655cc36d6884b4b33cf89aac853dc8e395300bfa4ef"
+    },
+    "src/app/vite.config.ts": {
+      "after": "5c2a93aa655417c9d9531d89959c8addfecb07d44d8f6852dbd5ce2fb086e6cd",
+      "before": "5d6605bc21c5072be407171caf13bdbffc9ba808d80afcdcb2bbe85a125208f9"
     }
   }
 }
