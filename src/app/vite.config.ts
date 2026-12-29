@@ -185,11 +185,13 @@ export function viewerPreloads() {
 }
 
 const preloads = viewerPreloads();
+// The quick build uses the same lossless gzip path as fields without Zopfli receipts.
+const compressionFields = process.env.BERLIN_FAST_BUILD === "1" ? [] : undefined;
 
 export default defineConfig({
   base: "./",
-  plugins: [drawnRoofCoordinates(), nativeRoofRows(), districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(), react(), startupBudget(), preloads.plugin],
-  worker: { plugins: () => [losslessRestoredRoadSurfacesV346(), losslessJsonData(), progressiveWorkerBudget()] },
+  plugins: [drawnRoofCoordinates(), nativeRoofRows(), districtRecipeAssets(), networkPacketAssets(), losslessRestoredRoadSurfacesV346(), losslessJsonData(compressionFields), react(), startupBudget(), preloads.plugin],
+  worker: { plugins: () => [losslessRestoredRoadSurfacesV346(), losslessJsonData(compressionFields), progressiveWorkerBudget()] },
   build: {
     sourcemap: false,
     modulePreload: { resolveDependencies: preloads.resolveDependencies },

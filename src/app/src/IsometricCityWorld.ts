@@ -1646,11 +1646,11 @@ export const ISO_GROUND_SHADES: Record<string, readonly number[]> = {
   asphalt: [0xc3c8c3, 0xc6cbc5],
   // Closely spaced sage lawns avoid noisy stripes while retaining enough
   // separation to read the park as a drawn surface.
-  grass: [0xb9d9aa, 0xbadaab, 0xb8d8a9],
+  grass: [0xabcfa1, 0xacd0a2, 0xaacea0],
   plazaBrick: [0xf0d6bb, 0xedcfb2],
   // Drawn bridge decks: light stone, clearly distinct from water below.
   bridge: [0xe7e4da, 0xe9e6dd],
-  water: [0xa8d5e8, 0xa5d2e5],
+  water: [0x81c9db, 0x7dc7d7],
 };
 
 // Flat drawn facade tones per building class, with deterministic
@@ -2008,13 +2008,22 @@ export function createDistantBuildingShells(
   const color = new Color();
   const capColor = new Color();
   const upperColor = new Color(POTSDAMER_UPPER_STOREYS.color);
-  // All vertices on a flat face share the same quantized normal and shade.
-  const faceAttributes = (nx: number, ny: number, nz: number, tone: Color, count: number): void => {
+  // Reuse a single quantized normal per face and shade the lower wall edge.
+  const faceAttributes = (nx: number, ny: number, nz: number, tone: Color, count: number, ground = false): void => {
     const qx = Math.round(nx * 127), qy = Math.round(ny * 127), qz = Math.round(nz * 127);
     const shade = isoFaceShade(nx, ny, nz);
     const red = Math.round(tone.r * shade * 255);
     const green = Math.round(tone.g * shade * 255);
     const blue = Math.round(tone.b * shade * 255);
+    // Outer shell quads have low, low, high, high vertex order. Keep the
+    // same light direction and cool bounce when detail replaces them.
+    if (ground && count === 4) {
+      const r = Math.round(red * BASE_RED), g = Math.round(green * BASE_GREEN), b = Math.round(blue * BASE_BLUE);
+      for (let point = 0; point < 4; point++) normals.push(qx, qy, qz);
+      colors.push(r, g, b); colors.push(r, g, b);
+      colors.push(red, green, blue); colors.push(red, green, blue);
+      return;
+    }
     for (let i = 0; i < count; i++) {
       normals.push(qx, qy, qz);
       colors.push(red, green, blue);
@@ -2121,7 +2130,7 @@ export function createDistantBuildingShells(
         positions.push(x2, low, z2);
         positions.push(x2, high, z2);
         positions.push(wall.x1, high, wall.z1);
-        faceAttributes(wall.nx,0,wall.nz,level === 0 ? color : upperColor,4);
+        faceAttributes(wall.nx,0,wall.nz,level === 0 ? color : upperColor,4,level === 0);
         if (-wall.dirZ * wall.nx + wall.dirX * wall.nz > 0) {
           indices.push(a, b, c); indices.push(a, c, d);
         } else {
@@ -2614,7 +2623,7 @@ export function setIsoNightPresentation(
     // opaque tone — "Wasser dunkel mit dezenter Mondspiegelung erlaubt":
     // a subtle, authored-colour hint of a moonlit surface, not a light.
     (waterSurface.material as MeshBasicMaterial).color.setHex(
-      moonlit ? MOONLIT_WATER : night ? 0x27435c : 0x9fc7d8,
+      moonlit ? MOONLIT_WATER : night ? 0x1d4162 : 0x61acc4,
     );
     (waterSurface.material as MeshBasicMaterial).opacity = moonlit
       ? 0.68
@@ -3170,18 +3179,21 @@ function withoutVisualTopCap(
 
 /**
  * Isometric face shading ("mehr Shading, kompletter isometrischer
- * Realismus"): every face keeps ONE constant tone, but its brightness
- * depends on which way it faces — the classic axonometric drawing
- * convention. Tops stay full, the two visible wall directions step down
- * so volumes read plastically; still flat, still unlit, no gradients.
+ * Realismus"): wall orientation controls the base tone. The lower edge
+ * receives the same baked cool falloff in both levels of detail.
+ * Tops keep their full colour. Neither pass needs a new light or texture.
  */
 export const ISO_FACE_SHADE = {
-  east: 0.95,
-  north: 0.98,
-  south: 0.92,
+  east: 0.86,
+  north: 0.90,
+  south: 0.96,
   top: 1,
-  west: 0.89,
+  west: 0.995,
 } as const;
+
+const BASE_RED = 0.76;
+const BASE_GREEN = 0.81;
+const BASE_BLUE = 0.88;
 
 export function isoFaceShade(nx: number, ny: number, nz: number): number {
   if (ny > 0.55) {
@@ -10909,13 +10921,13 @@ export function createSmoothSurfaces(
   const water = buildPlate(rivers, waterTopY);
   if (water) {
     const dayMaterial = new MeshBasicMaterial({
-      color: 0x9fc7d8,
+      color: 0x61acc4,
       depthWrite: false,
       opacity: 0.46,
       transparent: true,
     });
     const nightMaterial = new MeshBasicMaterial({
-      color: 0x27435c,
+      color: 0x1d4162,
       depthWrite: false,
       opacity: 0.6,
       transparent: true,
@@ -11846,13 +11858,13 @@ function addBasinsAndSunkenWalls(
     waterParts,
     "basin water",
     new MeshBasicMaterial({
-      color: 0x9fc7d8,
+      color: 0x61acc4,
       depthWrite: false,
       opacity: 0.68,
       transparent: true,
     }),
     new MeshBasicMaterial({
-      color: 0x27435c,
+      color: 0x1d4162,
       depthWrite: false,
       opacity: 0.78,
       transparent: true,
@@ -12249,7 +12261,8 @@ function* buildCityPrisms(
   const color = new Color();
   const capColor = new Color();
   const upperStoreyColor = new Color(POTSDAMER_UPPER_STOREYS.color);
-  const facadeShadeBytes = new Uint8Array(36);
+  // An extra 18 temporary bytes per builder, independent of geometry size.
+  const facadeShadeBytes = new Uint8Array(54);
   const writeShadeBytes = (
     offset: number,
     tone: Color,
@@ -12281,6 +12294,7 @@ function* buildCityPrisms(
     facadeTone: Color,
     capTone: Color,
     capY: number,
+    groundY: number,
     upperY?: number,
   ): void => {
     const positions = geometry.getAttribute("position").array as Float32Array;
@@ -12292,6 +12306,13 @@ function* buildCityPrisms(
     writeShadeBytes(9, facadeTone, ISO_FACE_SHADE.north);
     writeShadeBytes(12, facadeTone, ISO_FACE_SHADE.west);
     writeShadeBytes(15, capTone, ISO_FACE_SHADE.top);
+    // Bake sky bounce at street level into the existing normalized colours.
+    // The upper edge, top cap, window reveals and measured roof keep their paint.
+    for (let j = 3; j <= 12; j += 3) {
+      facadeShadeBytes[j + 36] = Math.round(facadeShadeBytes[j] * BASE_RED);
+      facadeShadeBytes[j + 37] = Math.round(facadeShadeBytes[j + 1] * BASE_GREEN);
+      facadeShadeBytes[j + 38] = Math.round(facadeShadeBytes[j + 2] * BASE_BLUE);
+    }
     if (upperY !== undefined) {
       writeShadeBytes(18, upperStoreyColor, ISO_FACE_SHADE.top);
       writeShadeBytes(21, upperStoreyColor, ISO_FACE_SHADE.east);
@@ -12324,6 +12345,10 @@ function* buildCityPrisms(
         if (Math.min(positions[triangle + 1], positions[triangle + 4], positions[triangle + 7]) >= upperY - 0.001) {
           shadeOffset += 18;
         }
+      }
+      // Include the underside shared with the wall base in detailed geometry.
+      if (shadeOffset >= 3 && shadeOffset <= 12 && positions[offset + 1] <= groundY + 0.01) {
+        shadeOffset += 36;
       }
       colors[offset] = facadeShadeBytes[shadeOffset];
       colors[offset + 1] = facadeShadeBytes[shadeOffset + 1];
@@ -12560,7 +12585,7 @@ function* buildCityPrisms(
     // Reichstag's huge roof was one warm brown slab).
     const capTone = roofColorFor(building, color, capColor, urban, paint);
     const capY = y0 + bodyHeight - 0.05;
-    bakeFacadeColor(geometry, color, capTone, capY,
+    bakeFacadeColor(geometry, color, capTone, capY, y0,
       hasUpperStoreys ? y0 + POTSDAMER_UPPER_STOREYS.startM : undefined);
     bodyGeometries.push(geometry);
     if (options.includeLegacyChariteFacade !== false && CHARITE_BETTENHOCHHAUS_IDS.has(building.id)) {
@@ -12931,7 +12956,7 @@ function* buildCityPrisms(
       const urbanOrdinary = urban &&
         HERO_PRISM_TONES[building.id] === undefined &&
         !potsdamerPanoramaMaterialFor(building.id);
-      const sockelTone = color.clone().multiplyScalar(urbanOrdinary ? 0.74 : 0.92);
+      const sockelTone = new Color();
       const corniceTone = color
         .clone()
         .multiplyScalar(0.95)
@@ -12959,6 +12984,16 @@ function* buildCityPrisms(
           ),
         );
         sockel.computeVertexNormals();
+        // The trim and the street-level wall share the same quantized colour.
+        // Match the distant shell even when this wall faces away from the sun.
+        const base = 36 + (Math.abs(wall.nx) >= Math.abs(wall.nz)
+          ? (wall.nx > 0 ? 3 : 12)
+          : (wall.nz > 0 ? 6 : 9));
+        sockelTone.setRGB(
+          facadeShadeBytes[base] / 255,
+          facadeShadeBytes[base + 1] / 255,
+          facadeShadeBytes[base + 2] / 255,
+        );
         bakeColor(sockel, sockelTone);
         bodyGeometries.push(sockel);
         if (!roofTriangles && !(options.tachelesFrontsV270 && isAuguststrasseOldGableRimV270(
@@ -13739,7 +13774,7 @@ function* addCoreGround(
       const surface = new InstancedMesh(
         new BoxGeometry(1, 1, 1),
         new MeshBasicMaterial({
-          color: 0x9fc7d8,
+          color: 0x61acc4,
           opacity: 0.45,
           transparent: true,
           depthWrite: false,

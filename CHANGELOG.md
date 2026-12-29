@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.297 · Stadtlicht
+
+- Serve one GitHub Pages build at both public addresses. Keep the same relative URLs for the 3D engine, workers, data and credits.
+- Add a bilingual, touch-friendly chooser with a Berlin illustration, six visual modes and direct links.
+- Bake directional façade tones and cooler lower edges into the existing colour buffers, including the trim. Keep geometry, view distances and rendering budgets intact.
+- Adjust daylight, sky, park and water colours and reduce background filtering on the controls.
+
 ## 1.0.296 · Berlin housing estates
 
 - Add [2,190 measured residential buildings](docs/estate-inventory-v416.md) in 13 search areas with independently streamed drawn and block geometry.

@@ -61,11 +61,23 @@ test("real core owners use retained CSS/material evidence in both construction p
   }
 });
 
-test("existing source hex, authored hero and coloured sample bytes remain exact", () => {
+test("Stadtlicht changes only baked colours of source, hero and sampled façades", () => {
+  // Retain every original index, position, normal, buffer count and size.
+  const shaded: Record<string, string> = {
+    "10895838:distant": "d9b196654880eae90e70bc15ebec3dc1cc8ac6e837140a62f33374e2deee3d13",
+    "10895838:detailed": "e2284db8e7fe10648e48fd181ba0b512da4d4639eeaced365ca623fe1ca9b876",
+    "gCPv6VJo:distant": "fac7579d2f0ff11360f37aa5176cbbbba5f1052e85ef54822e3e06687f7bc222",
+    "gCPv6VJo:detailed": "2d82c826939f43bb721253675ee0cd285eb8df89bd7645a3451300eed38ef4b2",
+    "99MFTlRq:distant": "ec03b13d9f263f765f4b00028bf33aaf344ba6bc82510a02726096c835b1d1b9",
+    "99MFTlRq:detailed": "b615ce228146fb2cd09da0e28dbd530ee562be9139411fa36bf1cb714833f7f8",
+    "v211-coloured:distant": "592df42ebe43996bdbb0d03a5ca43aa5b5550fa50b2f9d8593f1209bed7f7ce7",
+    "v211-coloured:detailed": "a35cd03ea4597125e72c71ce8f3d429de460e3d07dfcf94e3cf71c15248593f5",
+  };
   for (const id of ["10895838", "gCPv6VJo", "99MFTlRq", "v211-coloured"]) {
     for (const pass of ["distant", "detailed"] as const) {
       const root = drawnV211(fixtureV211(id), pass);
-      try { expect(snapshotV211(root)).toEqual(before.drawn[`${id}:${pass}` as keyof typeof before.drawn]); }
+      const key = `${id}:${pass}` as keyof typeof before.drawn;
+      try { expect(snapshotV211(root)).toEqual({ ...before.drawn[key], colours: shaded[key] }); }
       finally { disposeV211(root); }
     }
   }
@@ -99,7 +111,8 @@ test("the neutral correction reduces the former ivory lift gently in the actual 
     for (let i = 0; i < p.count; i++) if (p.getY(i) === 4) {
       const shade = isoFaceShade(n.getX(i), n.getY(i), n.getZ(i));
       oldLight += (old.r + old.g + old.b) * shade / 3;
-      newLight += (c.getX(i) + c.getY(i) + c.getZ(i)) / 3;
+      // Compare the paint before street-level lighting, as in the original sample.
+      newLight += (c.getX(i) / .76 + c.getY(i) / .81 + c.getZ(i) / .88) / 3;
       count++;
     }
     const reduction = (oldLight - newLight) / count;

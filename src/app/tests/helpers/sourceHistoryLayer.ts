@@ -67,7 +67,11 @@ export function readSourceHistoryLayer(
         if (digest(bytes) !== change.after) throw new Error(`Changed ${version} result: ${path}`);
       }
       for (const [path, hash] of Object.entries(receipt.additions)) {
-        const registered = !Object.hasOwn(before, path) && (path.endsWith(".json.gz") || files.includes(path));
+        // The source inventory only enumerates src/app/src. The v414 receipt also
+        // tracks a build script. Its bytes are verified against the receipt below.
+        const buildScript = /^src\/app\/scripts\/[\w-]+\.ts$/.test(path);
+        const registered = !Object.hasOwn(before, path) &&
+          (path.endsWith(".json.gz") || files.includes(path) || buildScript);
         const bytes = current(path, readFileSync(resolve(repository, path)));
         if (!registered || digest(bytes) !== hash) throw new Error(`Changed ${version} addition: ${path}`);
       }

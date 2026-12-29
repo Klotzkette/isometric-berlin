@@ -1,0 +1,37 @@
+{
+  "additions": {},
+  "changes": {
+    "src/app/package.json": {
+      "after": "2c62e8f1a5debe63f347e2a4e4457fa0f76f0e5132b48404a22b535d95e21fdc",
+      "before": "10d6fa5827e862a31c24b01ab016a02fbaa04ef9a5ae4ab1b30adc53187ea19d"
+    },
+    "src/app/src/IsometricCityWorld.ts": {
+      "after": "25bfba2f034d22d9ab673947005a840859164bcea6f489d49a38a1b92586231a",
+      "before": "65cd42005f5af30892d52dc008f7a855ac8ae8ad67cf76d9d05a913f8f4b8d8f"
+    },
+    "src/app/src/LehrterGardenPayloadV358.ts": {
+      "after": "a2107d7e2e8a959fa1c086da08c18b6a9801b4d0fa7462e1765833da0334a29d",
+      "before": "103bf1015dd156e8039885f2369d24a5fbb105c13a5bbfef8f7fd485266561af"
+    },
+    "src/app/src/StartupModeSelection.tsx": {
+      "after": "1f5ef9f783925e0f3328ae0ccedb3ceb00d96021db341e33ce74f1d54d35b9f4",
+      "before": "28e85b9ff6c4b6b7760a6990d2129bf8f33a1b3d93716f52c0cbd570df8622ec"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "f8b385d2e6492f55bff813c6023fa17bb6f5c910dbf9f2167cf88f54a5e484d0",
+      "before": "c8082c65e0d89aba71181fd82a1676f671b1d22fa1eb24232eed62d366df9d3b"
+    },
+    "src/app/src/main.tsx": {
+      "after": "0fe03b254d9c30962784bd4b9fa1b70330d5b977e4218248a543644e6361d37d",
+      "before": "23f1c2d9e52712d5a85586f307d21408c40c60a01edb54d1bf32de4cbf99d20b"
+    },
+    "src/app/src/presentationTone.ts": {
+      "after": "c95c6b59751bbbaac4dd52353aa86986282195752dd7fd74601341f17f559d40",
+      "before": "e80f88bc8e23b1941566ed143c777d5ccfca9ab5c08066de66de4b2bad72ed32"
+    },
+    "src/app/src/surroundingCityColourV184.ts": {
+      "after": "94b7b31c9bd0314a795ed8f73ad5dac825f5e20756b9082f0c078c2a9e71b0e3",
+      "before": "c14f3e0fdc11f470ffcb3655cc36d6884b4b33cf89aac853dc8e395300bfa4ef"
+    }
+  }
+}

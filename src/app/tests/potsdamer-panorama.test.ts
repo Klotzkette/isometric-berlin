@@ -47,9 +47,12 @@ test("gold, terracotta, glass and pale residential facades stay distinct in dist
     const colors = shell.geometry.getAttribute("color");
     const expected = new Color(potsdamerPanoramaMaterialFor(building.id)!.facade);
     const shade = isoFaceShade(normals.getX(0), normals.getY(0), normals.getZ(0));
-    expect(colors.getX(0)).toBeCloseTo(expected.r * shade, 2);
-    expect(colors.getY(0)).toBeCloseTo(expected.g * shade, 2);
-    expect(colors.getZ(0)).toBeCloseTo(expected.b * shade, 2);
+    expect(colors.getX(2)).toBeCloseTo(expected.r * shade, 2);
+    expect(colors.getX(0)).toBeCloseTo(colors.getX(2) * 0.76, 2);
+    expect(colors.getY(2)).toBeCloseTo(expected.g * shade, 2);
+    expect(colors.getY(0)).toBeCloseTo(colors.getY(2) * 0.81, 2);
+    expect(colors.getZ(2)).toBeCloseTo(expected.b * shade, 2);
+    expect(colors.getZ(0)).toBeCloseTo(colors.getZ(2) * 0.88, 2);
     shell.geometry.dispose();
   }
 });

@@ -3343,7 +3343,7 @@ function setSceneLighting(
         ? 0xc9d5dc
         : isSchwellenraum
           ? SCHWELLENRAUM_SKY_COLOR
-          : 0xdcf3f9;
+          : 0xc1e3fa;
   runtime.scene.background = new Color(sky);
   runtime.renderer.setClearColor(sky, 1);
   // No fog in the drawn modes ("verschwindet alles in einem Nebel …
@@ -8380,7 +8380,7 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       // reads as a second outline while the camera moves across detailed roofs.
       renderer.shadowMap.type = PCFShadowMap;
       renderer.setPixelRatio(1);
-      renderer.setClearColor(0xdcf3f9, 1);
+      renderer.setClearColor(0xc1e3fa, 1);
       renderer.domElement.className = "three-canvas";
       renderer.domElement.tabIndex = 0;
       renderer.domElement.setAttribute("aria-label", canvasAriaLabel);
@@ -8390,8 +8390,8 @@ export const ThreeViewer = forwardRef<ThreeViewerHandle, ThreeViewerProps>(
       // The world origin is fixed. Re-composing it on every render forces a
       // full matrixWorld update even for the immutable city and park layers.
       scene.matrixAutoUpdate = false;
-      scene.background = new Color(0xdcf3f9);
-      scene.fog = new Fog(0xdcf3f9, 1100, 2550);
+      scene.background = new Color(0xc1e3fa);
+      scene.fog = new Fog(0xc1e3fa, 1100, 2550);
       // Day levels; setSceneLighting re-applies the per-mode rig on the
       // first frame. Kept in range on their own — no film curve compresses
       // an over-driven scene back down any more.

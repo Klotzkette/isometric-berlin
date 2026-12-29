@@ -179,7 +179,7 @@ describe("startup presentation gate", () => {
   });
 
   test("forces WebGL clears to visible mode colours instead of browser black", () => {
-    expect(viewerSource).toContain("renderer.setClearColor(0xdcf3f9, 1)");
+    expect(viewerSource).toContain("renderer.setClearColor(0xc1e3fa, 1)");
     expect(viewerSource).toContain("runtime.renderer.setClearColor(sky, 1)");
     expect(viewerSource).toContain("runtime.renderer.setClearColor(deep, 1)");
     expect(stylesSource).toContain(".three-canvas");

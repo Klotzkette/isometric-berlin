@@ -7,6 +7,7 @@ import { preloadThreeViewer } from "./viewerEngineLoader";
 import { readViewerVisit } from "./viewerSessionRecovery";
 import { PROJECT_VERSION } from "./projectMetadata";
 import "./styles.css";
+import "./stadt.css";
 
 // Register before React can request a lazy viewer chunk. A tab kept open over
 // a deployment can otherwise retain an HTML manifest whose hashed 3D asset no

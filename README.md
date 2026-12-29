@@ -2,15 +2,21 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**[Berlin 1.0.296 im Browser öffnen / Open Berlin 1.0.296](https://klotzkette.github.io/isometric-berlin/?v=1.0.296)** · [Viewer und Prüfungen / Viewer checks](docs/housing-v416.md)
+**[Berlin 1.0.297 · Stadtlicht auf GitHub Pages](https://klotzkette.github.io/isometric-berlin/?v=1.0.297)** · **[Stadtlicht auf ChatGPT Sites](https://berlin-stadtlicht-3d.tom-braegelm-2788.chatgpt.site/?v=1.0.297)**
 
-[Berliner Großsiedlungen / Berlin housing estates](docs/housing-v416.md) · [Märkisches Viertel](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=markisches-viertel-hochhauser) · [Marzahn](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=marzahn-loggien) · [Fennpfuhl](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=lichtenberg-fennpfuhl) · [Schlangenbader Straße](https://klotzkette.github.io/isometric-berlin/?v=1.0.296#landmark=schlangenbader-strasse-autobahnuberbauung)
+Beide Adressen zeigen denselben 3D-Viewer. Die Häuser erhalten an der Straße kühlere Schatten, Dachkanten bleiben hell. Auf dem Handy und am Computer stehen alle sechs Ansichten zur Wahl.
+
+Both addresses serve the same viewer. Shading at street level carries through from distant buildings to close-ups. The six modes remain available on desktop and mobile.
+
+[Veröffentlichung / Deployment](docs/deployment.md) · [Stadtmodell 1.0.296 / City model](docs/housing-v416.md)
+
+[Berliner Großsiedlungen / Berlin housing estates](docs/housing-v416.md) · [Märkisches Viertel](https://klotzkette.github.io/isometric-berlin/?v=1.0.297#landmark=markisches-viertel-hochhauser) · [Marzahn](https://klotzkette.github.io/isometric-berlin/?v=1.0.297#landmark=marzahn-loggien) · [Fennpfuhl](https://klotzkette.github.io/isometric-berlin/?v=1.0.297#landmark=lichtenberg-fennpfuhl) · [Schlangenbader Straße](https://klotzkette.github.io/isometric-berlin/?v=1.0.297#landmark=schlangenbader-strasse-autobahnuberbauung)
 
 **[1.0.295](docs/viewer-v415.md)**
 
-Der Webviewer und die Downloads verwenden denselben Stadtstand. Beim Aufsteigen laden auf dem Desktop mehr sichtbare Bodenflächen in der Ferne früher. Touchgeräte behalten die Ladereihenfolge von 1.0.292. Beide verwenden dieselben Modelle und Sichtweiten wie zuvor, ergänzt um die neuen Details.
+In 1.0.295 erschienen Webviewer und Downloads mit demselben Stadtstand. Beim Aufsteigen laden auf dem Desktop mehr sichtbare Bodenflächen in der Ferne früher. Touchgeräte behalten die Ladereihenfolge von 1.0.292. Beide verwenden dieselben Modelle und Sichtweiten wie zuvor, ergänzt um die neuen Details.
 
-The web viewer and downloads share one city build. Desktop flights bring visible distant ground forward in the queue. Touch devices keep the 1.0.292 loading order. Both profiles retain the existing models and viewing distances and include the new details.
+The 1.0.295 web viewer and downloads shared one city build. Desktop flights bring visible distant ground forward in the queue. Touch devices keep the 1.0.292 loading order. Both profiles retain the existing models and viewing distances and include the new details.
 
 [Fernsehturm und Gendarmenmarkt](docs/mitte-v414.md) · [Europa-Center](docs/europa-v414.md) · [Zoo und Tierpark](docs/zoos-v414.md) · [Großer Tiergarten](docs/tiergarten-v414.md) · [DZ Bank an der Behrenstraße](docs/dz-bank-south-v413.md)
 
@@ -30,7 +36,7 @@ An explorable 3D Berlin built from open geodata. Walk its streets, fly above
 the Spree and discover the city's architecture from an isometric perspective.
 
 **[Viewer öffnen / Explore Berlin](https://klotzkette.github.io/isometric-berlin/)** ·
-[Download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip) ·
+[Offline-Archiv / Latest offline release](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip) ·
 [Brandenburger Tor und Quadriga](docs/brandenburger-tor-v397.md) ·
 [Potsdamer Platz, Leipziger Platz und Stelenfeld](docs/potsdamer-platz-v385.md) ·
 [Gendarmenmarkt und Friedrichstraße](docs/gendarmenquartier-v383.md) ·
@@ -177,7 +183,7 @@ Die vollständige gezeichnete Detailstufe steht auch auf Touchgeräten bereit.
 
 ### Herunterladen und lokal starten
 
-Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.295&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
+Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.297&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
 
 Der [ZIP-Download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 enthält den vollständigen statischen Viewer mit seinen Stadtdateien.
@@ -304,7 +310,7 @@ current view. Touch devices retain the full drawn detail.
 
 ### Run locally
 
-For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.295&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
+For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.297&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
 
 The [ZIP download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 contains the complete static viewer and city assets. You need **Python 3**

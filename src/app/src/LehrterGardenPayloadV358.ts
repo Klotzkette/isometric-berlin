@@ -63,7 +63,7 @@ export function correctGardenVoxelsV358(payload: VoxelPayload): VoxelPayload {
 
   const corrections = new Map<number, Map<number, VoxelRun[]>>();
   for (const receipt of receipts.voxelRuns) {
-    const row = rows[receipt.row];
+    const row: VoxelRun[] | undefined = rows[receipt.row];
     if (!row) return payload;
     const index = row.findIndex((run) => run.every((value, field) => value === receipt.prior[field]));
     if (index < 0 || corrections.get(receipt.row)?.has(index)) return payload;

@@ -88,7 +88,7 @@ export function surroundingGenericColour(
   if (scratch && yCm !== undefined && owner.lowCm !== undefined && owner.highCm !== undefined &&
       owner.highCm > owner.lowCm) {
     const height = Math.max(0, Math.min(1, (yCm - owner.lowCm) / (owner.highCm - owner.lowCm)));
-    const light = 0.88 + 0.13 * height;
+    const light = 0.73 + 0.29 * height;
     for (let channel = 0; channel < 3; channel++)
       scratch[channel] = Math.min(255, Math.round(owner.palette.wall[channel] * light));
     return scratch;

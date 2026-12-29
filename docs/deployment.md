@@ -36,6 +36,17 @@ uv run python scripts/check_release_readiness.py
 uv run python scripts/smoke_local_package.py
 ```
 
+## Stadtlicht web deployment
+
+The production source is `main`. Build once, package the complete city and publish that tree to `gh-pages` with `.nojekyll`. The two addresses use the same release.
+
+- [GitHub Pages](https://klotzkette.github.io/isometric-berlin/) serves the static release under `/isometric-berlin/`.
+- [ChatGPT Sites](https://berlin-stadtlicht-3d.tom-braegelm-2788.chatgpt.site/) serves the same files at the root. The Site worker reads the published Pages tree, preserving byte ranges and serving hashed modules with long cache lifetimes. It keeps visitor credentials and location parameters off the upstream request.
+
+For the 1.0.297 web build, run `BERLIN_FAST_BUILD=1 bun ./node_modules/vite/bin/vite.js build` with Bun 1.3.5 in `src/app`. This uses lossless gzip for the small set of fields normally compressed with Zopfli. The default build still uses Zopfli. Both paths use the same data and browser decoder. The compact surrounding-city tree is unchanged from 1.0.296.
+
+When verifying a release, compare the entry HTML, its hashed scripts, the progressive worker, `package-manifest.json` and sample geometry bytes at both roots. Test direct links with a theme and language on each host. GitHub Pages and browser caches can briefly retain the previous entry HTML. A change to `main` becomes visible when its build reaches `gh-pages`. Offline release archives are versioned separately.
+
 ## Browser startup gate
 
 Asset hashes and HTTP checks do not execute the scene. Before publishing, serve

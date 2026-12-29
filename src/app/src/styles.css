@@ -246,7 +246,7 @@ button:active:not(:disabled) {
  * a cross-fade only after the requested drawn world has rendered successfully
  * (or after a real load failure makes the photo mesh the explicit fallback).
  */
-.startup-mode-selection {
+.startup-mode-selection:not(.stadt) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

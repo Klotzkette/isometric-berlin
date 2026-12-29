@@ -3,6 +3,12 @@
 This project, **Isometric Berlin**, is an independent, derivative work
 inspired by **Isometric NYC** by Andy Coenen.
 
+## Stadtlicht
+
+The startup illustration is an AI-generated artist’s impression of Berlin.
+The 3D scene uses the source data credited below. Manrope is distributed
+under the [SIL Open Font License 1.1](src/app/public/manrope-license.txt).
+
 ## Upstream
 
 - Repository: <https://github.com/cannoneyed/isometric-nyc>
