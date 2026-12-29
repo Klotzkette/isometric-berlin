@@ -4,6 +4,7 @@
 
 - Restore the original startup map in the chooser and while loading the city.
 - Retire the obsolete combined-height Treptowers block with the current Spree packets. Remove numerical slivers from the visible walls and navigation. Keep all 75 measured building parts and add a direct view from the river.
+- Keep the historic Wall and state boundary visible on the map. Let nearby buildings occlude those lines in low street and river views.
 - Fit a continuous upper glass skin, silver framing and a lower stone grid to the tower. Preserve the independent block model.
 - Show relief on designated masonry, glass and existing window batches. Fade the fine detailing at distance without adding a draw call.
 

@@ -1,5 +1,5 @@
 import {describe,expect,test} from "bun:test";
-import {LineSegments} from "three";
+import {LineSegments,PerspectiveCamera,Scene,type WebGLRenderer,type Group} from "three";
 import {createBerlinBoundariesV200} from "../src/BerlinBoundariesV200";
 import data from "../src/data/berlinBoundariesV200.json";
 import {terrainGroundAt} from "../src/weinbergTerrainV176";
@@ -34,4 +34,23 @@ describe("Complete thin source boundaries",()=>{
     }
     expect(bytes).toBe(459316);expect(bytes).toBeLessThan(512*1024);expect(disposed).toBe(4);
   });
+});
+
+test("near facades occlude both border annotations while the overhead map retains the complete course",()=>{
+  const camera = new PerspectiveCamera(), scene = new Scene();
+  for(const native of [false,true]) for(const o of createBerlinBoundariesV200(native).children){
+    const line = o as LineSegments;
+    const material = Array.isArray(line.material) ? line.material[0] : line.material;
+    for(const [altitude,pitch,occlude] of [[62,0,true],[62,-1.3,false],[600,-.2,false]] as const) {
+      camera.position.y = altitude;
+      camera.rotation.x = pitch;
+      camera.updateMatrixWorld();
+      const args = [{} as WebGLRenderer,scene,camera,line.geometry,material,{} as Group] as const;
+      line.onBeforeRender(...args);
+      expect(material.depthTest).toBe(occlude);
+      expect(material.depthWrite).toBe(false);
+      line.onAfterRender(...args);
+      expect(material.depthTest).toBe(false);
+    }
+  }
 });
