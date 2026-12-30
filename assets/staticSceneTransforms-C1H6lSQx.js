@@ -1,0 +1,1 @@
+function e(e){e.userData.cartographicOverlay=!0,e.onBeforeRender=(e,t,n,r,i)=>{let a=n.matrixWorld.elements;i.depthTest=a[13]<350&&a[9]<.6},e.onAfterRender=(e,t,n,r,i)=>{i.depthTest=!1}}function t(e){return e.matrixAutoUpdate&&e.updateMatrix(),e.matrixAutoUpdate=!1,e.matrixWorldNeedsUpdate=!0,e}function n(e){return e.traverse(t),e}export{t as n,n as r,e as t};
