@@ -109,6 +109,52 @@ export function sightSlug(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// Separate search normalization from the spelling of published URLs.
+const searchAliases = new Map([
+  ["hbf", "hauptbahnhof"], ["alex", "alexanderplatz"], ["tv tower", "fernsehturm"],
+  ["brandenburg gate", "brandenburger tor"], ["central station", "hauptbahnhof"],
+]);
+function searchSpelling(name: string) {
+  return sightSlug(name).replace(/([aou])e/g, "$1").replaceAll("-", " ");
+}
+
+// One insertion, deletion, substitution or transposition between whole words.
+function nearWord(a: string, b: string): boolean {
+  if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.length > b.length
+    ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+export function indexPlaceSearch<T extends NamedSight>(places: T[]) {
+  const seen = new Set<string>();
+  const entries = places.flatMap(place => {
+    if (seen.has(place.name)) return [];
+    seen.add(place.name);
+    const name = searchSpelling(place.name);
+    return [{ place, compact: name.replaceAll(" ", ""), parts: name.split(" ") }];
+  });
+  return (input: string) => {
+    const query = searchSpelling(input);
+    if (!query) return [];
+    const words = (searchAliases.get(query) ?? query).split(" ");
+    const joined = words.join("");
+    const exact: T[] = [], prefix: T[] = [], partial: T[] = [];
+    for (const { place, compact } of entries) {
+      if (compact === joined) exact.push(place);
+      else if (compact.startsWith(joined)) prefix.push(place);
+      else if (words.every(word => compact.includes(word))) partial.push(place);
+    }
+    if (exact.length || prefix.length || partial.length) return [...exact, ...prefix, ...partial];
+    return entries.filter(({ compact, parts }) => nearWord(joined, compact) ||
+      words.every(word => compact.includes(word) || parts.some(part => nearWord(word, part))))
+      .map(entry => entry.place);
+  };
+}
+
 function legacySightSlug(name: string): string {
   return name
     .normalize("NFKD")

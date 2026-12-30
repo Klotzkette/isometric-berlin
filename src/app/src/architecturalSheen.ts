@@ -39,6 +39,15 @@ const fragmentDeclaration = vertexDeclaration + "\nuniform vec2 uArchitecturalSh
 
 // Fragment derivatives also give the right plane on the compact city prisms
 // that carry no normals. mvPosition already includes batching and instancing.
+// Grounded city prisms have two endpoint heights per wall. Interpolation
+// supplies the local floor phase and distance to the eaves without a buffer.
+// Upper-storey panels with both ends off the datum retain their own trim.
+const cityElevation = `
+float wallHeight = (modelMatrix * vec4(transformed, 1.0)).y - 3.0;
+vWallElevation = abs(wallHeight) < .015 ? vec2(0.) :
+  vec2(1., max(1., floor(wallHeight / 3.35 + .5)));
+`;
+
 const dayFinish = `
 if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
   vec3 across = dFdx(vArchitecturalView), down = dFdy(vArchitecturalView);
@@ -48,8 +57,10 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
   float facing = dot(n, sun);
   vec3 base = clamp(outgoingLight, 0.0, 1.0);
   vec3 room = 1.0 - base;
-  outgoingLight += room * base * surfaceStrength.x *
-    max(0.0, facing) * vec3(1.0, 0.90, 0.75);
+  // Separate warm sunlit planes from sides receiving cooler skylight.
+  outgoingLight += base * surfaceStrength.x * (
+    room * max(0.0, facing) * vec3(1.54, 1.30, 1.05) +
+    min(0.0, facing) * vec3(1.55, 1.18, .78));
   // Only previously identified wall paint can receive joints. Project in
   // metres so that adjacent panels keep their courses while the camera moves.
   float footprint = max(dot(across,across), dot(down,down));
@@ -58,9 +69,27 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
     float pixel = sqrt(footprint);
     float y = wall.y - 3.0;
     float band = mod(y+.18,3.35);
+    float trim = 0.0;
+    #ifdef CITY_WALL_ELEVATION
+      if (vWallElevation.x > .0001 && vWallElevation.x < .99995 && y > 0.) {
+        float height = y / vWallElevation.x;
+        if (height >= 4.0) {
+          float below = height - y;
+          float width = .5 * pixel;
+          float lip = 1.0 - smoothstep(.10,.18+width,below);
+          float soffit = 1.0 - smoothstep(.055,.24+width,abs(below-.27));
+          float sill = 1.0 - smoothstep(.04,.11+width,abs(y-.67));
+          trim = .20*lip - .28*soffit + .14*sill - .16*(1.0-smoothstep(.55,.69,y));
+          // Centre the repetition on the wall's fitted storeys. Avoid a
+          // second strip of trim across the foot of the building.
+          float phase = fract(vWallElevation.y + .05);
+          band = mix(.8, phase * 3.35, smoothstep(.7,1.1,y));
+        }
+      }
+    #endif
     float cornice = 1.0-smoothstep(.03,.095+pixel*.5,abs(band-.22));
     float shadow = 1.0-smoothstep(.02,.106+pixel*.5,abs(band-.117));
-    float relief = (.17*cornice - .23*shadow) * (1.0-smoothstep(.10,.40,pixel));
+    float relief = (trim + .17*cornice - .23*shadow) * (1.0-smoothstep(.10,.40,pixel));
     if (pixel < .095) {
       // Stagger the short joints. Blend the two axes at diagonal corners.
       vec2 axis = (n * mat3(viewMatrix)).zx;
@@ -84,8 +113,10 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
     if (abs(surfaceStrength.y-.26)<.001) {
       // A cool horizon in vertical glazing, fading to the old distant tint.
       float angle = 1.0 - clamp(dot(eye,n),0.0,1.0);
-      float horizon = smoothstep(.465,.58,sky);
-      silver += vec3(.44,.67,.85) * (.28*horizon + .52*angle*angle)
+      float horizon = smoothstep(.45,.57,sky);
+      float rim = 1.0 - smoothstep(.0,.11,abs(sky-.52));
+      vec3 tint = mix(vec3(.48,.69,.78), vec3(.31,.60,.94), horizon);
+      silver += (tint * (.35*horizon + .66*angle*angle) + vec3(.24,.25,.23)*rim)
         * (1.0-smoothstep(.12,1.8,footprint));
     }
     vec3 gold = vec3(1.0, 0.92, 0.76) * (0.54 * gleam * gleam);
@@ -181,26 +212,27 @@ const chooseStrength = [
   "return vec2(0.0); }",
 ].join("\n");
 
-function install(material: SurfaceMaterial, profile: unknown, selector: Selector) {
+function install(material: SurfaceMaterial, profile: unknown, selector: Selector, city: boolean) {
   const gate = new Vector2();
   const previous = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   const mixed = !!selector.choice;
-  const varying = mixed ? "varying vec2 vArchitecturalStrength;\n" : "";
+  const varying = (mixed ? "varying vec2 vArchitecturalStrength;\n" : "") +
+    (city ? "#define CITY_WALL_ELEVATION\nvarying vec2 vWallElevation;\n" : "");
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     Object.assign(shader.uniforms, selector.uniforms);
     shader.uniforms.uArchitecturalSheen = { value: gate };
     shader.vertexShader = [vertexDeclaration, varying, selector.declarations, mixed ? chooseStrength : "",
       shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvArchitecturalView = mvPosition.xyz;" +
-        (mixed ? "\nvArchitecturalStrength = architecturalStrength(" + selector.choice + ");" : ""))].join("\n");
+        (mixed ? "\nvArchitecturalStrength = architecturalStrength(" + selector.choice + ");" : "") + (city ? cityElevation : ""))].join("\n");
     shader.fragmentShader = fragmentDeclaration + "\n" + varying + shader.fragmentShader.replace(
       "#include <opaque_fragment>", "vec2 surfaceStrength = " + (mixed ? "vArchitecturalStrength" : "uArchitecturalSheen") +
         ";\n" + dayFinish + "\n#include <opaque_fragment>",
     );
   };
   registerGroundRangeShaderWrapperV383(previous, material.onBeforeCompile);
-  material.customProgramCacheKey = () => key + "|architectural-sheen|" + selector.key;
+  material.customProgramCacheKey = () => key + "|architectural-sheen|" + selector.key + (city ? "|city" : "");
   material.needsUpdate = true;
   const binding = { gate, profile };
   bindings.set(material, binding);
@@ -235,7 +267,7 @@ export function presentArchitecturalSheen(mesh: Mesh, mode: VisualMode): void {
     if (runs) selector = selectRuns(runs);
     else if (tagged) selector = taggedSurface;
     else if (authored && typeof authored !== "string") selector = selectPaint(mesh, authored, material);
-    binding = install(material, profile, selector);
+    binding = install(material, profile, selector, mesh.userData.surroundingCity === true && (!!runs || tagged));
   }
   if (binding.profile !== profile) return;
   if (!runs && !tagged && typeof authored === "string") binding.gate.set(...strengths[authored]);

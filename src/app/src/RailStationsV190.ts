@@ -7,7 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import source from "./data/railStationsV190.json";
 import refinements from "./data/ringStationDetailsV205.json";
 import { justicePalaceV183Boxes } from "./justicePalaceV183Batches";
-import { freezeStaticSceneTransforms } from "./staticSceneTransforms";
+import { bindMapLineDepth, freezeStaticSceneTransforms } from "./staticSceneTransforms";
 import { letteringLayout, letteringStrokePaths } from "./drawnLettering";
 import { createOstkreuzV190 } from "./OstkreuzV190";
 import { applyWeddingStationHeightV229 } from "./weddingMoabitV229Profile";
@@ -155,7 +155,8 @@ function routeInk(native: boolean): Group {
       geometry.computeBoundingSphere();
       const lines = new LineSegments(geometry, material);
       lines.name = `Stadtbahn source course ${key}`; lines.renderOrder = 100;
-      lines.userData.cartographicOverlay = true; root.add(lines);
+      bindMapLineDepth(lines);
+      root.add(lines);
     }
   }
   return root;

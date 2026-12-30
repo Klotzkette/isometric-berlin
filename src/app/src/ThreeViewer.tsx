@@ -2919,9 +2919,8 @@ function appendFarZoomAntiFlickerTargets(runtime: Runtime, root: Object3D): void
     if (
       object instanceof LineSegments &&
       object.material instanceof LineBasicMaterial &&
-      // These two explicit map annotations must retain their authored depth
-      // and opacity, rather than adopting close architectural-ink fading.
-      object.userData.berlinBoundariesV200 !== true
+      // Rail and boundary annotations control depth per view and keep their authored opacity.
+      object.userData.cartographicOverlay !== true
     ) {
       stabilizeInkLineMaterial(object.material);
       registerInkDrawObject(object);

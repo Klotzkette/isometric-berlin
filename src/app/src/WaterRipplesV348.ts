@@ -111,6 +111,12 @@ if (uRiverEnabledV348 > 0.5 && vRiverEligibleV348 > 0.999) {
     // follows the daytime sun at (-760, 980, 720) above a horizontal surface.
     vec3 riverEye = normalize(cameraPosition - vRiverWorldV348);
     float sunward = smoothstep(0.42, 0.95, dot(riverEye, vec3(0.530, 0.683, -0.502)));
+    // A shallow view reflects more sky. Reuse the resolved wave signal,
+    // leaving the overhead palette and the fragment cost of night untouched.
+    float grazing = 1.0 - clamp(riverEye.y, 0.0, 1.0);
+    float reflectance = grazing * grazing * grazing * (.32 + .065 * riverWave * riverFilter);
+    vec3 skyTint = mix(vec3(.24,.48,.64),vec3(.69,.76,.76),sunward*.68);
+    outgoingLight = mix(outgoingLight, skyTint, riverTop * reflectance);
     // Space short crests along the existing second wave train. Each wave
     // patch has its own offset, length and intensity, continuous as it drifts.
     vec2 waveAxes = vec2(dot(riverP, vec2(0.420, 0.909)), riverB);

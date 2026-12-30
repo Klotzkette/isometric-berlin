@@ -2,6 +2,7 @@ import { eurefV262GroundAt, eurefV262SolidAt } from "./eurefV262Navigation";
 import { tempelhofV261GroundAt, tempelhofV261SolidAt } from "./tempelhofV261Navigation";
 import { windkanalV261GroundAt } from "./windkanalV261Navigation";
 import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial } from "three";
+import { bindMapLineDepth } from "./staticSceneTransforms";
 import data from "./data/outerThinOutlines.json";
 import { extrapolatedEnvelopeBounds, PRESENTATION_BACKDROP_BOUNDS, PRESENTATION_FLOOR_Y_M } from "./worldEnvelope";
 import type { VisualMode } from "./visualMode";
@@ -140,7 +141,7 @@ export function* createOuterThinOutlinesSteps(
     const railInk = new LineBasicMaterial({ color: 0x52695d, linewidth: 1, transparent: true, opacity: 0.42, depthTest: false, depthWrite: false, fog: false });
     const rail = new LineSegments(railGeometry, railInk);
     rail.name = "Schematic Ringbahn and station outlines";
-    rail.userData.cartographicOverlay = true;
+    bindMapLineDepth(rail);
     rail.renderOrder = 100;
     root.add(rail);
     yield; // End the source-position decode task before preparing landmark families.

@@ -6,6 +6,7 @@ import {
   SIMULATION_START_STORAGE_KEY,
   featuredSights,
   findSightBySlug,
+  indexPlaceSearch,
   nextSimulationStartSight,
   parseViewHash,
   sightSlug,
@@ -91,5 +92,32 @@ describe("view navigation", () => {
     expect(values.get(SIMULATION_START_STORAGE_KEY)).toBe(
       SIMULATION_START_SIGHT_NAMES[0],
     );
+  });
+});
+
+describe("place lookup", () => {
+  const names = ["Park am Hauptbahnhof", "Hauptbahnhof", "Treptowers", "Alexanderplatz",
+    "Schloßstraße", "Schönhauser Allee", "Brandenburger Tor", "Treptowers"];
+  const lookup = indexPlaceSearch(names.map(name => ({ name })));
+  const results = (query: string) => lookup(query).map(place => place.name);
+
+  test("normalizes names and abbreviations and gives the exact place priority", () => {
+    expect(results("Hbf")).toEqual(["Hauptbahnhof", "Park am Hauptbahnhof"]);
+    expect(results("Alex")).toEqual(["Alexanderplatz"]);
+    expect(results("schlossstrasse")).toEqual(["Schloßstraße"]);
+    expect(results("allee schoenhauser")).toEqual(["Schönhauser Allee"]);
+    expect(results("Brandenburg Gate")).toEqual(["Brandenburger Tor"]);
+    expect(results("Trept-owers")).toEqual(["Treptowers"]);
+    expect(sightSlug("Schönhauser Allee")).toBe("schonhauser-allee");
+  });
+
+  test("falls back to a single typo for full words and suppresses unrelated short matches", () => {
+    for (const typo of ["Trept Towers", "Treptowres", "Treptowrs", "Treptowars"]) {
+      expect(results(typo)).toEqual(["Treptowers"]);
+    }
+    expect(results("Brandenbugrer Tor")).toEqual(["Brandenburger Tor"]);
+    expect(results("Tox")).toEqual([]);
+    expect(results("...")).toEqual([]);
+    expect(results("Treptwrs")).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { LineSegments, Mesh } from "three";
+import { Group, LineSegments, Mesh, PerspectiveCamera, Scene, type WebGLRenderer } from "three";
 import { createOuterThinOutlines } from "../src/OuterThinOutlines";
 import { outlineNavigationEnvelopeBounds } from "../src/outlineNavigationEnvelope";
 import data from "../src/data/outerThinOutlines.json";
@@ -69,4 +69,22 @@ test("every source vertex including the AVUS end fits the camera envelope", () =
   }
   expect(bounds.minX).toBeLessThan(-12_000);
   expect(bounds.maxZ).toBeGreaterThan(9_000);
+});
+
+test("rail lines respect buildings in shallow views without changing the map material", () => {
+  const line = createOuterThinOutlines("day").children[2] as LineSegments;
+  const material = Array.isArray(line.material) ? line.material[0] : line.material;
+  const camera = new PerspectiveCamera();
+  const args = [{} as WebGLRenderer, new Scene(), camera, line.geometry, material, {} as Group] as const;
+  expect(line.userData.cartographicOverlay).toBe(true);
+  for (const [altitude, pitch, occluded] of [[35, -.2, true], [35, -1.2, false], [520, -.2, false]] as const) {
+    camera.position.y = altitude;
+    camera.rotation.x = pitch;
+    camera.updateMatrixWorld();
+    line.onBeforeRender(...args);
+    expect(material.depthTest).toBe(occluded);
+    line.onAfterRender(...args);
+    expect(material.depthTest).toBe(false);
+    expect(material.depthWrite).toBe(false);
+  }
 });

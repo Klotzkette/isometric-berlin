@@ -1,7 +1,7 @@
 import {BufferAttribute,BufferGeometry,Group,LineBasicMaterial,LineSegments} from "three";
 import data from "./data/berlinBoundariesV200.json";
 import {terrainGroundAt} from "./weinbergTerrainV176";
-import {freezeStaticSceneTransforms} from "./staticSceneTransforms";
+import {bindMapLineDepth,freezeStaticSceneTransforms} from "./staticSceneTransforms";
 
 /** Cartographic source lines only: no filled land, blockers or invented gap joins. */
 export function createBerlinBoundariesV200(native=false):Group {
@@ -25,16 +25,7 @@ export function createBerlinBoundariesV200(native=false):Group {
     const lines=new LineSegments(geometry,material);
     lines.name=kind==="state"?"Current ALKIS Berlin state boundary":"Mapped Vorderlandmauer and underwater boundary course, 1989";
     lines.userData={berlinBoundariesV200:true,cartographicOverlay:true,textureFree:true,sourceLayer:kind==="state"?"alkis_land:landesgrenze":"berlinermauer:a_grenzmauer"};
-    // A close, shallow view projects distant stretches of the Wall onto
-    // foreground windows. Let those buildings occlude the lines. Preserve
-    // the complete cartographic overlay in overhead and regional views.
-    lines.onBeforeRender = (_renderer, _scene, camera, _geometry, active) => {
-      const world = camera.matrixWorld.elements;
-      active.depthTest = world[13] < 350 && world[9] < .6;
-    };
-    lines.onAfterRender = (_renderer, _scene, _camera, _geometry, active) => {
-      active.depthTest = false;
-    };
+    bindMapLineDepth(lines);
     lines.renderOrder=kind==="state"?101:102;root.add(lines);
   }
   return freezeStaticSceneTransforms(root);

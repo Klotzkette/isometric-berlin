@@ -167,6 +167,7 @@ import {
   FEATURED_SIGHT_NAMES,
   featuredSights,
   findSightBySlug,
+  indexPlaceSearch,
   parseViewHash,
   simulationStartStorage,
   sightSlug,
@@ -969,17 +970,14 @@ export function ViewerApp({ initialMode, initialViewerLanguage, recoveredVisit, 
     [landmarks],
   );
   const tourNumbers = useMemo(() => new Map(landmarks.map((place, i) => [place.name, i + 1])), [landmarks]);
-  const listedPlaces = useMemo(() => {
-    const words = sightSlug(placeQuery).split("-").filter(Boolean);
-    if (!words.length) return featuredLandmarks;
-    const seen = new Set<string>();
-    return [...landmarks, ...STARTUP_ONLY_SIGHTS].filter(place => {
-      const name = sightSlug(place.name).replaceAll("-", "");
-      if (seen.has(place.name) || !words.every(word => name.includes(word))) return false;
-      seen.add(place.name);
-      return true;
-    });
-  }, [placeQuery, landmarks, featuredLandmarks, catalogueState]);
+  // Loading the extra catalogue appends entries to STARTUP_ONLY_SIGHTS in place.
+  const searchPlaces = useMemo(
+    () => indexPlaceSearch([...landmarks, ...STARTUP_ONLY_SIGHTS]), [landmarks, catalogueState],
+  );
+  const listedPlaces = useMemo(
+    () => sightSlug(placeQuery) ? searchPlaces(placeQuery) : featuredLandmarks,
+    [placeQuery, searchPlaces, featuredLandmarks],
+  );
   const selectedIndex = useMemo(
     () => landmarks.findIndex((landmark) => landmark.name === selected),
     [landmarks, selected],
@@ -4371,7 +4369,20 @@ export function ViewerApp({ initialMode, initialViewerLanguage, recoveredVisit, 
             className="landmark-search" type="search" value={placeQuery}
             placeholder={language === "de" ? "Ort suchen" : "Find a place"}
             aria-label={language === "de" ? "Ort suchen" : "Find a place"}
+            enterKeyHint="go"
             onChange={event => setPlaceQuery(event.currentTarget.value)}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing || !placeQuery) return;
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                setPlaceQuery("");
+              } else if (event.key === "Enter" && listedPlaces.length && isReady && sightSlug(placeQuery)) {
+                event.preventDefault();
+                event.currentTarget.blur();
+                landmarkButtonsRef.current.get(listedPlaces[0].name)?.click();
+              }
+            }}
           />
           <div className="landmark-list">
             {listedPlaces.length === 0 && <small role="status">{catalogueState === "ready" ? (language === "de" ? "Kein passender Ort" : "No matching place")

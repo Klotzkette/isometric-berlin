@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.299 · Isometric Berlin
+
+- Restore the 1.0.296 launch screen, icon, map, mode descriptions, direct links and loading screen in both languages.
+- Fit daylight masonry relief to the height of mapped walls, shade opposing faces and soften oblique reflections on glazing and the Spree. Reuse existing geometry and wave samples.
+- Keep rail annotations behind foreground buildings at street level and visible from above.
+- Index the place catalogue once per update. Rank name matches first, recognise German spellings and common abbreviations, and try a single spelling correction when no name matches. Enter opens the first result and Escape clears the search.
+
 ## 1.0.298 · Treptowers
 
 - Restore the original startup map in the chooser and while loading the city.

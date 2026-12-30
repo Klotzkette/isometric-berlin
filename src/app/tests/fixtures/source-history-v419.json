@@ -1,0 +1,53 @@
+{
+  "additions": {},
+  "changes": {
+    "src/app/package.json": {
+      "after": "5bf695b88779c46d6f12b444028128651bc5a3d14785eed71db9073071d0bdc9",
+      "before": "808ff260a627358f49d386ecb08d487a2f733002c78f809f0850e29da8c73b7d"
+    },
+    "src/app/src/App.tsx": {
+      "after": "7b6d482b07fe9687c8f9fed57c9b7aa9cabca6ce6a27a207a07c8219a5bda3c9",
+      "before": "e041e98c7275ae55455daf15916e0de26b1ca0987611af5cc3340123dce31bb3"
+    },
+    "src/app/src/BerlinBoundariesV200.ts": {
+      "after": "5a2cfb639cd749fa120caa75a75a0551c9b9394160d312923f2498c6cbed177f",
+      "before": "2ef7cba9d352db4f6f6cb30c77e89b60436daa7311ae9c581c44f0103c0f19ee"
+    },
+    "src/app/src/OuterThinOutlines.ts": {
+      "after": "7cb36a9cfea9da9a8e79a794a4df4bda9beca1bd12cb5a98f07bb840180e6545",
+      "before": "d34fe778b03e0cded3cc2bb6d13fbdd45f2ee00158b2db380c53824b39dcca4e"
+    },
+    "src/app/src/RailStationsV190.ts": {
+      "after": "a13df89b42fa8d5fc3f11e3a26e5306b29981a4097917e1024aef81c8d0fa406",
+      "before": "064f9c0863954aca8e24c8e014b31d2124a8497af2085aee9ac7e424b9f828bb"
+    },
+    "src/app/src/StartupModeSelection.tsx": {
+      "after": "28e85b9ff6c4b6b7760a6990d2129bf8f33a1b3d93716f52c0cbd570df8622ec",
+      "before": "f1ca019b1f4429a6716b9c20f9ac1e3c5058a01f2c7b7c52a3a60ed0357bd84a"
+    },
+    "src/app/src/ThreeViewer.tsx": {
+      "after": "5af3721d475f9a7f47ed8787e453a9e8df84837d7f50af659f49a84be9388a90",
+      "before": "f8b385d2e6492f55bff813c6023fa17bb6f5c910dbf9f2167cf88f54a5e484d0"
+    },
+    "src/app/src/WaterRipplesV348.ts": {
+      "after": "f87682944604cc86cdc7e32474d26249abba8a94acabf4ddd58f4e2c8c4927fd",
+      "before": "4d6cd6e85109d45ffaa0b60316ca7bf2364e6093be9a2c67f6b7c1b5e17ed5b3"
+    },
+    "src/app/src/architecturalSheen.ts": {
+      "after": "4326228d4366e63c3a932043e816f8a4448bfc15a15d9b50575a92b6d3b3364b",
+      "before": "64e92de561d2c3cb6083d9be37f0e0c07f3d0b0b4a4b12e8db2ae8fdc381ebf1"
+    },
+    "src/app/src/staticSceneTransforms.ts": {
+      "after": "ad8645d6a3a80698757f23d6c0c75fce6eba87bc0d9924373af01f2edda0c218",
+      "before": "6eb9410891b711b3de75628acbd80cf397a9e4dba89a6ecdcb56317a42c73bc2"
+    },
+    "src/app/src/styles.css": {
+      "after": "ba2ac8b8ffec4c22d400ca90b8a946030cb692c1e26fcff452d2eff78399722b",
+      "before": "b4ef9ba3f9bf137c266ae56febeaddc83be3bda708f94291e874298df885498e"
+    },
+    "src/app/src/viewNavigation.ts": {
+      "after": "4ee3d8c2555177fb65c3c3c8ad48570fd7041f5670328b47f44f841cc7fd9173",
+      "before": "3cc1d7ab97b56e02bd1fb12cbf9cccd111a729ff9f2fd44325afe72c01bfacbc"
+    }
+  }
+}

@@ -2,17 +2,17 @@
 
 **Berlin entdecken. Perspektive wechseln.**
 
-**[Berlin 1.0.298 · Stadtlicht auf GitHub Pages](https://klotzkette.github.io/isometric-berlin/?v=1.0.298)** · **[Stadtlicht auf ChatGPT Sites](https://berlin-stadtlicht-3d.tom-braegelm-2788.chatgpt.site/?v=1.0.298)**
+**[Berlin 1.0.299 · Stadtlicht auf GitHub Pages](https://klotzkette.github.io/isometric-berlin/?v=1.0.299)** · **[Stadtlicht auf ChatGPT Sites](https://berlin-stadtlicht-3d.tom-braegelm-2788.chatgpt.site/?v=1.0.299)**
 
-[Treptowers direkt öffnen](https://klotzkette.github.io/isometric-berlin/?v=1.0.298&theme=day&lang=de#landmark=treptowers) · [Treptowers auf ChatGPT Sites](https://berlin-stadtlicht-3d.tom-braegelm-2788.chatgpt.site/?v=1.0.298&theme=day&lang=de#landmark=treptowers)
+[Treptowers direkt öffnen](https://klotzkette.github.io/isometric-berlin/?v=1.0.299&theme=day&lang=de#landmark=treptowers) · [Treptowers auf ChatGPT Sites](https://berlin-stadtlicht-3d.tom-braegelm-2788.chatgpt.site/?v=1.0.299&theme=day&lang=de#landmark=treptowers)
 
-Beide Adressen zeigen denselben 3D-Viewer mit der ursprünglichen Berlin-Karte zum Start. Die Treptowers haben wieder ihre abgestuften Gebäudehöhen. In der Nahansicht zeigen die Fassaden mehr Details an Fenstern, Stein und Glas.
+Beide Adressen zeigen denselben 3D-Viewer mit der ursprünglichen Startseite aus Version 1.0.296. Die Ortssuche versteht auch „Hbf“, „Alex“ und einzelne Tippfehler. Mit Enter öffnest du den ersten Treffer. Die Treptowers haben wieder ihre abgestuften Gebäudehöhen. In der Nahansicht zeigen die Fassaden mehr Details an Fenstern, Stein und Glas.
 
-Both addresses serve the same viewer with the original Berlin map at launch. The tower now rises above its lower office wings. Close views show more detail around windows, stonework and glass.
+Both addresses serve the same viewer with the original 1.0.296 start screen. Place search handles common abbreviations and single typos. Press Enter to open the first result. The tower now rises above its lower office wings. Close views show more detail around windows, stonework and glass.
 
 [Veröffentlichung / Deployment](docs/deployment.md) · [Treptowers und Spreeufer / Treptowers and waterfront](docs/treptow-waterfront-v317.md)
 
-[Berliner Großsiedlungen / Berlin housing estates](docs/housing-v416.md) · [Märkisches Viertel](https://klotzkette.github.io/isometric-berlin/?v=1.0.298#landmark=markisches-viertel-hochhauser) · [Marzahn](https://klotzkette.github.io/isometric-berlin/?v=1.0.298#landmark=marzahn-loggien) · [Fennpfuhl](https://klotzkette.github.io/isometric-berlin/?v=1.0.298#landmark=lichtenberg-fennpfuhl) · [Schlangenbader Straße](https://klotzkette.github.io/isometric-berlin/?v=1.0.298#landmark=schlangenbader-strasse-autobahnuberbauung)
+[Berliner Großsiedlungen / Berlin housing estates](docs/housing-v416.md) · [Märkisches Viertel](https://klotzkette.github.io/isometric-berlin/?v=1.0.299#landmark=markisches-viertel-hochhauser) · [Marzahn](https://klotzkette.github.io/isometric-berlin/?v=1.0.299#landmark=marzahn-loggien) · [Fennpfuhl](https://klotzkette.github.io/isometric-berlin/?v=1.0.299#landmark=lichtenberg-fennpfuhl) · [Schlangenbader Straße](https://klotzkette.github.io/isometric-berlin/?v=1.0.299#landmark=schlangenbader-strasse-autobahnuberbauung)
 
 **[1.0.295](docs/viewer-v415.md)**
 
@@ -185,7 +185,7 @@ Die vollständige gezeichnete Detailstufe steht auch auf Touchgeräten bereit.
 
 ### Herunterladen und lokal starten
 
-Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.298&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
+Für einen kurzen Besuch lädt der [Webviewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.299&lang=de) nur die benötigten Teile nach. Für häufige Fahrten bei langsamer Verbindung spart die lokale Installation die Netzwartezeit. Grafikkarte und Browser übernehmen in beiden Fällen die 3D-Darstellung.
 
 Der [ZIP-Download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 enthält den vollständigen statischen Viewer mit seinen Stadtdateien.
@@ -312,7 +312,7 @@ current view. Touch devices retain the full drawn detail.
 
 ### Run locally
 
-For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.298&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
+For occasional visits the [online viewer](https://klotzkette.github.io/isometric-berlin/?v=1.0.299&lang=en) fetches districts on demand. A local copy avoids network waits on repeated trips. Either way your browser and graphics card render the scene.
 
 The [ZIP download](https://github.com/Klotzkette/isometric-berlin/releases/latest/download/isometric-berlin-regierungsviertel-local.zip)
 contains the complete static viewer and city assets. You need **Python 3**

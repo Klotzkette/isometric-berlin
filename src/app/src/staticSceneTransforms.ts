@@ -1,4 +1,16 @@
-import type { Object3D } from "three";
+import type { LineSegments, Object3D } from "three";
+
+/** Preserve map annotations from above, but allow nearby walls to occlude them in shallow views. */
+export function bindMapLineDepth(lines: LineSegments): void {
+  lines.userData.cartographicOverlay = true;
+  lines.onBeforeRender = (_renderer, _scene, camera, _geometry, material) => {
+    const world = camera.matrixWorld.elements;
+    material.depthTest = world[13] < 350 && world[9] < .6;
+  };
+  lines.onAfterRender = (_renderer, _scene, _camera, _geometry, material) => {
+    material.depthTest = false;
+  };
+}
 
 /** Freeze a fixed container without changing animation policy below it. */
 export function freezeStaticSceneTransform<T extends Object3D>(object: T): T {

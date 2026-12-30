@@ -66,3 +66,19 @@ test("the model decoder preserves the IHZ geometry and limits its finish to its 
   expect(actualBody.geometry.index!.array).toEqual(otherBody.geometry.index!.array);
   expect(actualBody.geometry.getAttribute("color").array).toEqual(otherBody.geometry.getAttribute("color").array);
 });
+
+test("only mapped city meshes interpolate wall heights without new vertex data", () => {
+  for (const city of [true, false]) {
+    const mesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
+    mesh.userData.surroundingCity = city;
+    const finish = new PackedArchitecturalFinish();
+    finish.mark(1, 1);
+    expect(finish.attach(mesh)).toBe(0);
+    presentArchitecturalSheen(mesh, "day");
+    const shader = compile(mesh.material);
+    expect(shader.vertexShader.includes("vWallElevation =")).toBe(city);
+    expect(shader.fragmentShader.includes("#define CITY_WALL_ELEVATION")).toBe(city);
+    expect(mesh.material.customProgramCacheKey().endsWith("|city")).toBe(city);
+    expect(Object.keys(mesh.geometry.attributes)).toEqual([]);
+  }
+});
