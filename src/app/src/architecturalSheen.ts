@@ -48,9 +48,22 @@ vWallElevation = abs(wallHeight) < .015 ? vec2(0.) :
   vec2(1., max(1., floor(wallHeight / 3.35 + .5)));
 `;
 
+// Treptow's glass lights use the local coordinates of the existing box.
+// Derive pitch once per corner, so no additional instance data travels to the GPU.
+const spreeVertex = `
+vec2 panelSize = vec2(length(instanceMatrix[0].xz), instanceMatrix[1].y);
+vec2 divisions = max(vec2(1.), floor(panelSize / vec2(1.63,1.30) + .5));
+if (panelSize.y > 8. && panelSize.y < 9.) divisions.y = 6.;
+if (panelSize.y < 2.) divisions = vec2(2.,2.);
+vSpreePanel = vec4((position.xy+.5)*divisions,fract(float(gl_InstanceID)*.618034),position.y);
+`;
+
 const dayFinish = `
 if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
   vec3 across = dFdx(vArchitecturalView), down = dFdy(vArchitecturalView);
+  #ifdef SPREE_GLAZING
+    vec2 gridPixel = max(vec2(.001),fwidth(vSpreePanel.xy));
+  #endif
   vec3 plane = cross(across, down);
   vec3 n = plane * inversesqrt(max(dot(plane, plane), 1e-20));
   vec3 sun = mat3(viewMatrix) * vec3(-0.530, 0.684, 0.502);
@@ -87,9 +100,12 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
         }
       }
     #endif
-    float cornice = 1.0-smoothstep(.03,.095+pixel*.5,abs(band-.22));
-    float shadow = 1.0-smoothstep(.02,.106+pixel*.5,abs(band-.117));
-    float relief = (trim + .17*cornice - .23*shadow) * (1.0-smoothstep(.10,.40,pixel));
+    // The cornice projects beyond its shadow, with a second, narrower
+    // drip moulding. Stop before either fine bead can alias.
+    float cornice = clamp((.088-abs(band-.22))/(.055+pixel)+.5,0.,1.);
+    float shadow = clamp((.108-abs(band-.104))/(.075+pixel)+.5,0.,1.);
+    float bead = clamp((.027-abs(band-.363))/(.023+pixel)+.5,0.,1.);
+    float relief = (trim + .23*cornice - .31*shadow + .13*bead) * (1.0-smoothstep(.10,.40,pixel));
     if (pixel < .095) {
       // Stagger the short joints. Blend the two axes at diagonal corners.
       vec2 axis = (n * mat3(viewMatrix)).zx;
@@ -97,8 +113,10 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
       vec2 joints = 1.0-smoothstep(vec2(.005),vec2(.014+pixel*.5),seam);
       float bed = mod(y,.56);
       float joint = max(dot(joints,axis*axis),1.0-smoothstep(.004,.019+pixel*.5,min(bed,.56-bed)));
+      float bevel = clamp((.021-abs(bed-.513))/(.02+pixel)+.5,0.,1.);
       float ashlar = 1.0-smoothstep(3.0,3.38,y);
-      relief -= (.085+.14*ashlar)*joint*(1.0-smoothstep(.018,.095,pixel));
+      relief += ((.045+.135*ashlar)*bevel - (.13+.20*ashlar)*joint)
+        *(1.0-smoothstep(.018,.095,pixel));
     }
     outgoingLight *= 1.0 + relief;
   }
@@ -119,6 +137,26 @@ if (uArchitecturalSheen.x > 0.0 && surfaceStrength.x > 0.0) {
       silver += (tint * (.35*horizon + .66*angle*angle) + vec3(.24,.25,.23)*rim)
         * (1.0-smoothstep(.12,1.8,footprint));
     }
+    #ifdef SPREE_GLAZING
+      if (abs(surfaceStrength.y-.26)<.001) {
+        // The narrow metal lines converge to their area average at distance.
+        // Each light has a darker head and a lower reflective sill.
+        vec2 cell = fract(vSpreePanel.xy);
+        vec2 line = clamp((.029-min(cell,1.-cell))/gridPixel+.5,0.,1.);
+        float sharp = 1.-smoothstep(.20,.80,max(gridPixel.x,gridPixel.y));
+        float bars = mix(.102,max(line.x,line.y),sharp);
+        float roomId = fract(vSpreePanel.z + floor(vSpreePanel.x)*.382);
+        float blind = step(.87,roomId)*smoothstep(-.12,-.05,vSpreePanel.w);
+        float glint = 1.-smoothstep(.0,.13+gridPixel.y,abs(cell.y-.64-.25*(cell.x-.5)));
+        float shadow = smoothstep(.70,1.,cell.y);
+        vec3 panel = outgoingLight * mix(vec3(.57,.78,.85),vec3(.97,1.11,.96),sky);
+        panel *= .83+.17*roomId+sharp*(.22*vSpreePanel.w-.24*shadow);
+        panel += sharp*blind*vec3(.107,.117,.102);
+        panel += glint*sharp*step(.61,roomId)*vec3(.125,.120,.096);
+        outgoingLight = mix(panel,vec3(.027,.051,.056),bars*.87);
+        silver *= 1.-bars;
+      }
+    #endif
     vec3 gold = vec3(1.0, 0.92, 0.76) * (0.54 * gleam * gleam);
     outgoingLight += room * (0.16 + 0.72 * base) * surfaceStrength.y * (silver + gold);
   }
@@ -212,27 +250,29 @@ const chooseStrength = [
   "return vec2(0.0); }",
 ].join("\n");
 
-function install(material: SurfaceMaterial, profile: unknown, selector: Selector, city: boolean) {
+function install(material: SurfaceMaterial, profile: unknown, selector: Selector, city: boolean, spree: boolean) {
   const gate = new Vector2();
   const previous = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   const mixed = !!selector.choice;
   const varying = (mixed ? "varying vec2 vArchitecturalStrength;\n" : "") +
-    (city ? "#define CITY_WALL_ELEVATION\nvarying vec2 vWallElevation;\n" : "");
+    (city ? "#define CITY_WALL_ELEVATION\nvarying vec2 vWallElevation;\n" : "") +
+    (spree ? "#define SPREE_GLAZING\nvarying vec4 vSpreePanel;\n" : "");
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     Object.assign(shader.uniforms, selector.uniforms);
     shader.uniforms.uArchitecturalSheen = { value: gate };
     shader.vertexShader = [vertexDeclaration, varying, selector.declarations, mixed ? chooseStrength : "",
       shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvArchitecturalView = mvPosition.xyz;" +
-        (mixed ? "\nvArchitecturalStrength = architecturalStrength(" + selector.choice + ");" : "") + (city ? cityElevation : ""))].join("\n");
+        (mixed ? "\nvArchitecturalStrength = architecturalStrength(" + selector.choice + ");" : "") +
+        (city ? cityElevation : "") + (spree ? spreeVertex : ""))].join("\n");
     shader.fragmentShader = fragmentDeclaration + "\n" + varying + shader.fragmentShader.replace(
       "#include <opaque_fragment>", "vec2 surfaceStrength = " + (mixed ? "vArchitecturalStrength" : "uArchitecturalSheen") +
         ";\n" + dayFinish + "\n#include <opaque_fragment>",
     );
   };
   registerGroundRangeShaderWrapperV383(previous, material.onBeforeCompile);
-  material.customProgramCacheKey = () => key + "|architectural-sheen|" + selector.key + (city ? "|city" : "");
+  material.customProgramCacheKey = () => key + "|architectural-sheen|" + selector.key + (city ? "|city" : "") + (spree ? "|spree" : "");
   material.needsUpdate = true;
   const binding = { gate, profile };
   bindings.set(material, binding);
@@ -267,7 +307,9 @@ export function presentArchitecturalSheen(mesh: Mesh, mode: VisualMode): void {
     if (runs) selector = selectRuns(runs);
     else if (tagged) selector = taggedSurface;
     else if (authored && typeof authored !== "string") selector = selectPaint(mesh, authored, material);
-    binding = install(material, profile, selector, mesh.userData.surroundingCity === true && (!!runs || tagged));
+    binding = install(material, profile, selector,
+      mesh.userData.surroundingCity === true && (!!runs || tagged),
+      mesh instanceof InstancedMesh && mesh.userData.treptowGlazing === true);
   }
   if (binding.profile !== profile) return;
   if (!runs && !tagged && typeof authored === "string") binding.gate.set(...strengths[authored]);

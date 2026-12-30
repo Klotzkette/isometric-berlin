@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.300 · Treptowers am Spreeufer
+
+- Fit the tower's four five-light fields, stone base, plant floors and roof edge to the photographic references. Model the three glass stairwells and projecting roofs of the river wings.
+- Reduce the waterfront fittings from 10,058 to 8,781 in the same instanced draw. Preserve the 75 surveyed building parts, independent block model and collision data.
+- Add distance-filtered frame detail, shadowed reveals, blinds, masonry courses and sill relief on existing city facades. Keep the launcher and its preview unchanged.
+
 ## 1.0.299 · Isometric Berlin
 
 - Restore the 1.0.296 launch screen, icon, map, mode descriptions, direct links and loading screen in both languages.

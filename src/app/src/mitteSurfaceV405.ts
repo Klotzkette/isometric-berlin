@@ -69,11 +69,17 @@ export function bindMitteCoursesV405(material: Material) {
         float coverage = max(fwidth(streetHeight), .002);
         float masonry = smoothstep(.96,1.0,vMitteCourse.x);
         float base = 1.0 - smoothstep(.70-coverage,.70+coverage,streetHeight);
-        float joint = abs(mod(streetHeight+.55,3.25)-.94);
-        float ledge = 1.0 - smoothstep(.065-coverage,.065+coverage,joint);
-        float shade = 1.0 - smoothstep(.09-coverage,.09+coverage,abs(joint-.13));
-        float nearCourse = 1.0 - smoothstep(.09,.55,coverage);
-        diffuseColor.rgb *= 1.0 + masonry * (nearCourse * (.16 * ledge - .085 * shade) - .18*base);`);
+        float relief = -.23*base;
+        if (coverage < .55 && masonry > 0.) {
+          float offset = mod(streetHeight+.55,3.25)-.94;
+          float width = 1./(.045+coverage);
+          float ledge = clamp((.057-abs(offset))*width+.5,0.,1.);
+          float shade = clamp((.085-abs(offset+.132))*width+.5,0.,1.);
+          float bead = clamp((.024-abs(offset-.117))*width+.5,0.,1.);
+          float plinth = clamp((.04-abs(streetHeight-.70))*width+.5,0.,1.);
+          relief += (1.-smoothstep(.09,.55,coverage))*(.25*ledge-.24*shade+.13*bead+.24*plinth);
+        }
+        diffuseColor.rgb *= 1. + masonry * relief;`);
   };
   material.customProgramCacheKey = () => "mitte-masonry-v405";
   rememberSurveyedFacadeMask(material);

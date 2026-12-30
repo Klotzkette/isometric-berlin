@@ -116,45 +116,101 @@ function nativeRows(q: NativeRows): number[][] {
   });
 }
 
-// Four long edges of LoD2 leaf DEBE3DCHQzUkz8Pk, in world metres. Keep
-// its measured, slightly irregular roof and the clipped bays at the podium.
-// The upper double skin is a visual fit to the Priedemann elevations.
+// The surveyed roof and all 75 source leaves stay in the packed base.
+// Display dimensions below follow the October 2025 river elevations and
+// Priedemann details. All fittings use the existing one instanced box draw.
+function elevation(rows: number[][], a: readonly number[], b: readonly number[]) {
+  const [x,z] = a, length = Math.hypot(b[0]-x, b[1]-z);
+  const dx = (b[0]-x)/length, dz = (b[1]-z)/length;
+  const yaw = Math.atan2(-dz, dx);
+  const fit = (u: number, y: number, w: number, h: number, depth: number, offset: number, paint: number) =>
+    rows.push([x + dx*u + dz*offset, y, z + dz*u - dx*offset, w, h, depth, yaw, paint]);
+  return { length, fit };
+}
+
 function treptowersCurtainWall(rows: number[][]): void {
   const corners = [[6037.809,2748.873],[6057.653,2721.753],[6084.783,2741.607],[6064.939,2768.737]];
-  const sky = [0x537989, 0x608596, 0x698fa0, 0x7499a8, 0x83a4b1, 0x91afba];
-  const base = 32.8, eaves = 125.55, pitch = (eaves - base) / 24;
-  for (let side = 0; side < 4; side++) {
-    const [x,z] = corners[side], [x1,z1] = corners[(side + 1) % 4];
-    const length = Math.hypot(x1-x, z1-z), dx = (x1-x) / length, dz = (z1-z) / length;
-    const yaw = Math.atan2(-dz, dx);
-    const fit = (u: number, y: number, w: number, h: number, depth: number, offset: number, paint: number) =>
-      rows.push([x + dx*u + dz*offset, y, z + dz*u - dx*offset, w, h, depth, yaw, paint]);
-    const bay = length / 13;
-    for (let floor = 0; floor < 24; floor++) {
-      const low = base + floor * pitch;
-      for (let j = 0; j < 13; j++) {
-        // Glazing gets lighter towards the roof. A few closed blinds
-        // interrupt the reflection without any animated texture or noise.
-        const shade = (j*7 + floor*13 + side*3) % 19;
-        const level = Math.floor(floor / 8) + (side % 2) + (shade < 3 ? 0 : shade > 15 ? 2 : 1);
-        fit((j+.5)*bay, low+pitch*.5, bay, pitch, .06, .084, sky[level]);
+  const base = 42.65, eaves = 125.55, vent = 2.45;
+  const pitch = (eaves - 1.12 - base - 3*vent) / 20;
+  const lit = [0x537989, 0x608596, 0x698fa0, 0x7499a8, 0x83a4b1, 0x91afba];
+  for (let side=0; side<4; side++) {
+    const {length, fit} = elevation(rows, corners[side], corners[(side+1)%4]);
+    const mid = length/2, bay = length/4;
+    // Four groups of five lights. Two banks flank the central plant floor.
+    for (let bank=0; bank<2; bank++) {
+      const start = base + (bank+1)*vent + bank*10*pitch;
+      for (let row=0; row<10; row++) {
+        const y = start + pitch*row;
+        for (let j=0; j<4; j++) {
+          const tint = (side%2)*2 + bank + ((row+j*7+side)%5===0 ? 2 : 1);
+          fit((j+.5)*bay,y+pitch/2,bay,pitch,.10,.135,lit[tint]);
+        }
+        fit(mid,y+.11,length,.22,.15,.25,0x40545a);
+        fit(mid,y+.26,length,.09,.16,.28,0xc0cfcb);
       }
-      fit(length/2, low+.22, length, .44, .07, .132, 0x3e5967);
-      fit(length/2, low+.47, length, .105, .11, .16, 0xb9c6c7);
-      fit(length/2, low+pitch*.73, length, .065, .065, .144, 0x97adb4);
     }
-    for (let j = 0; j <= 26; j++) {
-      const edge = j === 0 || j === 26;
-      fit(j*bay/2, (base+eaves)/2, edge ? .32 : j%2 ? .075 : .13,
-        eaves-base, edge ? .32 : .15, .20, j%2 ? 0x9caeb2 : 0xd1dad9);
+    for (let i=0; i<3; i++) {
+      const y = base + i*(10*pitch+vent);
+      fit(mid,y+vent/2,length,vent,.12,.17,0x283941);
+      for (let fin=0; fin<8; fin++)
+        fit(mid,y+(fin+.5)*vent/8,length,.115,.20,.31,0x89958f);
     }
-    // Deep stone piers and floor returns in front of the lower glass.
-    for (let j = 0; j <= 5; j++) fit(j*length/5, (base+8.65)/2,
-      j===0 || j===5 ? 1.18 : .58, base-8.65, .35, .29, 0x837f77);
-    for (let j = 0; j < 7; j++) fit(length/2, base-3.8*j, length, .45, .34, .24, 0x706f6b);
-    fit(length/2, base+.16, length+.4, .26, .47, .28, 0xc3c1b6);
-    fit(length/2, eaves-.39, length+.24, .74, .26, .23, 0x455b64);
-    fit(length/2, eaves-.045, length+.38, .13, .36, .24, 0xd1dad9);
+    for (let j=0; j<=20; j++) {
+      const major = j%5===0, u = (j/20)*length;
+      fit(u,(base+eaves)/2,major ? .47 : .087, eaves-base, major ? .42 : .14,
+        major ? .40 : .29, major ? 0x25363d : 0x9caeb2);
+      if (major) fit(u-.115,(base+eaves)/2,.16,eaves-base,.11,.647,0xd1dad9);
+    }
+    // Double-height stone frames on the base, including the stone returns.
+    const bottom = 8.66, level = (base-bottom)/4;
+    for (let j=0; j<4; j++) {
+      for (let k=0; k<4; k++)
+        fit((j+.5)*bay,bottom+(k+.5)*level,bay,level,.10,.13,
+          side%2===0 ? 0x395967 : (k===3 ? 0x83a4b1 : 0x577787));
+      for (let k=1; k<5; k++)
+        fit((j+k/5)*bay,(bottom+base)/2,.11,base-bottom,.16,.26,0xb5bec0);
+    }
+    for (let j=0; j<=4; j++) {
+      const u = j*bay, y = bottom+j*level;
+      const stone = side%2===0 ? 0x685f54 : 0xa1917d;
+      fit(u,(bottom+base)/2,1.22,base-bottom,.84,.42,stone);
+      fit(mid,y,length,1.21,.84,.42,stone);
+      fit(mid,y-.65,length,.13,.48,.42,0x3c3934);
+      fit(mid,y+.61,length,.085,.65,.53,0xc8bcac);
+      if (j<4) fit(mid,y+level/2,length,.24,.19,.28,0x33474b);
+    }
+    // Bare aluminium parapet, lightning conductors and roof equipment.
+    fit(mid,eaves-.54,length+.86,1.14,.47,.29,0xbfc4c1);
+    fit(mid,eaves-.01,length+.92,.12,.58,.34,0xe0e1da);
+    fit(.32,eaves+2.55,.105,5.1,.105,-.30,0x36464c);
+    for (let j=0; j<20; j++) fit((j+.5)*length/20,eaves+.20,.10,.38,.12,-.23,0x576568);
+  }
+  // The river ends have full-height glazed stairs. The three front edges
+  // belong to measured leaves DEBE3DWA9611sPNr, DEBE3DtYlOYdiUQ6 and
+  // DEBE3Dq3MqI7da8a, with a six-metre return behind each end.
+  for (const [a,b,roof] of [
+    [[6006.459,2692.762],[6016.794,2700.327],49.45],
+    [[5960.730,2659.275],[5971.065,2666.841],49.36],
+    [[5915.011,2625.788],[5925.336,2633.374],49.34],
+  ] as const) {
+    const {length,fit} = elevation(rows,a,b);
+    const mid=length/2;
+    const low=5.1, high=roof-2.14;
+    for (let j=0; j<11; j++) {
+      const y=low+j*(high-low)/11, h=(high-low)/11;
+      fit(mid,y+h/2,length,h,.15,.50,j%3===0 ? 0x395967 : 0x537989);
+      fit(mid,y,length+.46,.27,.68,.63,0x354953);
+      fit(mid,y+.17,length+.40,.10,.73,.68,0x9caeb2);
+      for(const u of [0,length]) {
+        fit(u,y+h/2,.84,h,5.86,-2.36,0x395967);
+        fit(u,y,1.04,.28,6.6,-2.36,0x37484e);
+      }
+    }
+    for(let j=0;j<=8;j++) fit(j*length/8,(low+high)/2,.12,high-low,.23,.69,0xb5bec0);
+    fit(mid,roof-1.10,length,2.1,.34,.49,0x26373e);
+    for(let j=0;j<=4;j++) fit(j*length/4,roof-1.1,.16,2.2,.19,.92,0xb5bec0);
+    fit(mid,roof+.05,length+4.4,.30,14,-4.35,0x34454a);
+    fit(mid,roof+.235,length+4.4,.11,14,-4.35,0xc0c3ba);
   }
 }
 
@@ -165,6 +221,11 @@ function facadeRows(recipes: Facade[], native: boolean): number[][] {
     if (bytes.byteLength % 2) throw Error("Incomplete v317 facade slots");
     const slots = new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
     const tower = yStep === 3.8, offices = yStep === 3.25;
+    // The full-height stair screens own the three river heads and
+    // the adjacent short returns. All other slots remain source-clipped.
+    const stairHead = offices && yStart === 7 && nz < 0 && nx > 0 &&
+      (Math.abs(x-6006.459)<.02 || Math.abs(x-5960.73)<.02 || Math.abs(x-5915.011)<.02);
+    if (!native && (tower || stairHead)) continue;
     const yaw = Math.atan2(-dz, dx);
     // Each high office bar has five complete, vertically aligned rows
     // above its stone base. Share the rails and fins across those same
@@ -180,26 +241,28 @@ function facadeRows(recipes: Facade[], native: boolean): number[][] {
       const start = 1.7 + column*uStep - w/2, span = (bays-1)*uStep+w, mid = start+span/2;
       const fit = (u:number, y:number, width:number, height:number, depth:number, offset:number, color:number) =>
         rows.push([x+dx*u+nx*offset, y, z+dz*u+nz*offset, width, height, depth, yaw, color]);
-      for (let j=0; j<5; j++) {
-        const y = 33+j*yStep;
-        fit(mid, y, span, 3.25, .085, .118, j%2 ? 0x608596 : 0x698fa0);
-        fit(mid, y-1.42, span, .41, .12, .20, 0x3e5967);
-        fit(mid, y-1.18, span, .12, .16, .24, 0xb9c6c7);
-        fit(mid, y+.78, span, .08, .11, .22, 0x97adb4);
+      // Four projecting glazed storeys below the recessed roof screen.
+      for (let j=0; j<4; j++) {
+        const y = 31.38+(j+.5)*3.94;
+        fit(mid, y, span, 3.94, .10, .145, j%2 ? 0x537989 : 0x698fa0);
+        fit(mid, y-1.77, span, .40, .25, .29, 0x3e5967);
+        fit(mid, y-1.56, span, .12, .42, .32, 0xb9c6c7);
+        fit(mid, y+.78, span, .08, .12, .27, 0x97adb4);
       }
       for (let j=0; j<bays; j++) {
         const u = start + w/2 + j*uStep;
-        fit(u, 39.5, .125, 16.25, .22, .30, 0xb5bec0);
-        if (j) fit(u-uStep/2, 39.5, .22, 16.25, .26, .31, 0xd1dad9);
+        fit(u, 39.26, .125, 15.76, .22, .30, 0xb5bec0);
+        if (j) fit(u-uStep/2, 39.26, .22, 15.76, .26, .31, 0xd1dad9);
       }
       fit(mid, 31.32, span+.18, .24, .60, .30, 0xb9c6c7);
-      fit(mid, 48.26, span, 1.28, .12, .12, 0x3e5967);
-      fit(mid, 48.96, span+.76, .27, 1.52, .68, 0x455b64);
-      fit(mid, 49.14, span+.80, .16, 1.6, .69, 0xd1dad9);
+      fit(mid, 48.17, span+.22, 2.08, .16, .16, 0x273940);
+      for (let j=0; j<bays; j++) fit(start+w/2+j*uStep,48.15,.135,2.12,.18,.66,0xb5bec0);
+      fit(mid, 48.96, span+.76, .27, 2.25, 1.02, 0x455b64);
+      fit(mid, 49.14, span+.80, .16, 2.32, 1.03, 0xd1dad9);
     }
     for (const slot of slots) {
       const u = 1.7 + (slot % 256) * uStep, y = yStart + Math.floor(slot / 256) * yStep;
-      if (!native && (tower || ribbon) && y > 32.8) continue;
+      if (!native && ribbon && y > 32.8) continue;
       const paint = tower ? (native && y > 32.8 ? 0x91afba : 0x395967)
         : offices && y > 24 ? 0x537989 : offices && slot % 7 === 0 ? 0x577787 : tone;
       if (native) {
@@ -208,8 +271,8 @@ function facadeRows(recipes: Facade[], native: boolean): number[][] {
             Math.round((z + dz * (u + t) + nz * .18) * 2) / 2, .5, h, .5, paint]);
         }
       } else {
-        rows.push([x + dx * u + nx * .09, y, z + dz * u + nz * .09, tower ? 2.53 : w, tower ? 3.36 : h, .055, yaw, paint]);
-        rows.push([x + dx * u + nx * .20, y, z + dz * u + nz * .20, .105, tower ? 3.36 : h, .10, yaw, 0xB5BEC0]);
+        rows.push([x + dx * u + nx * .09, y, z + dz * u + nz * .09, w, h, .055, yaw, paint]);
+        rows.push([x + dx * u + nx * .20, y, z + dz * u + nz * .20, .105, h, .10, yaw, 0xB5BEC0]);
       }
     }
     // y0 is retained with the measured source wall plane for reproducibility.
@@ -242,6 +305,7 @@ export function createTreptowWaterfrontV317(native = false): Group {
     for (const [name, rows] of groups) {
       const mesh = justicePalaceV183Boxes(rows, native);
       mesh.name = name;
+      if (!native) mesh.userData.treptowGlazing = true;
       resources.add(mesh); resources.add(mesh.geometry);
       resources.add(mesh.userData.dayMaterial); resources.add(mesh.userData.nightMaterial);
       mesh.geometry.addEventListener("dispose", () => {

@@ -78,10 +78,14 @@ if (paneClarity > 0.0) {
   vec2 p = vPaneDetail.xy;
   if (abs(vPaneDetail.z - .024) < .001) {
     float recess = max(smoothstep(.316,.458,p.y), smoothstep(.34,.46,-p.x));
-    float blind = step(.76,vPaneDetail.w) * smoothstep(.08,.14,p.y+.36*(vPaneDetail.w-.85));
-    vec3 paneTint = mix(diffuseColor.rgb * vec3(.71,.86,.95),vec3(.50,.47,.39),blind*.78);
+    float blind = step(.73,vPaneDetail.w) * smoothstep(.04,.087,p.y+.90*(vPaneDetail.w-.85));
+    float slat = (abs(fract(p.y*18.)-.5)-.25)*(1.-smoothstep(.011,.047,panePixel.y));
+    vec3 paneTint = mix(diffuseColor.rgb * vec3(.71,.86,.95)*(.67+.53*vPaneDetail.w),vec3(.50,.47,.39)*(1.+.44*slat),blind*.82);
     float fanlight = 1.0-smoothstep(.012,.019 + panePixel.y*.5,abs(p.y-.205));
-    paneTint = mix(paneTint,vec3(.56,.57,.53),fanlight) * (1.0-.52*recess);
+    float sashShadow = 1.-smoothstep(.008,.045+panePixel.y,abs(p.y-.166));
+    float edgeLight = smoothstep(.389,.43,p.x)*(1.-smoothstep(.43,.45,p.x));
+    paneTint = mix(paneTint,vec3(.63,.62,.56),fanlight) *
+      (1.0-.52*recess-.26*sashShadow+.46*edgeLight);
     diffuseColor.rgb = mix(diffuseColor.rgb,paneTint,paneClarity);
   } else if (vPaneDetail.z < .001) {
     float lip = smoothstep(.49,.51,-p.y) - 1.7*smoothstep(.522,.55,-p.y);
@@ -90,7 +94,7 @@ if (paneClarity > 0.0) {
 }`);
   };
   registerGroundRangeShaderWrapperV383(previous, material.onBeforeCompile);
-  material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395-mullion-v418";
+  material.customProgramCacheKey = () => key + "|ordinary-window-glass-v395-mullion-v420";
   material.needsUpdate = true;
   finishedWindowMaterials.add(material);
 }

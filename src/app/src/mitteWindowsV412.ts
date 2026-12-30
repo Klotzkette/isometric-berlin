@@ -148,30 +148,39 @@ if (vMitteBay.x > 0.0 && vMitteBay.y > 0.0) {
   vec2 reach = .5 * (width + fill);
   vec2 area = clamp(reach - d, vec2(0.0), min(width, fill));
   area = min(vec2(1.0), (area + max(reach + d - 1.0, vec2(0.0))) / width);
-  float nearBay = 1.0 - smoothstep(.08,.55,max(pixelMitte.x,pixelMitte.y));
-  vec2 inside = smoothstep(.5 * fill - .039 - .5 * width, .5 * fill - .039 + .5 * width, d);
+  float sampleSpan = max(pixelMitte.x,pixelMitte.y);
+  float nearBay = 1.0 - smoothstep(.08,.55,sampleSpan);
+  vec2 aa = 1./(width+vec2(.007));
+  vec2 inside = clamp((d-.5*fill+.033)*aa+.5,0.,1.);
   float jamb = max(inside.x,inside.y);
-  float bar = 1.0 - smoothstep(.008,.015 + .5 * width.x,d.x);
-  float transom = 1.0 - smoothstep(.009,.014 + .5 * width.y,abs(q.y-.109));
-  vec3 glass = mix(vec3(.066,.107,.126), vec3(.225,.318,.347), q.y + .5);
-  // The ledge projects beyond the opening. Use the same signed bay
-  // coordinates on both near bodies and far shells, including courtyards.
-  float detail = 1.0 - smoothstep(.026,.12,max(pixelMitte.x,pixelMitte.y));
-  if (detail > 0.0) {
-    float roomKey = fract(dot(floor(vMitteBay),vec2(.371,.743)));
-    float blind = step(.72,roomKey)*smoothstep(.064,.102,q.y+.36*(roomKey-.83));
-    float headShadow = max(smoothstep(.145,.245,q.y),smoothstep(.101,.189,-q.x));
-    glass = mix(glass,vec3(.43,.412,.362),.66*detail*blind) * (1.0-.49*detail*headShadow);
-    float ledge = 1.0-smoothstep(.212,.249,d.x);
-    float glint = 1.0-smoothstep(.008,.025,abs(q.y+.283));
-    float shade = 1.0-smoothstep(.014,.059,abs(q.y+.319));
-    diffuseColor.rgb *= 1.0 + detail*ledge*(.38*glint-.39*shade);
+  float bar = clamp((.012-d.x)*aa.x+.5,0.,1.);
+  float transom = clamp((.013-abs(q.y-.109))*aa.y+.5,0.,1.);
+  vec3 glass = mix(vec3(.048,.089,.115),vec3(.245,.351,.398),q.y+.5);
+  float detail = clamp((.12-sampleSpan)*10.64,0.,1.);
+  if (detail > 0.) {
+    // All cuts share the bay coordinates and pixel filter. Evaluate the
+    // head and left jamb as a single shadow along the recessed sash.
+    vec2 room = floor(vMitteBay);
+    float key = fract(dot(room,vec2(.371,.743)));
+    float headShadow = clamp(max(q.y-.126,-q.x-.087)*10.,0.,1.);
+    float blind = step(.69,key)*clamp((q.y+.7*(key-.83)-.035)*43.,0.,1.);
+    float slat = abs(fract(q.y*32.)-.5)*clamp(1.3-width.y*50.,0.,1.);
+    glass *= 1.+detail*(.50*key-.36);
+    glass = mix(glass,vec3(.49,.458,.39)*(.87+.36*slat),.82*blind*detail);
+    glass *= 1.-detail*.52*headShadow;
+    // Alternating lintels and broad projecting sills with a shadow below.
+    float cap = .11+.62*fract(room.y*.5);
+    float ledge = clamp((.039-abs(q.y+.292))*34.48,0.,1.);
+    float shade = clamp((.069-abs(q.y+.343))*19.23,0.,1.);
+    float head = clamp((.05-abs(q.y-.306))*27.,0.,1.);
+    diffuseColor.rgb *= 1.+detail*clamp((.286-d.x)*19.,0.,1.)*(.54*ledge-.48*shade+cap*head);
   }
-  vec3 trim = mix(vec3(.56,.51,.41), vec3(.084,.084,.085), smoothstep(-.26,-.19,q.y));
-  vec3 pane = mix(glass, trim, jamb);
-  pane = mix(pane,vec3(.39,.397,.36), .76 * max(bar,transom) * (1.0 - jamb));
-  vec3 bay = mix(vec3(.164,.215,.23), pane, nearBay);
-  diffuseColor.rgb = mix(diffuseColor.rgb, bay, area.x * area.y);
+  vec3 trim = mix(vec3(.64,.595,.49),vec3(.064,.061,.059),clamp((q.y+.26)*14.,0.,1.));
+  trim += vec3(.26,.235,.21)*step(d.y,q.x);
+  vec3 pane = mix(glass,trim,jamb);
+  pane = mix(pane,vec3(.53,.515,.46),.84*max(bar,transom)*(1.-jamb));
+  vec3 bay = mix(vec3(.164,.215,.23),pane,nearBay);
+  diffuseColor.rgb = mix(diffuseColor.rgb,bay,area.x*area.y);
 }
 `;
 
@@ -191,6 +200,6 @@ export function bindMitteWindowsV412(mesh: Mesh, material: Material | Material[]
       "#include <color_fragment>", "#include <color_fragment>\n" + finish);
   };
   registerGroundRangeShaderWrapperV383(previous,material.onBeforeCompile);
-  material.customProgramCacheKey = () => key + "|mitte-windows-412-relief418";
+  material.customProgramCacheKey = () => key + "|mitte-windows-412-relief420";
   installed.add(material);
 }

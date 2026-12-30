@@ -1,0 +1,37 @@
+{
+  "additions": {},
+  "changes": {
+    "src/app/package.json": {
+      "after": "0370d3af9d6f6fc59ba1909ea70200654fd29a7fb861cb77af4f4576f562486a",
+      "before": "5bf695b88779c46d6f12b444028128651bc5a3d14785eed71db9073071d0bdc9"
+    },
+    "src/app/src/TreptowWaterfrontV317.ts": {
+      "after": "dcdba026ffce5e46ee45e60fa51ced336b40c3a6957650a9c4511d02e569ad60",
+      "before": "9061133ab02175428af6cfd6bd66aafaf610888c504688cccaa457db70822715"
+    },
+    "src/app/src/architecturalSheen.ts": {
+      "after": "a5512ee5a8774b7bef582ebf4a4dce9ec97a8e1a7861df508b4c2c252ffa53ac",
+      "before": "4326228d4366e63c3a932043e816f8a4448bfc15a15d9b50575a92b6d3b3364b"
+    },
+    "src/app/src/civicFacadesV406.ts": {
+      "after": "e6621ae2c743c56f5d40568d1d6c9bdd69c19a37928b948b15a773b38bed4491",
+      "before": "6e1d5d51b3761e1969079a8cc59f32e96572f022b93eb1fff1ebc2bede7a5c3a"
+    },
+    "src/app/src/mitteSurfaceV405.ts": {
+      "after": "207101c4458b50c43e2c46c77cf0747e08faf9ba44aa7aeef07dc021468ea795",
+      "before": "ff27fba5e168fc1612f7ac5455a18f000120bb3eae48b44dafac4fc37accd619"
+    },
+    "src/app/src/mitteWindowsV412.ts": {
+      "after": "068cd27bd448d3c25903d7e6d2337898e3933ebbd8c9c0db1b19c277bc3d8a78",
+      "before": "c61b22ba26eeb544a09334b8ce13944f53e35666171b612d9fab83e029b24e2b"
+    },
+    "src/app/src/ordinaryWindowsV288.ts": {
+      "after": "a2ea4bcb1ef4200a26085608e75bd5d308a6718e759b9afab57d6d66722337ad",
+      "before": "aad58589912c5a9015e5b06fd468898655600a7de6d74a0c19798195f4b20987"
+    },
+    "src/app/src/surveyedBuildingFacadesV377.ts": {
+      "after": "b9d42403b600856c7ba167e9ba8e2bc40dbbdbc39bd46814f1890ebf8b2a29d6",
+      "before": "030dafa6c509cc9ebdd8077de62a4c090c73e51c201dd439dc3647a633f47ff9"
+    }
+  }
+}

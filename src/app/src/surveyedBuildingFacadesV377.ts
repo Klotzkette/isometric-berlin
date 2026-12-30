@@ -66,6 +66,21 @@ const fragment = `
     float sill = (1.0 - upper) * (1.0 - inner.y);
     vec3 trim = mix(diffuseColor.rgb, vec3(0.42, 0.43, 0.41), 0.45);
     trim *= mix(0.84, 1.18, sill);
+    #ifdef DRAWN_REVEALS
+      // Place the transom relative to the opening, not the height of the storey.
+      float pixelM = max(footprint.x,footprint.y);
+      if (pixelM < .22 && delta.x > 0. && delta.y > 0.) {
+        float detail = 1. - smoothstep(.055,.22,pixelM);
+        vec2 shift = local - vec2(.5,.5+.19*fill.y);
+        vec2 bars = clamp((vec2(.029,.033)-abs(shift)*cellSize)/footprint+.5,0.,1.);
+        float roomKey = fract(dot(floor(vFacadeUv),vec2(.297,.623)));
+        float blind = step(.76,roomKey)*smoothstep(-.1,.04,shift.y+.15*(roomKey-.77));
+        vec3 interior = mix(glass*(.74+.39*roomKey),vec3(.37,.354,.31),.82*blind);
+        float shade = max(upper*reveal.y,step(local.x,.5)*reveal.x);
+        interior *= 1.-.38*shade;
+        glass = mix(glass,mix(interior,trim*1.35,.90*max(bars.x,bars.y)),detail);
+      }
+    #endif
     diffuseColor.rgb = mix(glass, trim, frame);
   } else if (kind < 3.5) {
     float pitch = kind < 2.5 ? 0.18 : 0.38;
@@ -111,10 +126,11 @@ function facadeMaterial(native: boolean, night: boolean) {
     shader.vertexShader = "attribute vec2 facadeUv; attribute vec2 facadeSize; attribute vec3 facadeDesign;\n" +
       varyings + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
         vFacadeUv = facadeUv; vFacadeSize = facadeSize; vFacadeDesign = facadeDesign;`);
-    shader.fragmentShader = "#define FACADE_MORTAR_CONTRAST " + (native ? "0.45" : "0.64") + "\n" +
+    shader.fragmentShader = (native || night ? "" : "#define DRAWN_REVEALS\n") +
+      "#define FACADE_MORTAR_CONTRAST " + (native ? "0.45" : "0.64") + "\n" +
       varyings + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n" + fragment);
   };
-  material.customProgramCacheKey = () => native ? "surveyed-facade-v377-native" : "surveyed-facade-v377-drawn";
+  material.customProgramCacheKey = () => native ? "surveyed-facade-v377-native" : night ? "surveyed-facade-v377-night" : "surveyed-facade-v377-drawn";
   rememberSurveyedFacadeMask(material);
   return material;
 }

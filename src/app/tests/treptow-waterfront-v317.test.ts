@@ -172,18 +172,29 @@ test("the upper Treptowers glazing covers all elevations within the original ins
   const mesh = createTreptowWaterfrontV317(false).children.at(-1) as InstancedMesh;
   const matrix = new Matrix4();
   const levels = new Map<number, number>();
-  let mullions = 0;
+  let mullions = 0, louvres = 0, base = 0, rods = 0, stairs = 0;
   for (let i=0; i<mesh.count; i++) {
     mesh.getMatrixAt(i, matrix);
     const m = matrix.elements;
+    const width = Math.hypot(m[0],m[2]);
+    if (m[5]>3.8 && m[5]<3.84 && width>12 && width<13) stairs++;
     if (m[12] < 6037 || m[12] > 6086 || m[14] < 2721 || m[14] > 2770) continue;
-    if (m[5] > 90) mullions++;
-    if (m[13]>32.8 && m[5]>3.8 && m[5]<3.9) levels.set(m[13],(levels.get(m[13]) ?? 0)+1);
+    if (m[5]>82 && m[5]<84 && width<.6) mullions++;
+    if (Math.abs(m[5]-.115)<.0001) louvres++;
+    if (Math.abs(m[5]-8.4975)<.0001 && width>8) base++;
+    if (m[13]>125 && Math.abs(m[5]-5.1)<.0001) rods++;
+    if (m[13]>42.65 && Math.abs(m[5]-3.7215)<.0001 && width>8) {
+      levels.set(m[13],(levels.get(m[13]) ?? 0)+1);
+    }
   }
-  expect(levels.size).toBe(24);
-  expect([...levels.values()].every(n=>n===4*13)).toBeTrue();
-  expect(mullions).toBe(4*27);
-  expect(mesh.count).toBeLessThanOrEqual(11678);
+  expect(levels.size).toBe(20);
+  expect([...levels.values()].every(n=>n===4*4)).toBeTrue();
+  expect(mullions).toBe(4*(21+5));
+  expect(louvres).toBe(4*3*8);
+  expect(base).toBe(4*4*4);
+  expect(rods).toBe(4);
+  expect(stairs).toBe(3*11);
+  expect(mesh.count).toBeLessThan(10058);
 });
 
 test.each([false,true])("the live Spree packet retires the combined tower only after admission, native=%s", async native => {

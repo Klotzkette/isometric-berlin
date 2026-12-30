@@ -26,24 +26,37 @@ const windows = `
     float shade = fract(grid.x*.691 + grid.y*.527 + civicClass*.113);
     vec2 span = vec2(.289 + classroom*.080 + clinic*.119 - publicHall*.045,
                       .272 + publicHall*.033 + arched*.080 - sports*.143);
-    edge.y = abs(cell.y - .51 - sports*.19);
-    float arch = length(vec2(edge.x, max(0.0,cell.y-.72)*2.1));
-    edge.x = mix(edge.x,arch,arched);
-    vec2 reveal = 1.0-smoothstep(span - civicAA,span + civicAA,edge);
-    vec2 pane = 1.0-smoothstep(span-.03-civicAA,span-.03+civicAA,edge);
-    float crossbar = smoothstep(.013-civicAA.y,.013+civicAA.y,abs(cell.y-.635));
-    float upright = smoothstep(.015-civicAA.x,.015+civicAA.x,abs(cell.x-.5));
-    vec3 glazing = mix(vec3(.045,.077,.098),vec3(.31,.43,.48),cell.y)*(.74+shade*.36);
-    vec3 surround = mix(stone*1.14,vec3(.16,.21,.23),clinic*.77 + arched*.78);
-    vec3 paint = mix(surround,glazing,pane.x*pane.y*crossbar*upright);
-    float sill = 1.0-smoothstep(.03-civicAA.y,.03+civicAA.y,abs(cell.y-.51+span.y));
-    float moulding = 1.0-smoothstep(.03-civicAA.y,.03+civicAA.y,abs(cell.y-.11));
-    vec3 plaster = stone*(1.0+.12*moulding-.21*sill*reveal.x);
-    plaster = mix(plaster, stone*vec3(.64,.83,.88), clinic*.38*(1.-moulding));
+    float pixel = max(civicAA.x,civicAA.y);
+    float coverage = smoothstep(.068,.34,pixel);
+    vec3 finish = mix(stone,vec3(.16,.22,.25),4.*span.x*span.y);
+    if (coverage < 1.) {
+      edge.y = abs(cell.y - .51 - sports*.19);
+      float arch = length(vec2(edge.x, max(0.0,cell.y-.72)*2.1));
+      edge.x = mix(edge.x,arch,arched);
+      vec2 reveal = 1.0-smoothstep(span - civicAA,span + civicAA,edge);
+      vec2 pane = 1.0-smoothstep(span-.03-civicAA,span-.03+civicAA,edge);
+      float crossbar = smoothstep(.013-civicAA.y,.013+civicAA.y,abs(cell.y-.635));
+      float upright = smoothstep(.015-civicAA.x,.015+civicAA.x,abs(cell.x-.5));
+      vec3 glazing = mix(vec3(.045,.077,.098),vec3(.31,.43,.48),cell.y)*(.74+shade*.36);
+      vec3 surround = mix(stone*1.14,vec3(.16,.21,.23),clinic*.77 + arched*.78);
+      if (pixel < .062) {
+        float detail = 1.-smoothstep(.012,.062,pixel);
+        vec2 inset = clamp((edge-span+.101)*13.,0.,1.);
+        float shadow = max(inset.y*step(.51,cell.y),inset.x*step(cell.x,.5));
+        float shadeDown = step(.78,shade)*smoothstep(.55,.614,cell.y+.2*(shade-.8));
+        glazing = mix(glazing,vec3(.41,.389,.325),detail*shadeDown*.76);
+        glazing *= 1.-detail*.49*shadow;
+        surround *= 1.+detail*(.35*step(cell.y,.32)-.23*shadow);
+      }
+      vec3 paint = mix(surround,glazing,pane.x*pane.y*crossbar*upright);
+      float sill = 1.0-smoothstep(.03-civicAA.y,.03+civicAA.y,abs(cell.y-.51+span.y));
+      float moulding = 1.0-smoothstep(.03-civicAA.y,.03+civicAA.y,abs(cell.y-.11));
+      float lip = clamp((.03-abs(cell.y-.057))/(civicAA.y+.018)+.5,0.,1.);
+      vec3 plaster = stone*(1.0+.23*moulding-.22*lip-.32*sill*reveal.x);
+      plaster = mix(plaster, stone*vec3(.64,.83,.88), clinic*.38*(1.-moulding));
+      finish = mix(mix(plaster,paint,reveal.x*reveal.y),finish,coverage);
+    }
     float plinth = 1.0-smoothstep(.205-civicAA.y,.205+civicAA.y,civicUV.y);
-    vec3 finish = mix(plaster,paint,reveal.x*reveal.y);
-    float coverage = smoothstep(.068,.34,max(civicAA.x,civicAA.y));
-    finish = mix(finish,mix(stone,vec3(.16,.22,.25),4.*span.x*span.y),coverage);
     diffuseColor.rgb = mix(finish,stone*.62,plinth);
   }
 `;

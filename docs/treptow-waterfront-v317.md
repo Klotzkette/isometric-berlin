@@ -105,15 +105,52 @@ precision. Excluding them before extrusion removes 232 artificial triangles
 and the corresponding navigation barriers. All 430 original source sheets
 remain. The Arena and Badeschiff model arrays are byte-identical to 1.0.297.
 
-The new upper facade follows the four long sides of leaf `DEBE3DCHQzUkz8Pk`.
-The 24 upper courses, 13 paired bays, stone piers and silver rails are
-illustrative fits based on the photos listed above. The five high window
-rows on each taller wing share continuous glass, mullions and projecting
-roof edges only where all original slots are present. The roof and ground
-elevations still come from the original survey. The drawn waterfront uses
-10,058 box instances, down from 11,678 in the same single fittings batch.
-The city-wide window and masonry shading runs on the existing materials.
-Its fine features fade as their projected size shrinks.
+Version 1.0.298 fitted 24 upper courses and 13 paired bays to each face of
+leaf `DEBE3DCHQzUkz8Pk`. Its drawn waterfront used 10,058 box instances
+in one fittings batch, down from 11,678.
+
+### 1.0.300 photographic comparison
+
+The [wide photograph](https://commons.wikimedia.org/wiki/File:Treptowers_Berlin-Alt-Treptow_2025-10-18_01.jpg)
+and [detail](https://commons.wikimedia.org/wiki/File:Treptowers_Berlin-Alt-Treptow_2025-10-18_02.jpg)
+from 18 October 2025 show the upper grid, horizontal ventilation strips and
+unbranded roof edge. The Priedemann river view above supplies the proportions
+of the lower stone frame, the three glazed ends and their projecting roof
+plates. The older roof advertisement is absent from the October photos.
+No photographic pixels are used by the viewer.
+
+In the drawn model, four groups of five lights cross each elevation. Three
+banks of louvres enclose two stacks of ten glazed courses. Four rows of tall
+stone frames form the base. The parapet, fins, rails and lightning conductors
+use the existing fittings batch. The three river ends follow the front edges
+of `DEBE3DWA9611sPNr`, `DEBE3DtYlOYdiUQ6` and `DEBE3Dq3MqI7da8a`.
+The high wings have four glazed courses and a recessed screen below the eaves.
+
+These dimensions, room shades and glass reflections are visual estimates.
+The 75 surveyed leaves, their roof levels, navigation solids, clipping of the
+other wall openings and the cardinal block model retain their original data.
+The drawn waterfront now uses 8,781 fittings and 106,642 triangles in two
+draws, down from 121,966 triangles. Pane subdivisions share the glazing
+material and converge to a stable tint as the panes shrink on screen.
+
+### Rendering checks for 1.0.300
+
+On the isolated drawn waterfront, two 11-frame runs per version in Chromium
+with SwiftShader at 390 × 844 gave these median render times, including a
+one-pixel synchronous readback. The order was 299, 300, 300, 299.
+
+| Camera position | Target | Vertical field | 1.0.299 | 1.0.300 |
+| --- | --- | --- | --- | --- |
+| 6012, 62, 2490 | 6049, 60, 2744 | 40° | 208.4 ms | 194.4 ms |
+| 6000, 465, 1700 | 5978, 35, 2745 | 34° | 216.2 ms | 192.9 ms |
+
+A separate two-triangle Mitte test wall alternated the old and new window
+shader at each camera position. For 100 frames after ten warm-up frames, the
+median changed from 8.7 to 8.5 ms at 12 m, stayed at 7.2 ms at 32 m and
+changed from 3.2 to 3.3 ms at 86 m. These are isolated software-renderer
+measurements. Hardware frame times in the full city can differ.
+
+### Admission and navigation
 
 `createTreptowWaterfrontV317(native)` constructs the whole required replacement.
 `hasCompleteTreptowWaterfrontV317(root,native)` uses private identities, actual
