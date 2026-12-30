@@ -4,6 +4,20 @@
   background:#122337f5; color:#f6f9ff; border:1px solid #ffffff20;
   box-shadow:0 3px 12px #06192c22; backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-.app-shell .toolbar button[aria-pressed=true],.app-shell .landmark-list button.is-active,
+.app-shell .toolbar button[aria-pressed=true],.app-shell .landmark-list button.is-selected,
 .app-shell .toolbar .toolbar-reset {background:#ad4025; color:white; border-color:#ff8c65}
 .app-shell .map-stage:after {box-shadow:none}
+
+/* Search includes places outside the numbered tour. Give those names the
+   entire row, including when a touch keyboard narrows the available space. */
+.app-shell .landmark-row > .landmark-name:only-child {
+  grid-column: 1 / -1;
+}
+.app-shell .landmark-row .landmark-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-shell .landmark-list button:focus-visible {
+  outline: 2px solid #f6d29c;
+  outline-offset: -3px;
+}
